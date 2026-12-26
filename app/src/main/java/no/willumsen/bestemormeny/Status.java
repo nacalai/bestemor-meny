@@ -33,29 +33,21 @@ final class Status extends Thread {
         return null;
     }
 
+    /** Lytter hele tida, så siden også svarer etter nettbytte mens nettbrettet sover. svar() slipper bare inn Tailscale. */
     @Override public void run() {
         while (gar) {
-            try {
-                InetAddress a = tailscale();
-                if (a == null) { Thread.sleep(15_000); continue; }
-                try (ServerSocket s = new ServerSocket()) {
-                    tjener = s; s.setReuseAddress(true); s.bind(new InetSocketAddress(a, PORT), 8);
-                    s.setSoTimeout(20_000);
-                    while (gar) {
-                        try (Socket k = s.accept()) { svar(k); }
-                        catch (SocketTimeoutException e) { if (!a.equals(tailscale())) break; }
-                        catch (IOException | RuntimeException e) { if (s.isClosed()) break; }
-                    }
-                }
-            } catch (InterruptedException e) { return; }
-            catch (Exception e) { SystemClock.sleep(15_000); }
+            try (ServerSocket s = new ServerSocket()) {
+                tjener = s; s.setReuseAddress(true); s.bind(new InetSocketAddress(PORT), 8);
+                while (gar) try (Socket k = s.accept()) { svar(k); } catch (IOException | RuntimeException e) { if (s.isClosed()) break; }
+            } catch (IOException e) { SystemClock.sleep(5000); }
         }
     }
 
     private static String linje(InputStream i) throws IOException { StringBuilder b = new StringBuilder(); for (int c; (c = i.read()) >= 0 && c != '\n'; ) { if (b.length() > 4000) throw new IOException("for lang linje"); if (c != '\r') b.append((char) c); } return b.toString(); }
 
     private void svar(Socket k) throws IOException {
-        if (!erTailscale(k.getInetAddress())) return;
+        // Begge ender må være på Tailscale. Alt annet, som resten av hjemmenettet, blir lagt på uten svar.
+        if (!erTailscale(k.getInetAddress()) || !k.getLocalAddress().equals(tailscale())) return;
         k.setSoTimeout(8000);
         InputStream inn = new BufferedInputStream(k.getInputStream()); String[] d = linje(inn).split(" ");
         String metode = d.length > 0 ? d[0] : "", sti = d.length > 1 ? d[1] : "", type = "application/json", vert = "", fra = ""; int lengde = 0;
