@@ -131,15 +131,21 @@ public class NyheterActivity extends Activity {
         bunn.addView(hvem, new LinearLayout.LayoutParams(0, -2, 1));
         boolean lest = Nyheter.lest(this, s.lenke);
         if (lest) {
-            TextView m = tekst("✓ Lest", 22); m.setTextColor(Color.WHITE); m.setPadding(d(16), d(7), d(18), d(7));
-            m.setBackground(MenyActivity.flate(this, 0xFF2F6B45, 24)); bunn.addView(m);
             t.setTextColor(0xFF7D6972);
         }
         h.addView(bunn);
         v.addView(h, new LinearLayout.LayoutParams(0, -1, 3));
         v.setContentDescription(s.tittel + ". " + s.kilde + (lest ? ". Lest" : ""));
         v.setOnClickListener(x -> startActivity(new Intent(this, NettActivity.class).putExtra("adresse", s.lenke).putExtra("tekst", s.kilde).putExtra("les", true).putExtra("abonnement", s.abonnement)));
-        return v;
+        if (!lest) return v;
+        // Merket ligger oppå bildet, så det ikke stjeler plass fra teksten.
+        FrameLayout ramme = new FrameLayout(this); ramme.setClipChildren(false);
+        ramme.addView(v, new FrameLayout.LayoutParams(-1, -1));
+        TextView m = tekst("✓ Lest", 25); m.setTextColor(Color.WHITE); m.setPadding(d(18), d(8), d(20), d(8));
+        m.setBackground(MenyActivity.flate(this, 0xFF2F6B45, 26)); m.setElevation(d(8)); m.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START); mp.setMargins(d(20), d(20), 0, 0);
+        ramme.addView(m, mp);
+        return ramme;
     }
     private TextView tekst(String s, int st) { TextView t = new TextView(this); t.setText(s); t.setTextSize(st); t.setTextColor(MenyActivity.PLOMME); t.setTypeface(MenyActivity.skrift(this)); return t; }
     private int d(int v) { return MenyActivity.dp(this, v); }

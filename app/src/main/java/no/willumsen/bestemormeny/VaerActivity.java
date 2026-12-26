@@ -116,13 +116,13 @@ public class VaerActivity extends Activity {
         TextView bilde = tekst(ikon(n.symbol), 100); bilde.setIncludeFontPadding(false); stor.addView(bilde);
         TextView grad = tekst(grader(n.temp), 104); grad.setIncludeFontPadding(false); grad.setPadding(d(32), 0, d(40), 0); stor.addView(grad);
         LinearLayout ord = kol(); ord.setGravity(Gravity.CENTER_VERTICAL);
-        ord.addView(dus("Akkurat nå", 25)); ord.addView(tekst(beskriv(n.symbol), 40));
+        ord.addView(tekst("Nå: " + beskriv(n.symbol).toLowerCase(NB), 38));
         ord.addView(dus(vind(n.vind) + ", " + Math.round(n.vind) + " meter i sekundet", 27));
         double seks = 0; int timer = 0;
         for (int k = i; k < alle.size() && timer < 6; k++) { seks += alle.get(k).regn; timer += alle.get(k).timer; }
         ord.addView(dus(seks < .1 ? "Opphold de neste timene" : "Nedbør de neste timene: " + mm(seks), 27));
         stor.addView(ord, new LinearLayout.LayoutParams(0, -1, 1));
-        LinearLayout r1 = new LinearLayout(this); r1.setClipChildren(false); leggTil(r1, stor); rot.addView(r1, new LinearLayout.LayoutParams(-1, 0, 10));
+        LinearLayout r1 = new LinearLayout(this); r1.setClipChildren(false); leggTil(r1, stor); rot.addView(r1, new LinearLayout.LayoutParams(-1, 0, 11));
 
         rot.addView(skille(na.getHour() >= 21 ? "I natt" : na.getHour() >= 12 ? "I dag og i kveld" : "I dag"));
         LinearLayout r2 = new LinearLayout(this); r2.setClipChildren(false);
