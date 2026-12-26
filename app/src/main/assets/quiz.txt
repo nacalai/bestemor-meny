@@ -1,0 +1,119 @@
+Norge|Hva heter Norges høyeste fjell?|Galdhøpiggen|Glittertind|Snøhetta|Galdhøpiggen er 2469 meter høyt.
+Norge|Hvilken by er hovedstaden i Norge?|Oslo|Bergen|Trondheim|
+Norge|Hva heter Norges lengste elv?|Glomma|Tana|Namsen|Glomma er over 600 kilometer lang.
+Norge|Hva heter Norges største innsjø?|Mjøsa|Femunden|Tyrifjorden|
+Norge|Hvilken by kalles «Byen mellom de sju fjell»?|Bergen|Ålesund|Stavanger|
+Norge|I hvilken by ligger Nidarosdomen?|Trondheim|Tromsø|Hamar|
+Norge|Hva heter Norges lengste fjord?|Sognefjorden|Hardangerfjorden|Trondheimsfjorden|
+Norge|Når fikk Norge sin grunnlov?|1814|1905|1945|Grunnloven ble vedtatt på Eidsvoll.
+Norge|Hvilket år ble unionen med Sverige oppløst?|1905|1814|1920|
+Norge|Hvilken by brant i 1904 og ble bygd opp i jugendstil?|Ålesund|Molde|Kristiansund|
+Norge|Hva heter kong Haralds kone?|Dronning Sonja|Dronning Maud|Dronning Silvia|
+Norge|Hva heter kong Haralds far?|Kong Olav|Kong Haakon|Kong Oscar|
+Norge|Hvilken dag feirer vi grunnlovsdagen?|17. mai|1. mai|7. juni|
+Norge|Hva heter byen som ligger lengst sør av disse?|Mandal|Molde|Mosjøen|
+Norge|I hvilken by ligger Bryggen?|Bergen|Bodø|Drammen|Bryggen står på UNESCOs verdensarvliste.
+Norge|Hva heter toget mellom Myrdal og Flåm?|Flåmsbana|Raumabanen|Nordlandsbanen|
+Norge|Hvilken by arrangerte vinter-OL i 1994?|Lillehammer|Oslo|Trondheim|
+Norge|Hvilken by arrangerte vinter-OL i 1952?|Oslo|Lillehammer|Bergen|
+Nord-Norge|Hvilken by kalles «Den blå byen»?|Sortland|Narvik|Harstad|
+Nord-Norge|Hva heter øya som Sortland sentrum ligger på?|Langøya|Hinnøya|Andøya|
+Nord-Norge|På hvilken øy ligger Strand ved Sortland?|Hinnøya|Langøya|Senja|
+Nord-Norge|Hvilken by ligger lengst nord av disse?|Hammerfest|Bodø|Narvik|
+Nord-Norge|Hva kalles det når sola ikke går ned om sommeren?|Midnattssol|Mørketid|Jevndøgn|
+Nord-Norge|Hvilken fisk er mest kjent fra Lofotfisket?|Skrei|Laks|Sild|Skrei er torsk som kommer inn for å gyte.
+Nord-Norge|I hvilket område ligger Andøya?|Vesterålen|Lofoten|Helgeland|
+Nord-Norge|Hva heter malstrømmen ved Bodø?|Saltstraumen|Moskstraumen|Raftsundet|
+Nord-Norge|Hvilken jernbane går til Narvik?|Ofotbanen|Bergensbanen|Dovrebanen|
+Nord-Norge|Hvor ligger Hurtigrutemuseet?|Stokmarknes|Svolvær|Tromsø|Richard With startet rederiet sitt der.
+Nord-Norge|Hvilket hvalslag ser turistene ofte utenfor Andenes?|Spermhval|Blåhval|Grønlandshval|
+Nord-Norge|Hva kalles nordlyset på latin?|Aurora borealis|Aurora australis|Stella polaris|
+Natur|Hva er Norges nasjonalfugl?|Fossekall|Skjære|Havørn|
+Natur|Hva heter fuglen med rødt bryst som ofte er på julekort?|Dompap|Blåmeis|Kjøttmeis|
+Natur|Hva kalles hannen hos elgen?|Okse|Bukk|Vær|
+Natur|Hva heter ungen til en sau?|Lam|Kje|Kalv|
+Natur|Hva heter ungen til en geit?|Kje|Lam|Føll|
+Natur|Hva heter ungen til en hest?|Føll|Kalv|Valp|
+Natur|Hvilket bær kalles også «fjellets gull»?|Molte|Blåbær|Tyttebær|
+Natur|Hvilket tre har hvit bark?|Bjørk|Gran|Furu|
+Natur|Hvilket tre mister nålene om høsten?|Lerk|Gran|Furu|
+Natur|Hvor mange bein har en edderkopp?|Åtte|Seks|Ti|
+Natur|Hvilken fugl legger egg i andres reir?|Gjøken|Svalen|Linerla|
+Natur|Hvilken blomst kommer ofte først om våren, gul langs veikanten?|Hestehov|Prestekrage|Røsslyng|
+Natur|Hva heter fuglen som kalles «sjøpapegøye»?|Lunde|Alke|Teist|
+Natur|Hvilket dyr bygger demninger?|Bever|Oter|Mink|
+Natur|Hvilken planet er størst?|Jupiter|Jorda|Mars|
+Natur|Hvilken planet ligger nærmest sola?|Merkur|Venus|Mars|
+Natur|Hvor lang tid bruker jorda rundt sola?|Ett år|En måned|Ett døgn|
+Ordtak|Borte bra, men …|hjemme best|gården verst|reisen lang|
+Ordtak|Morgenstund har …|gull i munn|sol i sinn|kaffe på bordet|
+Ordtak|Den som ler sist, …|ler best|ler mest|ler lengst|
+Ordtak|Mange bekker små …|gjør en stor å|renner i havet|blir til is|
+Ordtak|Det er ikke gull …|alt som glimrer|i alle lommer|i grønne skoger|
+Ordtak|Når katten er borte, …|danser musene på bordet|sover hunden|er melken trygg|
+Ordtak|Man skal ikke skue hunden …|på hårene|på halen|på bjeffet|
+Ordtak|Eplet faller ikke langt …|fra stammen|fra kurven|fra hagen|
+Ordtak|Smi mens jernet …|er varmt|er nytt|er blankt|
+Ordtak|Ute av øye, …|ute av sinn|inne i hjertet|borte for alltid|
+Ordtak|Brent barn …|skyr ilden|leker best|får plaster|
+Ordtak|Det finnes ikke dårlig vær, bare …|dårlige klær|korte turer|sure folk|
+Ordtak|Den som venter på noe godt, …|venter ikke forgjeves|får dårlig tid|blir aldri mett|
+Ordtak|Liten tue kan …|velte stort lass|bli et fjell|skjule en mus|
+Ordtak|Tomme tønner …|ramler mest|er lettest|triller fort|
+Ordtak|Øvelse gjør …|mester|vondt|bedre|
+Musikk|Hvem skrev «Musevisa»?|Alf Prøysen|Thorbjørn Egner|Erik Bye|
+Musikk|Hvem laget musikken til «Peer Gynt»?|Edvard Grieg|Johan Halvorsen|Christian Sinding|
+Musikk|Hvem skrev «Folk og røvere i Kardemomme by»?|Thorbjørn Egner|Alf Prøysen|Anne-Cath. Vestly|
+Musikk|Hvilket år vant Bobbysocks Melodi Grand Prix i Europa?|1985|1975|1995|De vant med «La det swinge».
+Musikk|Hvem vant Melodi Grand Prix i 2009 med fele?|Alexander Rybak|Wig Wam|Secret Garden|
+Musikk|Hvilket land kommer ABBA fra?|Sverige|Danmark|Norge|
+Musikk|Hvor mange strenger har en vanlig fiolin?|Fire|Fem|Seks|
+Musikk|Hvilket instrument har tangenter og belg?|Trekkspill|Fele|Trompet|
+Musikk|Hvem skrev teksten til «Ja, vi elsker»?|Bjørnstjerne Bjørnson|Henrik Ibsen|Henrik Wergeland|
+Musikk|Hvem sang «Blue Suede Shoes» og ble kalt «The King»?|Elvis Presley|Frank Sinatra|Cliff Richard|
+Musikk|Hvilken by kom The Beatles fra?|Liverpool|London|Manchester|
+Bøker|Hvem skrev «Et dukkehjem»?|Henrik Ibsen|Knut Hamsun|Alexander Kielland|
+Bøker|Hvem skrev «Markens grøde»?|Knut Hamsun|Sigrid Undset|Johan Bojer|Han fikk Nobelprisen i 1920.
+Bøker|Hvem skrev «Kristin Lavransdatter»?|Sigrid Undset|Cora Sandel|Amalie Skram|Hun fikk Nobelprisen i 1928.
+Bøker|Hvem skrev «Åtte små, to store og en lastebil»?|Anne-Cath. Vestly|Astrid Lindgren|Thorbjørn Egner|
+Bøker|Hvem skrev om Pippi Langstrømpe?|Astrid Lindgren|Selma Lagerlöf|Tove Jansson|
+Bøker|Hvem samlet norske folkeeventyr sammen med Jørgen Moe?|Peter Christen Asbjørnsen|Bjørnstjerne Bjørnson|Ivar Aasen|
+Bøker|Hvem lagde nynorsken, kalt landsmålet?|Ivar Aasen|Knud Knudsen|Aasmund Vinje|
+Bøker|Hvem skrev «Dinas bok»?|Herbjørg Wassmo|Anne B. Ragde|Vigdis Hjorth|Herbjørg Wassmo er fra Vesterålen.
+Bøker|Hvor mange bukker var det i eventyret om bukkene Bruse?|Tre|To|Fire|
+Bøker|Hva kappes Askeladden og trollet om i eventyret?|Å spise mest|Å løpe fortest|Å synge høyest|
+Mat|Hva er hovedingrediensen i lutefisk?|Tørrfisk|Fersk laks|Saltet sild|
+Mat|Hva er pinnekjøtt laget av?|Sau eller lam|Svin|Rein|
+Mat|Hvilken rett er Norges nasjonalrett?|Fårikål|Kjøttkaker|Raspeballer|
+Mat|Hvor mange slag kaker sier tradisjonen at man skal bake til jul?|Sju|Fem|Tolv|
+Mat|Hva er mølje?|Fisk, lever og rogn|Kjøtt og kål|Grøt med saft|
+Mat|Hva gir brunosten den brune fargen?|Melkesukker som karamelliseres|Kakao|Sirup|
+Mat|Hva lager man av rømme, mel og melk?|Rømmegrøt|Vafler|Kompe|
+Mat|Hva heter det tynne, runde brødet av potet?|Potetlefse|Knekkebrød|Kavring|
+Mat|Hvilket krydder er det i kardemommeboller?|Kardemomme|Kanel|Anis|
+Mat|Hva er hovedingrediensen i marsipan?|Mandler|Hasselnøtter|Kokos|
+Før i tiden|Hvilket år ble Norge fritt etter krigen?|1945|1940|1950|
+Før i tiden|Når startet NRK med faste fjernsynssendinger?|1960|1945|1972|
+Før i tiden|Hvilket år kom fargefjernsynet for fullt i Norge?|1975|1960|1985|
+Før i tiden|Hvem var det første mennesket på månen?|Neil Armstrong|Jurij Gagarin|John Glenn|Det var i juli 1969.
+Før i tiden|Hvem krysset Stillehavet på flåten Kon-Tiki?|Thor Heyerdahl|Roald Amundsen|Helge Ingstad|
+Før i tiden|Hvem kom først til Sydpolen?|Roald Amundsen|Robert Scott|Fridtjof Nansen|Han kom fram i desember 1911.
+Før i tiden|Hva het skipet Nansen brukte i Polhavet?|Fram|Gjøa|Maud|
+Før i tiden|Hvem ble Norges første kvinnelige statsminister?|Gro Harlem Brundtland|Erna Solberg|Kaci Kullmann Five|
+Før i tiden|Hva brukte man rokken til?|Spinne garn|Kjerne smør|Male korn|
+Før i tiden|Hva brukte man kinna til?|Lage smør|Vaske klær|Male kaffe|
+Før i tiden|Hva het den norske bilen som ble laget på 1950-tallet?|Troll|Saab|Buddy|Det ble bare laget noen få.
+Før i tiden|Hvilken skøyteløper ble kalt «Hjallis»?|Hjalmar Andersen|Knut Johannesen|Oscar Mathisen|Han vant tre OL-gull i 1952.
+Sport|Hvor mange spillere har et fotballag på banen?|Elleve|Ti|Sju|
+Sport|Hvem vant New York Maraton ni ganger?|Grete Waitz|Ingrid Kristiansen|Oddvar Brå|
+Sport|Hva brakk Oddvar Brå i VM i 1982?|Staven|Skia|Armen|
+Sport|I hvilken by ligger Holmenkollen?|Oslo|Lillehammer|Kongsberg|
+Verden|Hva heter hovedstaden i Danmark?|København|Aarhus|Stockholm|
+Verden|Hva heter hovedstaden i Finland?|Helsinki|Turku|Tallinn|
+Verden|Hva heter hovedstaden på Island?|Reykjavik|Akureyri|Tórshavn|
+Verden|I hvilken by står Eiffeltårnet?|Paris|Roma|London|
+Verden|I hvilket land ligger pyramidene i Giza?|Egypt|Hellas|Tyrkia|
+Verden|Hva heter den lengste fjellkjeden i Sør-Amerika?|Andesfjellene|Alpene|Himalaya|
+Verden|Hvilket hav ligger mellom Europa og Amerika?|Atlanterhavet|Stillehavet|Indiahavet|
+Verden|Hvilket land er formet som en støvel?|Italia|Spania|Hellas|
+Verden|Hvilken by er kjent for gondoler og kanaler?|Venezia|Wien|Praha|

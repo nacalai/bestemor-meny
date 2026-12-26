@@ -52,26 +52,46 @@ final class Status extends Thread {
         }
     }
 
+    private static String linje(InputStream i) throws IOException { StringBuilder b = new StringBuilder(); for (int c; (c = i.read()) >= 0 && c != '\n'; ) { if (b.length() > 4000) throw new IOException("for lang linje"); if (c != '\r') b.append((char) c); } return b.toString(); }
+
     private void svar(Socket k) throws IOException {
         if (!erTailscale(k.getInetAddress())) return;
-        k.setSoTimeout(5000);
-        String linje = new BufferedReader(new InputStreamReader(k.getInputStream(), StandardCharsets.US_ASCII), 1024).readLine();
-        String[] d = linje == null ? new String[0] : linje.split(" ");
-        String type = "application/json"; String metode = d.length > 0 ? d[0] : "", sti = d.length > 1 ? d[1] : "";
-        String ut; int kode = 200;
+        k.setSoTimeout(8000);
+        InputStream inn = new BufferedInputStream(k.getInputStream()); String[] d = linje(inn).split(" ");
+        String metode = d.length > 0 ? d[0] : "", sti = d.length > 1 ? d[1] : "", type = "application/json", vert = "", fra = ""; int lengde = 0;
+        for (int n = 0; n < 60; n++) {
+            String h = linje(inn); if (h.isEmpty()) break; int p = h.indexOf(':'); if (p < 0) continue; String navn = h.substring(0, p).toLowerCase(Locale.ROOT), v = h.substring(p + 1).trim();
+            if (navn.equals("host")) vert = v; else if (navn.equals("origin")) fra = v; else if (navn.equals("content-length")) try { lengde = Integer.parseInt(v); } catch (NumberFormatException e) { lengde = -1; }
+        }
+        byte[] b; int kode = 200;
+        // Andre nettsider skal ikke kunne lese eller endre noe gjennom nettleseren til den som er logget på Tailscale.
+        boolean egen = vert.equals(k.getLocalAddress().getHostAddress() + ":" + PORT) && (fra.isEmpty() || fra.equals("http://" + vert));
         try {
-            if (metode.equals("GET") && sti.equals("/status")) ut = status().toString(2);
-            else if (metode.equals("GET") && sti.equals("/")) { ut = side(); type = "text/html"; }
-            else if (metode.equals("POST") && sti.equals("/hent")) { hent.run(); ut = "{\"ok\":true}"; }
-            else if (metode.equals("POST") && sti.equals("/oppdater")) { OppdaterJobb.na(c); ut = "{\"ok\":true}"; }
-            else if (metode.equals("POST") && sti.equals("/adb")) ut = new JSONObject().put("slattPa", sikreAdb(c)).put("porter", new JSONArray(apnePorter())).toString();
-            else { kode = 404; ut = "{\"feil\":\"ukjent\"}"; }
-        } catch (JSONException e) { kode = 500; ut = "{}"; }
-        byte[] b = ut.getBytes(StandardCharsets.UTF_8);
+            if (!egen || lengde < 0 || lengde > 4_000_000) { kode = 403; b = tekst("{\"feil\":\"avvist\"}"); }
+            else if (metode.equals("GET") && sti.equals("/status")) b = tekst(status().toString(2));
+            else if (metode.equals("GET") && sti.equals("/")) { b = tekst(side()); type = "text/html"; }
+            else if (metode.equals("GET") && sti.equals("/styr")) { try (InputStream f = c.getAssets().open("styr.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
+            else if (metode.equals("GET") && sti.equals("/lokalt")) b = tekst(Lokalt.les(c).put("prove", Dev.pa(c)).toString());
+            else if (metode.equals("GET") && sti.equals("/bilder")) { JSONArray a = new JSONArray(); for (File f : Lokalt.bilder(c)) a.put(f.getName()); b = tekst(a.toString()); }
+            else if (metode.equals("GET") && sti.matches("/bilde/\\d+\\.jpg")) { File f = new File(Lokalt.bildemappe(c), sti.substring(7)); if (f.isFile()) { b = java.nio.file.Files.readAllBytes(f.toPath()); type = "image/jpeg"; } else { kode = 404; b = new byte[0]; } }
+            else if (metode.equals("POST") && sti.equals("/lokalt")) { Lokalt.skriv(c, new JSONObject(new String(kropp(inn, lengde), StandardCharsets.UTF_8))); b = tekst("{\"ok\":true}"); }
+            else if (metode.equals("POST") && sti.equals("/bilde")) {
+                byte[] x = kropp(inn, lengde); android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options(); o.inJustDecodeBounds = true; android.graphics.BitmapFactory.decodeByteArray(x, 0, x.length, o);
+                if (!"image/jpeg".equals(o.outMimeType) || o.outWidth > 2000 || o.outHeight > 2000 || Lokalt.bilder(c).size() >= 40) { kode = 400; b = tekst("{\"feil\":\"bilde\"}"); }
+                else { java.nio.file.Files.write(new File(Lokalt.bildemappe(c), System.currentTimeMillis() + ".jpg").toPath(), x); b = tekst("{\"ok\":true}"); }
+            }
+            else if (metode.equals("POST") && sti.matches("/slettbilde/\\d+\\.jpg")) { new File(Lokalt.bildemappe(c), sti.substring(12)).delete(); b = tekst("{\"ok\":true}"); }
+            else if (metode.equals("POST") && sti.equals("/hent")) { hent.run(); b = tekst("{\"ok\":true}"); }
+            else if (metode.equals("POST") && sti.equals("/oppdater")) { OppdaterJobb.na(c); b = tekst("{\"ok\":true}"); }
+            else if (metode.equals("POST") && sti.equals("/adb")) b = tekst(new JSONObject().put("slattPa", sikreAdb(c)).put("porter", new JSONArray(apnePorter())).toString());
+            else { kode = 404; b = tekst("{\"feil\":\"ukjent\"}"); }
+        } catch (JSONException | java.time.DateTimeException e) { kode = 400; b = tekst("{\"feil\":\"ugyldig\"}"); }
         OutputStream s = k.getOutputStream();
-        s.write(("HTTP/1.1 " + kode + " OK\r\nContent-Type: " + type + "; charset=utf-8\r\nContent-Length: " + b.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+        s.write(("HTTP/1.1 " + kode + " OK\r\nContent-Type: " + type + (type.startsWith("image") ? "" : "; charset=utf-8") + "\r\nContent-Length: " + b.length + "\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
         s.write(b); s.flush();
     }
+    private static byte[] tekst(String s) { return s.getBytes(StandardCharsets.UTF_8); }
+    private static byte[] kropp(InputStream i, int n) throws IOException { byte[] b = new byte[n]; for (int p = 0; p < n; ) { int r = i.read(b, p, n - p); if (r < 0) throw new IOException("avbrutt"); p += r; } return b; }
 
     /** "samtale", "i bruk", "kanskje" eller "ledig". Film uten trykk gir "kanskje", så den som vil koble til kan vente. */
     private String tilstand() {
@@ -92,7 +112,7 @@ final class Status extends Thread {
         String farge = t.equals("ledig") ? "#2E7D4F" : t.equals("kanskje") ? "#A86400" : "#B3261E";
         return "<!doctype html><html lang=no><meta charset=utf-8><meta name=viewport content='width=device-width'><meta http-equiv=refresh content=10><title>" + (Dev.pa(c) ? "Prøvenettbrettet" : "Bestemors nettbrett") + "</title>"
             + "<body style='margin:0;padding:32px 24px;font:20px/1.5 system-ui;background:#FFF4EA;color:#3C1F2D'><h1 style='font-size:40px;line-height:1.15;color:" + farge + "'>" + tekst + "</h1><p>" + siden(KnappService.sistTatt)
-            + "</p><p>Skjermen er " + (j.getBoolean("skjermPa") ? "på" : "av") + ".<br>Batteri: " + j.getInt("batteriProsent") + " %, " + (j.getBoolean("lader") ? "lader" : "lader ikke") + ".</p></body></html>";
+            + "</p><p>Skjermen er " + (j.getBoolean("skjermPa") ? "på" : "av") + ".<br>Batteri: " + j.getInt("batteriProsent") + " %, " + (j.getBoolean("lader") ? "lader" : "lader ikke") + ".</p><p><a style='color:#A0301F' href=/styr>Avtaler, taxi og bilder</a></p></body></html>";
     }
 
     private JSONObject status() throws JSONException {

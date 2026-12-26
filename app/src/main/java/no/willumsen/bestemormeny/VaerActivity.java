@@ -35,6 +35,20 @@ public class VaerActivity extends Skjerm {
 
     private File fil() { return new File(getCacheDir(), "vaer.json"); }
     private String sted() { return String.format(Locale.ROOT, "?lat=%.4f&lon=%.4f", o.lat, o.lon); }
+    /** Kort om været nå, til «I dag»: tegn, grader og beskrivelse. Null hvis vi ikke har ferskt varsel. Kalles utenfor hovedtråden. */
+    static String[] naa(android.content.Context c) {
+        File f = new File(c.getCacheDir(), "vaer.json"); Oppsett o = Oppsett.les(c);
+        if (System.currentTimeMillis() - f.lastModified() > 30 * 60_000L) try {
+            String t = last("https://api.met.no/weatherapi/locationforecast/2.0/compact" + String.format(Locale.ROOT, "?lat=%.4f&lon=%.4f", o.lat, o.lon));
+            if (!tider(t).isEmpty()) Files.write(f.toPath(), t.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) { android.util.Log.w("Meny", "Været svarte ikke: " + e.getMessage()); }
+        if (System.currentTimeMillis() - f.lastModified() > 12 * 3600_000L) return null;
+        try {
+            Tid n = null; ZonedDateTime na = ZonedDateTime.now(ZoneId.of("Europe/Oslo"));
+            for (Tid t : tider(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8))) if (n == null || !t.naar.isAfter(na.plusMinutes(5))) n = t;
+            return n == null ? null : new String[]{ikon(n.symbol), grader(n.temp), beskriv(n.symbol) + ", " + vind(n.vind).toLowerCase(NB)};
+        } catch (IOException | JSONException e) { return null; }
+    }
     private static String last(String adr) throws IOException {
         HttpURLConnection h = (HttpURLConnection) new URL(adr).openConnection();
         h.setConnectTimeout(12_000); h.setReadTimeout(15_000);

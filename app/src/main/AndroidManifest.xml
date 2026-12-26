@@ -45,6 +45,20 @@
         <service android:name=".RadioService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
         <activity android:name=".LydActivity" android:exported="false" android:taskAffinity=".meny" android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".IDagActivity" android:exported="false" android:taskAffinity=".meny"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".ApentActivity" android:exported="false" android:taskAffinity=".meny"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".SpillActivity" android:exported="false" android:taskAffinity=".meny"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".QuizActivity" android:exported="false" android:taskAffinity=".meny"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".KabalActivity" android:exported="false" android:taskAffinity=".meny"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".MinneActivity" android:exported="false" android:taskAffinity=".meny"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".TaxiActivity" android:exported="false" android:taskAffinity=".meny"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".TvActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".SpillerActivity" android:exported="false" android:taskAffinity=".meny" android:screenOrientation="sensorLandscape"
