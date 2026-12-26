@@ -122,9 +122,11 @@ public class NettActivity extends Activity {
             if (isDestroyed()) return;
             try {
                 JSONObject o = new JSONObject((String) new JSONTokener(svar).nextValue());
-                if (o.optBoolean("laast")) {
+                // Uten abonnement vises aldri kjøpstilbud eller reklamesider. Saken fjernes også fra lista.
+                if (!o.getBoolean("ok") && !getIntent().getBooleanExtra("abonnement", false)) {
+                    Nyheter.merkLast(this, adresse);
                     venter.setPadding(60, 0, 60, 0);
-                    venter.setText("Denne saken er bare for dem som abonnerer på avisa.\n\nTrykk på Tilbake for å lese noe annet.");
+                    venter.setText("Denne saken går det ikke an å lese her.\n\nTrykk på Tilbake for å lese noe annet.");
                     nett.loadUrl("about:blank"); return;
                 }
                 if (!o.getBoolean("ok")) { nett.getSettings().setTextZoom(120); vis(); return; }

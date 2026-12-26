@@ -16,7 +16,8 @@ import org.json.*;
 final class Oppsett {
     static final class Flis { String tekst, ikon, type, pakke, adresse; int farge; }
 
-    static final class Kilde { String navn, adresse, gruppe; }
+    static final class Kilde { String navn, adresse, gruppe, logo; boolean abonnement; }
+    String sted = "Sortland"; double lat = 68.6934, lon = 15.413;
     final List<Kilde> kilder = new ArrayList<>();
     boolean knappVis; String knappTekst, hjemTekst, plassering, storrelse; int dempEtterSek;
     String tittel; int kolonner, tilbakeEtterMin; String oppdatering;
@@ -48,10 +49,12 @@ final class Oppsett {
         r.kolonner = Math.max(1, Math.min(5, m.optInt("kolonner", 3)));
         r.tilbakeEtterMin = Math.max(0, m.optInt("tilbakeEtterMin", 3));
         r.oppdatering = o.optString("oppdatering", "natt");
+        JSONObject vr = o.optJSONObject("vaer");
+        if (vr != null) { r.sted = vr.getString("sted"); r.lat = vr.getDouble("lat"); r.lon = vr.getDouble("lon"); }
         JSONArray n = o.optJSONArray("nyheter");
         for (int i = 0; n != null && i < n.length(); i++) {
             Kilde kl = new Kilde(); JSONObject j = n.getJSONObject(i);
-            kl.navn = j.getString("navn"); kl.adresse = j.getString("adresse"); kl.gruppe = j.getString("gruppe");
+            kl.navn = j.getString("navn"); kl.adresse = j.getString("adresse"); kl.gruppe = j.getString("gruppe"); kl.logo = j.optString("logo", ""); kl.abonnement = j.optBoolean("abonnement", false);
             if (!kl.adresse.startsWith("https://")) throw new JSONException("Nyhetskilden " + kl.navn + " mangler https-adresse");
             r.kilder.add(kl);
         }
@@ -65,7 +68,8 @@ final class Oppsett {
             x.type = f.getString("type");
             x.pakke = f.optString("pakke", "");
             x.adresse = f.optString("adresse", "");
-            if (x.type.equals("nyheter")) { if (r.kilder.isEmpty()) continue; }
+            if (x.type.equals("vaer")) { /* trenger ingen adresse */ }
+            else if (x.type.equals("nyheter")) { if (r.kilder.isEmpty()) continue; }
             else if (x.type.equals("nett") ? !x.adresse.startsWith("https://") : x.pakke.isEmpty())
                 throw new JSONException("Flisen «" + x.tekst + "» mangler app eller https-adresse");
             try { x.farge = Color.parseColor(f.optString("farge", "#1F5E8C")); }

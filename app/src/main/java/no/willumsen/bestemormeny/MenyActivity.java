@@ -152,6 +152,7 @@ public class MenyActivity extends Activity {
         try {
             if (f.type.equals("nett"))
                 startActivity(new Intent(this, NettActivity.class).putExtra("adresse", f.adresse).putExtra("tekst", f.tekst));
+            else if (f.type.equals("vaer")) startActivity(new Intent(this, VaerActivity.class));
             else if (f.type.equals("nyheter")) startActivity(new Intent(this, NyheterActivity.class));
             else
                 startActivity(Objects.requireNonNull(getPackageManager().getLaunchIntentForPackage(f.pakke)));
