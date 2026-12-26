@@ -24,3 +24,10 @@ En knapp over GrandmaCall som åpner en enkel meny, og en «Til bildene»-knapp 
 - `verktoy/oppdater-begge.ps1` kjøres av PC-en hvert 15. minutt. Bestemors nettbrett oppdateres bare når det er ledig.
 - En versjon kan ikke rulles tilbake. Er noe galt, lages en ny versjon med rettelsen.
 - `oppsett.json` (fliser, nyhetskilder, tekster) er felles og gjelder begge med en gang.
+
+## TV, radio og musikk
+
+- TV og radio er egne sider med innhold fra NRK. Kanalene står i `tv.kanaler` og `radio.kanaler` i oppsettet.
+- Radio og podkast spiller videre når hun går til bildene. Lyden stopper under samtaler og fortsetter etterpå.
+- Musikk viser spillelistene i `musikk` og åpner dem i Spotify. Fliser for apper som ikke er installert, vises ikke.
+- Adresse, telefonnummer og andre private opplysninger skal aldri inn i disse repoene. De er offentlige.

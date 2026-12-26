@@ -19,7 +19,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newSingleThreadExecutor();
     private AudioManager lyd; private AudioFocusRequest fokus; private WifiManager.WifiLock wifi; private MediaPlayer spiller;
-    private boolean klar, samtale; private int forsok, runde; private long lagret, stille;
+    private boolean klar, samtale; private int forsok, runde; private long lagret, stille, pauset;
 
     static void spill(Context c, Nrk.Program p) {
         Nrk.Program f = p.type.equals("episode") ? Nrk.sett(c, p.id) : null;
@@ -28,6 +28,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         catch (RuntimeException e) { naa = null; feil = "Radioen ville ikke starte."; }
     }
     static void stopp(Context c) { RadioService t = tjeneste; naa = null; if (t != null) t.slutt(); else c.stopService(new Intent(c, RadioService.class)); }
+    static boolean spiller() { return naa != null && !pause; }
     static void bytt() { RadioService t = tjeneste; if (t != null) t.settPause(!pause); }
     static void hopp(int sek) { RadioService t = tjeneste; if (t != null && t.klar && lengde > 0) { pos = Math.max(0, Math.min(lengde - 2, pos + sek)); t.spiller.seekTo(pos * 1000, MediaPlayer.SEEK_CLOSEST_SYNC); t.meld(); } }
 
@@ -93,6 +94,8 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         if (KnappService.samtale) { stille = SystemClock.elapsedRealtime(); if (!samtale && naa != null) { samtale = true; virk(); meld(); } }
         else if (samtale && SystemClock.elapsedRealtime() - stille > 4000) { samtale = false; if (!pause) lyd.requestAudioFocus(fokus); virk(); meld(); }
         if (klar && !direkte() && naa != null) { pos = spiller.getCurrentPosition() / 1000; if (Math.abs(pos - lagret) >= 10) lagre(); }
+        // Glemt på pause: slå av etter ti minutter. Hun finner den igjen under radio.
+        if (!pause) pauset = 0; else if (pauset == 0) pauset = SystemClock.elapsedRealtime(); else if (SystemClock.elapsedRealtime() - pauset > 600_000 && naa != null) { lagre(); naa = null; slutt(); return; }
         hoved.postDelayed(this, 1000);
     } };
     private void lagre() { if (naa != null && !direkte() && pos > 20) { lagret = pos; Nrk.lagre(this, naa, pos, lengde, lengde > 0 && lengde - pos < 30); } }

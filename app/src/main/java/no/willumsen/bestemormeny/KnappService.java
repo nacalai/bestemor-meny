@@ -134,13 +134,13 @@ public class KnappService extends Service {
             boolean plassholder = skjerm.endsWith("BestemorSkjermActivity");
             if (plassholder) prover = true; else if (!kjenner || forrest.equals(hjemPakke(this))) prover = false;
             if (!prover) { skjul(); return; }
-            if (plassholder) { vis(RadioService.naa != null ? "Stopp radio" : o.knappTekst, true); return; }
+            if (plassholder) { vis(RadioService.spiller() ? "Stopp radio" : o.knappTekst, true); return; }
         }
         // Egen skjerm er lukket, men Android har ikke meldt neste app ennå. Vent til neste runde.
         if (kjenner && forrest.equals(getPackageName())) { skjul(); return; }
         if (skjerm.toLowerCase(Locale.ROOT).contains("incoming")) { skjul(); return; }
         boolean hjemme = !kjenner || forrest.isEmpty() || forrest.equals(hjemPakke(this));
-        vis(!hjemme ? o.hjemTekst : RadioService.naa != null ? "Stopp radio" : o.knappTekst, hjemme);
+        vis(!hjemme ? o.hjemTekst : RadioService.spiller() ? "Stopp radio" : o.knappTekst, hjemme);
     }
 
     private void vis(String tekst, boolean hjemme) {

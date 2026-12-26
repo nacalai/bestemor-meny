@@ -154,7 +154,7 @@ public class MenyActivity extends Skjerm {
             if (f.type.equals("nett"))
                 startActivity(new Intent(this, NettActivity.class).putExtra("adresse", f.adresse).putExtra("tekst", f.tekst));
             else if (f.type.equals("tv")) startActivity(new Intent(this, TvActivity.class));
-            else if (f.type.equals("radio")) startActivity(RadioService.naa != null ? new Intent(this, LydActivity.class) : new Intent(this, TvActivity.class).putExtra("visning", "radio").putExtra("tittel", "Radio"));
+            else if (f.type.equals("radio")) startActivity(RadioService.spiller() ? new Intent(this, LydActivity.class) : new Intent(this, TvActivity.class).putExtra("visning", "radio").putExtra("tittel", "Radio"));
             else if (f.pakke.equals("com.spotify.music") && !Oppsett.les(this).musikk.isEmpty()) startActivity(new Intent(this, TvActivity.class).putExtra("visning", "musikk").putExtra("tittel", f.tekst));
             else if (f.type.equals("vaer")) startActivity(new Intent(this, VaerActivity.class));
             else if (f.type.equals("nyheter")) startActivity(new Intent(this, NyheterActivity.class));
