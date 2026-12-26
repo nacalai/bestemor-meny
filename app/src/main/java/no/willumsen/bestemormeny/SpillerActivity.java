@@ -28,6 +28,7 @@ public class SpillerActivity extends Skjerm {
         kanal = p.type.equals("kanal");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         rot = new FrameLayout(this); rot.setBackgroundColor(Color.BLACK);
+        if (Dev.pa(this)) WebView.setWebContentsDebuggingEnabled(true); // nås bare med adb
         nett = new WebView(this); nett.setBackgroundColor(Color.BLACK);
         WebSettings s = nett.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         nett.setWebViewClient(new WebViewClient() {
@@ -87,6 +88,9 @@ public class SpillerActivity extends Skjerm {
                     if (o.getBoolean("e") && !slutt) { slutt = true; ferdigSett(); return; }
                 }
             } catch (JSONException | ClassCastException ignorert) { }
+            // Autostart slår ikke alltid til i nettvisningen. Da ber vi spilleren om det selv.
+            long ventet = SystemClock.elapsedRealtime() - apnet;
+            if (!startet && !pause && ventet > 3000 && ventet % 4000 < 1100) js("var p=window.player;p&&p.play&&p.play()");
             if (!startet && SystemClock.elapsedRealtime() - apnet > 25_000) { feil("Det går ikke å spille av akkurat nå."); return; }
             hoved.postDelayed(puls, 1000);
         });
