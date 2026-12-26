@@ -33,9 +33,15 @@ public class SpillerActivity extends Skjerm {
         WebSettings s = nett.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         nett.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return !"static.nrk.no".equals(r.getUrl().getHost()); }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest q) {
+                Uri u = q.getUrl();
+                return kanal && "GET".equals(q.getMethod()) && "psapi.nrk.no".equals(u.getHost()) && String.valueOf(u.getPath()).startsWith("/playback/metadata/") ? kanalinfo(u) : null;
+            }
             @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail d) { finish(); return true; }
         });
-        rot.addView(nett, new FrameLayout.LayoutParams(-1, -1));
+        android.graphics.Rect m = getWindowManager().getCurrentWindowMetrics().getBounds();
+        int bredde = Math.max(m.width(), m.height()), hoyde = Math.min(m.width(), m.height());
+        rot.addView(nett, new FrameLayout.LayoutParams(-1, Math.min(hoyde, bredde * 9 / 16), Gravity.CENTER));
         // Fanger alle trykk, så de små knappene i nettspilleren aldri er i veien.
         View fanger = new View(this); fanger.setOnClickListener(v -> { if (fram && !pause) skjul(); else visKnapper(); }); rot.addView(fanger, new FrameLayout.LayoutParams(-1, -1));
         venter = tekst("Starter …", 36); rot.addView(venter, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
@@ -67,10 +73,25 @@ public class SpillerActivity extends Skjerm {
         TextView t = MenyActivity.pille(this, s, 30, 0); t.setPadding(d(34), 0, d(34), 0); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36));
         t.setOnClickListener(v -> { js("var p=window.player;p&&p.seekTo(Math.max(0,p.currentTime()+(" + hopp + ")))"); visKnapper(); }); return t;
     }
+    /**
+     * NRKs spiller stopper på direktesendinger fordi den ikke godtar sendeplan-lenken NRK selv oppgir (desember 2026).
+     * Uten lenken lager den adressen selv, og da virker det. Svarer vi null, hentes alt som vanlig.
+     */
+    private static WebResourceResponse kanalinfo(Uri u) {
+        try {
+            java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(u.toString()).openConnection();
+            h.setConnectTimeout(8000); h.setReadTimeout(8000); h.setRequestProperty("Accept", "application/json");
+            if (h.getResponseCode() != 200) return null;
+            JSONObject o; try (java.io.InputStream i = h.getInputStream()) { o = new JSONObject(new String(Oppsett.les(i, 500_000), java.nio.charset.StandardCharsets.UTF_8)); }
+            JSONObject l = o.optJSONObject("_links"); if (l != null) l.remove("epgBuffer");
+            java.util.Map<String, String> hode = new java.util.HashMap<>();
+            hode.put("Access-Control-Allow-Origin", "https://static.nrk.no"); hode.put("Access-Control-Allow-Credentials", "true"); hode.put("Cache-Control", "no-store");
+            return new WebResourceResponse("application/json", "utf-8", 200, "OK", hode, new java.io.ByteArrayInputStream(o.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.io.IOException | JSONException e) { return null; }
+    }
     private void last() {
         apnet = SystemClock.elapsedRealtime();
-        android.graphics.Rect m = getWindowManager().getCurrentWindowMetrics().getBounds();
-        nett.loadUrl("https://static.nrk.no/ludo/latest/video-embed.html#id=" + Uri.encode(p.id) + "&autoplay=true&aspect=" + m.width() + "%3A" + m.height() + (pos > 0 ? "&offset=" + Math.max(0, pos - 5) : ""));
+        nett.loadUrl("https://static.nrk.no/ludo/latest/video-embed.html#id=" + Uri.encode(p.id) + "&autoplay=true&aspect=16%3A9" + (pos > 0 ? "&offset=" + Math.max(0, pos - 5) : ""));
         hoved.postDelayed(puls, 1000);
     }
     private final Runnable puls = new Runnable() { @Override public void run() {
