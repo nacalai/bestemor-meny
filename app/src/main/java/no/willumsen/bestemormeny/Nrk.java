@@ -19,6 +19,8 @@ final class Nrk {
     static final String[][] TEMAER = {{"natur", "Natur"}, {"dokumentar", "Dokumentar"}, {"drama-serier", "Serier"}, {"film", "Film"}, {"reise", "Reise"}, {"nrk-arkivet", "Gamle skatter"},
         {"show-og-underholdning", "Underholdning"}, {"humor", "Humor"}, {"musikk", "Musikk"}, {"mat", "Mat"}, {"dyr", "Dyr"}, {"hjem-interior-og-design", "Hus og hjem"}, {"nyheter", "Nyheter"}, {"sport", "Sport"},
         {"konkurranser-og-reality-tv", "Konkurranser"}, {"kunst-og-scene", "Kunst og scene"}, {"kropp-og-helse", "Kropp og helse"}, {"samisk", "Samisk"}};
+    static final String[][] RADIOTEMAER = {{"dokumentar", "Dokumentar"}, {"hoerespill", "Hørespill"}, {"musikk", "Musikk"}, {"kultur", "Kultur og samfunn"}, {"humor", "Humor og prat"}, {"sport", "Sport"}};
+    private static final Map<String, String> RADIONAVN = Map.of("p1pluss", "P1+", "klassisk", "Klassisk", "folkemusikk", "Folkemusikk", "jazz", "Jazz", "alltid_nyheter", "Nyheter", "p3musikk", "P3 Musikk", "sport", "Sport", "sapmi", "Sápmi");
     private static final String API = "https://psapi.nrk.no";
 
     private static String hent(Context c, String sti, long alder) throws IOException {
@@ -60,6 +62,43 @@ final class Nrk {
             }
         }
         return r;
+    }
+
+    /** Podkaster fra en side i NRK Radio. Enkeltepisoder blir til podkasten de hører til. */
+    static List<Program> podkaster(Context c, String side) throws IOException, JSONException {
+        JSONArray s = new JSONObject(hent(c, "/radio/pages/" + side, 60 * 60_000L)).getJSONArray("sections");
+        List<Program> r = new ArrayList<>(); Set<String> sett = new HashSet<>();
+        for (int i = 0; i < s.length(); i++) {
+            JSONObject inn = s.getJSONObject(i).optJSONObject("included"); JSONArray p = inn == null ? null : inn.optJSONArray("plugs");
+            for (int k = 0; p != null && k < p.length(); k++) {
+                JSONObject x = p.getJSONObject(k), l = x.optJSONObject("_links"); String t = x.optString("type"), sti = l == null ? "" : l.optString("podcast"); JSONObject m = x.optJSONObject(t);
+                if (m == null || !sti.startsWith("/podcasts/")) continue;
+                Program q = new Program(); q.type = "podkast"; q.id = q.serie = sti.substring(10); q.under = "Podkast"; q.bilde = m.optString("imageUrl");
+                JSONObject n = t.equals("podcast") ? m.optJSONObject("titles") : m.optJSONObject("podcast") == null ? null : m.getJSONObject("podcast").optJSONObject("titles"); if (n == null) continue;
+                q.tittel = n.optString("subtitle").isEmpty() || !t.equals("podcast") || n.optString("subtitle").length() > 45 ? n.optString("title") : n.optString("subtitle");
+                if (q.id.matches("[A-Za-z0-9_-]+") && !q.tittel.isEmpty() && sett.add(q.id)) r.add(q);
+            }
+        }
+        return r;
+    }
+    static Serie podkast(Context c, String id) throws IOException, JSONException {
+        JSONArray a = new JSONObject(hent(c, "/radio/catalog/podcast/" + id + "/episodes?page=1&pageSize=50", 30 * 60_000L)).getJSONObject("_embedded").getJSONArray("episodes");
+        Serie r = new Serie(); r.nyestForst = true;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject x = a.getJSONObject(i), n = x.optJSONObject("titles"), t = x.optJSONObject("availability"); if (n == null || t != null && !t.optString("status", "available").equals("available")) continue;
+            Program p = new Program(); p.type = "episode"; p.id = x.optString("episodeId"); p.serie = id; p.tittel = n.optString("title"); p.sek = x.optLong("durationInSeconds"); if (p.sek == 0) p.sek = sek(x.optString("duration"));
+            p.under = p.sek > 0 ? minutter(p.sek) : ""; p.bilde = bilde(x.optJSONArray("image"), "url", "width"); if (!p.id.isEmpty()) r.episoder.add(p);
+        }
+        return r;
+    }
+    static Program radio(Context c, String id) {
+        Program p = kanal(c, id); p.type = "radio"; p.tittel = RADIONAVN.getOrDefault(id, id.startsWith("p1_") ? "P1" : id.toUpperCase(Locale.ROOT));
+        if (p.bilde.isEmpty()) try { p.bilde = bilde(new JSONObject(hent(c, "/playback/metadata/channel/" + id, 86_400_000L)).getJSONObject("preplay").getJSONObject("poster").getJSONArray("images"), "url", "pixelWidth"); } catch (IOException | JSONException ignorert) { }
+        return p;
+    }
+    static String lydadresse(Program p) throws IOException, JSONException {
+        JSONObject o = new JSONObject(new String(Nyheter.last(API + "/playback/manifest/" + (p.type.equals("radio") ? "channel/" : "podcast/") + p.id, 500_000), StandardCharsets.UTF_8));
+        String u = o.getJSONObject("playable").getJSONArray("assets").getJSONObject(0).getString("url"); if (!u.startsWith("https://")) throw new IOException("Uventet lydadresse"); return u;
     }
 
     static Serie serie(Context c, String id) throws IOException, JSONException {
@@ -124,15 +163,15 @@ final class Nrk {
     }
 
     // --- framdrift
-    private static SharedPreferences lager(Context c) { return c.getSharedPreferences("tv", Context.MODE_PRIVATE); }
-    static Program sett(Context c, String id) { try { String s = lager(c).getString(id, null); return s == null ? null : Program.av(new JSONObject(s)); } catch (JSONException e) { return null; } }
+    static SharedPreferences lager(Context c, boolean lyd) { return c.getSharedPreferences(lyd ? "radio" : "tv", Context.MODE_PRIVATE); }
+    static Program sett(Context c, String id) { try { String s = lager(c, false).getString(id, null); if (s == null) s = lager(c, true).getString(id, null); return s == null ? null : Program.av(new JSONObject(s)); } catch (JSONException e) { return null; } }
     static void lagre(Context c, Program p, long posisjon, long lengde, boolean ferdig) {
-        try { p.sett = posisjon; if (lengde > 0) p.sek = lengde; p.ferdig = ferdig; lager(c).edit().putString(p.id, p.json().put("tid", System.currentTimeMillis()).toString()).apply(); } catch (JSONException ignorert) { }
+        try { p.sett = posisjon; if (lengde > 0) p.sek = lengde; p.ferdig = ferdig; lager(c, p.type.equals("episode")).edit().putString(p.id, p.json().put("tid", System.currentTimeMillis()).toString()).apply(); } catch (JSONException ignorert) { }
     }
     /** Ett kort per serie, det hun så på sist først. */
-    static List<Program> fortsett(Context c) {
+    static List<Program> fortsett(Context c, boolean lyd) {
         List<JSONObject> alle = new ArrayList<>();
-        for (Object v : lager(c).getAll().values()) try { alle.add(new JSONObject((String) v)); } catch (JSONException | ClassCastException ignorert) { }
+        for (Object v : lager(c, lyd).getAll().values()) try { alle.add(new JSONObject((String) v)); } catch (JSONException | ClassCastException ignorert) { }
         alle.sort((a, b) -> Long.compare(b.optLong("tid"), a.optLong("tid")));
         List<Program> r = new ArrayList<>(); Set<String> serier = new HashSet<>();
         for (JSONObject o : alle) {

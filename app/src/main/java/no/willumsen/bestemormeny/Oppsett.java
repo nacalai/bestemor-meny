@@ -17,7 +17,7 @@ final class Oppsett {
     static final class Flis { String tekst, ikon, type, pakke, adresse; int farge; }
 
     static final class Kilde { String navn, adresse, gruppe, logo; boolean abonnement; }
-    List<String> kanaler = new ArrayList<>(Arrays.asList("nrk1_nordland", "nrk2", "nrk3")); String sted = "Sortland"; double lat = 68.6934, lon = 15.413;
+    List<String> kanaler = new ArrayList<>(Arrays.asList("nrk1_nordland", "nrk2", "nrk3")); List<String> radiokanaler = new ArrayList<>(Arrays.asList("p1_nordland", "p1pluss", "klassisk", "folkemusikk", "jazz", "alltid_nyheter")); final List<Nrk.Program> musikk = new ArrayList<>(); String sted = "Sortland"; double lat = 68.6934, lon = 15.413;
     final List<Kilde> kilder = new ArrayList<>();
     boolean knappVis; String knappTekst, hjemTekst, plassering, storrelse; int dempEtterSek;
     String tittel; int kolonner, tilbakeEtterMin; String oppdatering;
@@ -53,6 +53,14 @@ final class Oppsett {
         if (vr != null) { r.sted = vr.getString("sted"); r.lat = vr.getDouble("lat"); r.lon = vr.getDouble("lon"); }
         JSONObject tv = o.optJSONObject("tv"); JSONArray kan = tv == null ? null : tv.optJSONArray("kanaler");
         if (kan != null && kan.length() > 0) { r.kanaler.clear(); for (int i = 0; i < kan.length(); i++) r.kanaler.add(kan.getString(i)); }
+        JSONObject ra = o.optJSONObject("radio"); JSONArray rk = ra == null ? null : ra.optJSONArray("kanaler");
+        if (rk != null && rk.length() > 0) { r.radiokanaler.clear(); for (int i = 0; i < rk.length(); i++) r.radiokanaler.add(rk.getString(i)); }
+        JSONArray mu = o.optJSONArray("musikk");
+        for (int i = 0; mu != null && i < mu.length(); i++) {
+            JSONObject x = mu.getJSONObject(i); java.util.regex.Matcher t = java.util.regex.Pattern.compile("open\\.spotify\\.com/(?:intl-[a-z]+/)?(playlist|album|artist)/([A-Za-z0-9]+)").matcher(x.optString("adresse"));
+            if (!t.find()) continue; // en feil lenke skal ikke stoppe resten
+            Nrk.Program p = new Nrk.Program(); p.type = "spotify"; p.id = t.group(1) + "/" + t.group(2); p.tittel = x.optString("navn"); r.musikk.add(p);
+        }
         JSONArray n = o.optJSONArray("nyheter");
         for (int i = 0; n != null && i < n.length(); i++) {
             Kilde kl = new Kilde(); JSONObject j = n.getJSONObject(i);
@@ -70,7 +78,9 @@ final class Oppsett {
             x.type = f.getString("type");
             x.pakke = f.optString("pakke", "");
             x.adresse = f.optString("adresse", "");
-            if (x.type.equals("vaer") || x.type.equals("tv")) { /* trenger ingen adresse */ }
+            // Egne sider i stedet for appene. Pakkenavnet står igjen i oppsettet, så eldre versjoner fortsatt virker.
+            if (x.type.equals("app") && x.pakke.equals("no.nrk.mobil.radio")) x.type = "radio";
+            if (x.type.equals("vaer") || x.type.equals("tv") || x.type.equals("radio")) { /* trenger ingen adresse */ }
             else if (x.type.equals("nyheter")) { if (r.kilder.isEmpty()) continue; }
             else if (x.type.equals("nett") ? !x.adresse.startsWith("https://") : x.pakke.isEmpty())
                 throw new JSONException("Flisen «" + x.tekst + "» mangler app eller https-adresse");

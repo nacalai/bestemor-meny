@@ -25,6 +25,7 @@ public class SpillerActivity extends Skjerm {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         try { p = Nrk.Program.av(new JSONObject(getIntent().getStringExtra("program"))); } catch (JSONException | NullPointerException e) { finish(); return; }
+        RadioService.stopp(this);
         kanal = p.type.equals("kanal");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         rot = new FrameLayout(this); rot.setBackgroundColor(Color.BLACK);

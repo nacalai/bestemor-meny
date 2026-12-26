@@ -134,23 +134,25 @@ public class KnappService extends Service {
             boolean plassholder = skjerm.endsWith("BestemorSkjermActivity");
             if (plassholder) prover = true; else if (!kjenner || forrest.equals(hjemPakke(this))) prover = false;
             if (!prover) { skjul(); return; }
-            if (plassholder) { vis(o.knappTekst, true); return; }
+            if (plassholder) { vis(RadioService.naa != null ? "Stopp radio" : o.knappTekst, true); return; }
         }
         // Egen skjerm er lukket, men Android har ikke meldt neste app ennå. Vent til neste runde.
         if (kjenner && forrest.equals(getPackageName())) { skjul(); return; }
         if (skjerm.toLowerCase(Locale.ROOT).contains("incoming")) { skjul(); return; }
         boolean hjemme = !kjenner || forrest.isEmpty() || forrest.equals(hjemPakke(this));
-        vis(hjemme ? o.knappTekst : o.hjemTekst, hjemme);
+        vis(!hjemme ? o.hjemTekst : RadioService.naa != null ? "Stopp radio" : o.knappTekst, hjemme);
     }
 
     private void vis(String tekst, boolean hjemme) {
         if (knapp != null && tekst.equals(vistTekst)) { fullskjerm(); return; }
         skjul();
         int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 32 : 40;
-        TextView k = MenyActivity.pille(this, tekst, str, hjemme ? R.drawable.rutenett : R.drawable.bilder);
+        TextView k = MenyActivity.pille(this, tekst, str, tekst.equals("Stopp radio") ? R.drawable.stopp : hjemme ? R.drawable.rutenett : R.drawable.bilder);
+        if (tekst.equals("Stopp radio")) k.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36));
         k.setOnClickListener(v -> {
             sistTatt = System.currentTimeMillis();
             skjul();
+            if (tekst.equals("Stopp radio")) { RadioService.stopp(this); hoved.postDelayed(this::vurder, 300); return; }
             if (hjemme) startActivity(new Intent(this, MenyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
             else MenyActivity.hjem(this);
         });
