@@ -92,6 +92,8 @@ final class Nyheter {
         if (alle.isEmpty()) return fraLager(c, gruppe);
         List<Sak> r = new ArrayList<>(alle.values());
         r.sort((x, y) -> Long.compare(y.tid, x.tid));
+        r = utenLaste(c, new ArrayList<>(r.subList(0, Math.min(MAKS * 2, r.size()))));
+        if (r.isEmpty()) return fraLager(c, gruppe);
         r = new ArrayList<>(r.subList(0, Math.min(MAKS, r.size())));
         try {
             JSONArray a = new JSONArray();
@@ -99,6 +101,42 @@ final class Nyheter {
             Files.write(fil(c, gruppe).toPath(), a.toString().getBytes(StandardCharsets.UTF_8));
         } catch (IOException | JSONException ignorert) { }
         return r;
+    }
+
+    private static final java.util.regex.Pattern FRI = java.util.regex.Pattern.compile("isAccessibleForFree\\\\?\"?\\s*[:=]\\s*\\\\?\"?(true|false)", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Fjerner saker avisen selv har merket som bare for abonnenter. Svaret huskes, så hver sak sjekkes én gang. */
+    private static List<Sak> utenLaste(Context c, List<Sak> saker) {
+        android.content.SharedPreferences p = c.getSharedPreferences("laste", Context.MODE_PRIVATE);
+        if (p.getAll().size() > 1500) p.edit().clear().apply();
+        java.util.concurrent.ExecutorService e = java.util.concurrent.Executors.newFixedThreadPool(6);
+        List<java.util.concurrent.Future<Boolean>> svar = new ArrayList<>();
+        for (Sak s : saker) svar.add(e.submit(() -> {
+            if (s.lenke.startsWith("https://www.nrk.no/")) return false;
+            if (p.contains(s.lenke)) return p.getBoolean(s.lenke, false);
+            try { boolean l = erLast(s.lenke); p.edit().putBoolean(s.lenke, l).apply(); return l; }
+            catch (IOException x) { return true; } // usikker: vis den heller senere
+        }));
+        List<Sak> r = new ArrayList<>();
+        try { for (int i = 0; i < saker.size(); i++) if (!svar.get(i).get()) r.add(saker.get(i)); }
+        catch (InterruptedException | java.util.concurrent.ExecutionException x) { android.util.Log.w("Meny", "Sjekk av saker ble avbrutt"); }
+        finally { e.shutdownNow(); }
+        return r;
+    }
+    /** Leser bare til merket dukker opp, for å spare 4G-data. */
+    private static boolean erLast(String adr) throws IOException {
+        HttpURLConnection h = (HttpURLConnection) new URL(adr).openConnection();
+        h.setConnectTimeout(8_000); h.setReadTimeout(10_000);
+        h.setRequestProperty("User-Agent", "BestemorsMeny/1.0 (privat RSS-leser)");
+        try (Reader i = new InputStreamReader(h.getInputStream(), StandardCharsets.UTF_8)) {
+            StringBuilder t = new StringBuilder(); char[] b = new char[16384];
+            for (int n; (n = i.read(b)) > 0 && t.length() < 1_000_000; ) {
+                int fra = Math.max(0, t.length() - 60); t.append(b, 0, n);
+                java.util.regex.Matcher m = FRI.matcher(t);
+                if (m.find(fra)) return m.group(1).equalsIgnoreCase("false");
+            }
+            return false;
+        } finally { h.disconnect(); }
     }
 
     private static final LruCache<String, Bitmap> bilder = new LruCache<String, Bitmap>(24_000_000) {

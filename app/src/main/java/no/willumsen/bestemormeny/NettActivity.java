@@ -12,7 +12,7 @@ import org.json.*;
 
 /**
  * Viser én nettside med stor tilbakeknapp, uten adresselinje, faner eller reklame.
- * Med «les» vises artikler som ren tekst og bilder. Saker bak betalingsmur vises på avisens egen side.
+ * Med «les» vises artikler som ren tekst og bilder. Saker bak betalingsmur gir en vennlig beskjed.
  */
 public class NettActivity extends Activity {
     private static final String[] REKLAME = {"doubleclick.net", "googlesyndication.com", "googletagservices.com", "googletagmanager.com", "google-analytics.com",
@@ -110,7 +110,7 @@ public class NettActivity extends Activity {
         String kode = "(function(){try{" + bibliotek + "\n"
             + "var laast=/\"isAccessibleForFree\"\\s*:\\s*\"?false/i.test(document.documentElement.innerHTML);"
             + "var a=new Readability(document.cloneNode(true)).parse();"
-            + "if(laast||!a||a.length<350)return JSON.stringify({ok:false});"
+            + "if(laast)return JSON.stringify({ok:false,laast:true});if(!a||a.length<350)return JSON.stringify({ok:false});"
             + "var d=new DOMParser().parseFromString(a.content,'text/html');"
             + "d.querySelectorAll('script,style,iframe,form,button,input,svg,video,audio,object,embed,noscript').forEach(function(x){x.remove()});"
             + "d.querySelectorAll('a').forEach(function(x){x.replaceWith.apply(x,Array.from(x.childNodes))});"
@@ -122,6 +122,11 @@ public class NettActivity extends Activity {
             if (isDestroyed()) return;
             try {
                 JSONObject o = new JSONObject((String) new JSONTokener(svar).nextValue());
+                if (o.optBoolean("laast")) {
+                    venter.setPadding(60, 0, 60, 0);
+                    venter.setText("Denne saken er bare for dem som abonnerer på avisa.\n\nTrykk på Tilbake for å lese noe annet.");
+                    nett.loadUrl("about:blank"); return;
+                }
                 if (!o.getBoolean("ok")) { nett.getSettings().setTextZoom(120); vis(); return; }
                 String bilde = o.getString("bilde");
                 String side = "<!doctype html><meta charset=utf-8><meta http-equiv=Content-Security-Policy content=\"script-src 'none'\"><meta name=viewport content='width=device-width,initial-scale=1'>"
