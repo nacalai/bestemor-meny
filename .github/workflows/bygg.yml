@@ -29,9 +29,10 @@ jobs:
           chmod +x gradlew
           ./gradlew lintRelease assembleRelease --console=plain
           rm -f "$NOKKELFIL"
+      # Alt som bygges er først en testversjon. Bestemor får den når «Gjør stabil» er kjørt.
       - name: Publiser
         run: |
           mkdir ut && cp app/build/outputs/apk/release/app-release.apk ut/bestemor-meny.apk
           SUM=$(sha256sum ut/bestemor-meny.apk | cut -d' ' -f1)
           echo "{\"versjonskode\":$VERSJONSKODE,\"sha256\":\"$SUM\"}" > ut/versjon.json
-          gh release create "v$VERSJONSKODE" ut/* --latest --title "Versjon $VERSJONSKODE" --notes "$(git log -1 --pretty=%s)"
+          gh release create "v$VERSJONSKODE" ut/* --prerelease --title "Versjon $VERSJONSKODE (test)" --notes "$(git log -1 --pretty=%s)"

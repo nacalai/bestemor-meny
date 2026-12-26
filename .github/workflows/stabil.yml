@@ -1,0 +1,26 @@
+name: Gjør stabil
+on:
+  workflow_dispatch:
+    inputs:
+      versjon:
+        description: "Versjonsnummer, f.eks. 120. Tomt = nyeste testversjon"
+        required: false
+permissions:
+  contents: write
+concurrency: publiser
+jobs:
+  stabil:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VALGT: ${{ inputs.versjon }}
+        run: |
+          V="${VALGT#v}"
+          if [ -z "$V" ]; then V=$(gh api "repos/$GH_REPO/releases" --jq '[.[]|select(.draft|not)|.tag_name|ltrimstr("v")|tonumber]|max'); fi
+          case "$V" in ''|*[!0-9]*) echo "Ugyldig versjon: $V"; exit 1;; esac
+          NA=$(gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name|ltrimstr("v")')
+          if [ "$V" -lt "$NA" ]; then echo "v$V er eldre enn stabil v$NA. Android kan ikke gå tilbake."; exit 1; fi
+          gh release edit "v$V" --prerelease=false --latest --title "Versjon $V"
+          echo "Stabil versjon er nå v$V" | tee -a "$GITHUB_STEP_SUMMARY"

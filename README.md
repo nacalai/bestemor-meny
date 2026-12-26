@@ -16,3 +16,11 @@ En knapp over GrandmaCall som åpner en enkel meny, og en «Til bildene»-knapp 
 - Menyen går tilbake til bildene av seg selv. Åpne apper blir aldri lukket automatisk.
 - Knappen skjules under samtaler og når kameraet er i bruk.
 - Lagringsnøkkelen til styringssiden skal bare ha tilgang til `bestemor-oppsett`, aldri til dette repoet.
+
+## Test og stabil
+
+- Hver endring i appen blir en **testversjon** og havner på prøvenettbrettet (TCL).
+- Bestemor får bare **stabile** versjoner. Gå til Actions, «Gjør stabil», «Run workflow». Uten nummer tas den nyeste testversjonen.
+- `verktoy/oppdater-begge.ps1` kjøres av PC-en hvert 15. minutt. Bestemors nettbrett oppdateres bare når det er ledig.
+- En versjon kan ikke rulles tilbake. Er noe galt, lages en ny versjon med rettelsen.
+- `oppsett.json` (fliser, nyhetskilder, tekster) er felles og gjelder begge med en gang.

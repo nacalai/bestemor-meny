@@ -1,22 +1,37 @@
-# Legger siste versjon på begge nettbrettene. Prøvenettbrettet først.
-# Hopper over bestemors nettbrett hvis det er i bruk eller ikke svarer; kjør da skriptet igjen senere.
+﻿# TCL-en får alltid nyeste testversjon. Bestemor får bare versjoner som er gjort stabile, og bare når nettbrettet er ledig.
+# Kjøres av en planlagt oppgave. Kontakter ikke et nettbrett som alt har riktig versjon.
 $ErrorActionPreference = 'Continue'
-$repo = 'nacalai/bestemor-meny'; $mappe = Join-Path $env:TEMP 'bestemor'; New-Item -ItemType Directory -Force $mappe | Out-Null
-$nett = [ordered]@{ 'TCL (prøve)' = '100.69.164.111'; 'Bestemor' = '100.118.29.55' }
-$siste = gh api "repos/$repo/releases/latest" --jq .tag_name
-if (-not $siste) { 'Fikk ikke spurt GitHub.'; exit 1 }
-$apk = Join-Path $mappe 'bestemor-meny.apk'
-gh release download $siste -R $repo -D $mappe -p 'bestemor-meny.apk' --clobber
-if ($LASTEXITCODE) { 'Fikk ikke lastet ned appen.'; exit 1 }
-foreach ($navn in $nett.Keys) {
-    $ip = $nett[$navn]; $s = "${ip}:5555"
-    adb connect $s | Out-Null
-    if ("$(adb -s $s get-state 2>&1)".Trim() -ne 'device') { "${navn}: svarer ikke"; continue }
-    $har = [regex]::Match("$(adb -s $s shell dumpsys package no.willumsen.bestemormeny)", 'versionCode=(\d+)').Groups[1].Value
-    if ("v$har" -eq $siste) { "${navn}: har alt $siste"; continue }
-    if ($navn -eq 'Bestemor') {
-        try { $t = (Invoke-RestMethod "http://${ip}:8765/status" -TimeoutSec 8).tilstand } catch { $t = 'ukjent' }
-        if ($t -ne 'ledig') { "${navn}: venter, tilstand er $t"; continue }
+$repo = 'nacalai/bestemor-meny'; $app = 'no.willumsen.bestemormeny'
+$mappe = Join-Path $env:LOCALAPPDATA 'bestemor'; New-Item -ItemType Directory -Force $mappe | Out-Null
+$logg = Join-Path $mappe 'logg.txt'; $husk = Join-Path $mappe 'versjoner.json'
+function Logg($t) { $l = "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $t"; $l; Add-Content $logg $l -Encoding UTF8 }
+if ((Test-Path $logg) -and (Get-Item $logg).Length -gt 200KB) { Get-Content $logg -Tail 300 | Set-Content "$logg.ny" -Encoding UTF8; Move-Item "$logg.ny" $logg -Force }
+
+$test = gh api "repos/$repo/releases" --jq '[.[]|select(.draft|not)|.tag_name|ltrimstr(\"v\")|tonumber]|max' 2>$null
+$stabil = gh api "repos/$repo/releases/latest" --jq '.tag_name|ltrimstr(\"v\")' 2>$null
+if ("$test" -notmatch '^\d+$' -or "$stabil" -notmatch '^\d+$') { Logg 'Fikk ikke spurt GitHub'; exit 1 }
+$har = @{}; if (Test-Path $husk) { (Get-Content $husk -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $har[$_.Name] = $_.Value } }
+
+foreach ($n in @(@{navn='TCL'; ip='100.69.164.111'; skal=[int]$test; vent=$false}, @{navn='Bestemor'; ip='100.118.29.55'; skal=[int]$stabil; vent=$true})) {
+    if ([int]($har[$n.navn]) -ge $n.skal) { continue }
+    $s = "$($n.ip):5555"; adb connect $s | Out-Null
+    if ("$(adb -s $s get-state 2>&1)".Trim() -ne 'device') { Logg "$($n.navn): svarer ikke, prøver igjen senere"; continue }
+    $na = [int][regex]::Match("$(adb -s $s shell dumpsys package $app)", 'versionCode=(\d+)').Groups[1].Value
+    if ($na -eq 0) { Logg "$($n.navn): appen er ikke installert"; continue }
+    if ($na -lt $n.skal) {
+        if ($n.vent) {
+            try { $t = (Invoke-RestMethod "http://$($n.ip):8765/status" -TimeoutSec 10).tilstand } catch { $t = 'ukjent' }
+            if ($t -ne 'ledig') { Logg "$($n.navn): v$($n.skal) venter, tilstand er $t"; continue }
+        }
+        $til = Join-Path $mappe "v$($n.skal)"
+        gh release download "v$($n.skal)" -R $repo -D $til --clobber 2>$null
+        $apk = Join-Path $til 'bestemor-meny.apk'; $info = Join-Path $til 'versjon.json'
+        if (-not (Test-Path $apk) -or -not (Test-Path $info) -or (Get-FileHash $apk).Hash -ne (Get-Content $info -Raw | ConvertFrom-Json).sha256) { Logg "$($n.navn): nedlastingen stemmer ikke"; continue }
+        $svar = (adb -s $s install -r $apk 2>&1 | Out-String).Trim()
+        if ($svar -notmatch 'Success') { Logg "$($n.navn): feilet: $svar"; continue }
+        Logg "$($n.navn): v$na -> v$($n.skal)"
+        $na = $n.skal
     }
-    "${navn}: v$har -> $siste $(adb -s $s install -r $apk 2>&1 | Select-Object -Last 1)"
+    $har[$n.navn] = $na; $har | ConvertTo-Json | Set-Content $husk -Encoding UTF8
 }
+Get-ChildItem $mappe -Directory -Filter 'v*' | Where-Object { $_.Name -notin "v$test", "v$stabil" } | Remove-Item -Recurse

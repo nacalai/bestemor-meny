@@ -45,7 +45,7 @@ public class BestemorSkjermActivity extends Skjerm {
         }
         FrameLayout midt = new FrameLayout(this); midt.addView(g, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         rot.addView(midt, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView info = tekst("Prøvenettbrett: her står GrandmaCall hos bestemor", 20, 0xFF7A5F6B); info.setGravity(Gravity.CENTER); rot.addView(info);
+        TextView info = tekst("Prøvenettbrett, versjon " + BuildConfig.VERSION_CODE + ". Her står GrandmaCall hos bestemor", 20, 0xFF7A5F6B); info.setGravity(Gravity.CENTER); rot.addView(info);
         return rot;
     }
 }
