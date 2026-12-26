@@ -27,7 +27,7 @@ public class NyheterActivity extends Activity {
         hent();
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("side", side); }
-    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (!saker.isEmpty()) { saker = Nyheter.fraLager(this); tegn(); } }
+    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (!saker.isEmpty()) { List<Nyheter.Sak> l = Nyheter.fraLager(this); if (!l.isEmpty()) saker = l; tegn(); } }
     @Override protected void onPause() { KnappService.borte(this); super.onPause(); }
     @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration k) { super.onConfigurationChanged(k); tegn(); }
@@ -38,7 +38,7 @@ public class NyheterActivity extends Activity {
         if (nyttOppsett || System.currentTimeMillis() - Nyheter.lagret(this) > 10 * 60_000L) {
             henter = true;
             bak.execute(() -> {
-                List<Nyheter.Sak> ny = Nyheter.hent(this, o.kilder);
+                List<Nyheter.Sak> ny = Nyheter.hent(this, o.kilder, del -> hoved.post(() -> { if (!isDestroyed() && saker.isEmpty() && !del.isEmpty()) { saker = del; tegn(); } }));
                 hoved.post(() -> { if (isDestroyed()) return; henter = false; if (side == 0 || saker.isEmpty()) saker = ny; tegn(); });
             });
         } else henter = false;
@@ -104,12 +104,13 @@ public class NyheterActivity extends Activity {
         v.setBackground(MenyActivity.kort(this)); v.setElevation(d(5));
         v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060);
         v.setClipToOutline(true);
-        if (!s.bilde.isEmpty()) {
+        if (!s.bilde.isEmpty() || !s.sjekketBilde) {
             ImageView i = new ImageView(this);
             i.setScaleType(ImageView.ScaleType.CENTER_CROP); i.setBackgroundColor(0xFFF3E3D6);
             i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            if (Nyheter.lest(this, s.lenke)) i.setAlpha(.55f);
             v.addView(i, new LinearLayout.LayoutParams(0, -1, 2));
-            bak.execute(() -> { Bitmap b = Nyheter.bilde(s.bilde); hoved.post(() -> { if (b != null) i.setImageBitmap(b); else i.setVisibility(View.GONE); }); });
+            bak.execute(() -> { String u = Nyheter.finnBilde(s); Bitmap b = u.isEmpty() ? null : Nyheter.bilde(u); hoved.post(() -> { if (b != null) i.setImageBitmap(b); else i.setVisibility(View.GONE); }); });
         }
         LinearLayout h = new LinearLayout(this);
         h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(d(22), d(12), d(22), d(12));
@@ -127,9 +128,16 @@ public class NyheterActivity extends Activity {
         LinearLayout hvem = new LinearLayout(this); hvem.setOrientation(LinearLayout.VERTICAL);
         hvem.addView(tekst(s.kilde, 23));
         TextView k = tekst(Nyheter.naar(s.tid), 18); k.setTextColor(0xFF6E5560); hvem.addView(k);
-        bunn.addView(hvem); h.addView(bunn);
+        bunn.addView(hvem, new LinearLayout.LayoutParams(0, -2, 1));
+        boolean lest = Nyheter.lest(this, s.lenke);
+        if (lest) {
+            TextView m = tekst("✓ Lest", 22); m.setTextColor(Color.WHITE); m.setPadding(d(16), d(7), d(18), d(7));
+            m.setBackground(MenyActivity.flate(this, 0xFF2F6B45, 24)); bunn.addView(m);
+            t.setTextColor(0xFF7D6972);
+        }
+        h.addView(bunn);
         v.addView(h, new LinearLayout.LayoutParams(0, -1, 3));
-        v.setContentDescription(s.tittel + ". " + s.kilde);
+        v.setContentDescription(s.tittel + ". " + s.kilde + (lest ? ". Lest" : ""));
         v.setOnClickListener(x -> startActivity(new Intent(this, NettActivity.class).putExtra("adresse", s.lenke).putExtra("tekst", s.kilde).putExtra("les", true).putExtra("abonnement", s.abonnement)));
         return v;
     }

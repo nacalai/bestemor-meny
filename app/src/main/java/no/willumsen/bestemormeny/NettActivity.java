@@ -104,26 +104,11 @@ public class NettActivity extends Activity {
     private void rens() {
         if (ferdig || isDestroyed()) return;
         ferdig = true;
-        String bibliotek;
-        try (InputStream i = getAssets().open("Readability.js")) { bibliotek = new String(Oppsett.les(i, 500_000), StandardCharsets.UTF_8); }
-        catch (IOException e) { vis(); return; }
-        String kode = "(function(){try{" + bibliotek + "\n"
-            + "var laast=/\"isAccessibleForFree\"\\s*:\\s*\"?false/i.test(document.documentElement.innerHTML);"
-            // Logoer, ikoner og småbilder skal ikke blåses opp til full bredde.
-            + "var doc=document.cloneNode(true),kopi=Array.from(doc.querySelectorAll('img'));"
-            + "Array.from(document.querySelectorAll('img')).forEach(function(x,i){var k=kopi[i];if(!k)return;"
-            + "var u=(x.currentSrc||x.getAttribute('src')||x.getAttribute('data-src')||'').toLowerCase(),b=x.naturalWidth||0,w=parseInt(x.getAttribute('width'))||0;"
-            + "if((b>1&&b<300)||(w>0&&w<300)||/\\.svg|logo|icon|ikon|avatar|byline|profil|teasers|gfx\\//.test(u)||x.closest('header,nav,footer,aside'))k.remove();});"
-            + "doc.querySelectorAll('a[href^=\"#\"]').forEach(function(x){x.remove()});"
-            + "var a=new Readability(doc).parse();"
-            + "if(laast)return JSON.stringify({ok:false,laast:true});if(!a||a.length<350)return JSON.stringify({ok:false});"
-            + "var d=new DOMParser().parseFromString(a.content,'text/html');"
-            + "d.querySelectorAll('script,style,iframe,form,button,input,svg,video,audio,object,embed,noscript').forEach(function(x){x.remove()});"
-            + "d.querySelectorAll('a').forEach(function(x){x.replaceWith.apply(x,Array.from(x.childNodes))});"
-            + "d.querySelectorAll('*').forEach(function(x){Array.from(x.attributes).forEach(function(t){if(['src','srcset','sizes','alt'].indexOf(t.name)<0)x.removeAttribute(t.name)})});"
-            + "var m=document.querySelector('meta[property=\"og:image\"]');"
-            + "return JSON.stringify({ok:true,tittel:a.title||'',forfatter:a.byline||'',html:d.body.innerHTML,bilde:(m&&!d.querySelector('img')&&!/logo|gfx\\/|\\/api\\/og\\//.test(m.content))?m.content:''});"
-            + "}catch(e){return JSON.stringify({ok:false})}})()";
+        String kode;
+        try (InputStream i = getAssets().open("Readability.js"); InputStream k = getAssets().open("les.js")) {
+            kode = "(function(){try{" + new String(Oppsett.les(i, 500_000), StandardCharsets.UTF_8) + "\n" + new String(Oppsett.les(k, 100_000), StandardCharsets.UTF_8)
+                + "\nreturn JSON.stringify(lesArtikkel(document));}catch(e){return JSON.stringify({ok:false})}})()";
+        } catch (IOException e) { vis(); return; }
         nett.evaluateJavascript(kode, svar -> {
             if (isDestroyed()) return;
             try {
@@ -146,9 +131,27 @@ public class NettActivity extends Activity {
                     + (bilde.startsWith("https://") ? "<img src=\"" + trygg(bilde) + "\">" : "")
                     + o.getString("html");
                 nett.loadDataWithBaseURL(adresse, side, "text/html", "utf-8", null);
-                hoved.postDelayed(() -> { nett.clearHistory(); vis(); }, 350);
+                int ord = o.optInt("ord", 200);
+                hoved.postDelayed(() -> { nett.clearHistory(); vis(); folgMed(ord); }, 350);
             } catch (JSONException | ClassCastException e) { vis(); }
         });
+    }
+    /**
+     * Saken regnes som lest først når hun har vært nederst, og har hatt den åpen så lenge at teksten kan være lest:
+     * en tredel av tiden 200 ord i minuttet ville tatt, og minst åtte sekunder.
+     */
+    private void folgMed(int ord) {
+        final long minst = Math.max(8_000L, ord * 60_000L / 200 / 3);
+        hoved.postDelayed(new Runnable() {
+            long framme = 0; boolean nederst = false;
+            @Override public void run() {
+                if (isDestroyed()) return;
+                if (hasWindowFocus()) framme += 1000;
+                if (nett.getContentHeight() > 0 && nett.getContentHeight() * getResources().getDisplayMetrics().density - nett.getScrollY() - nett.getHeight() < MenyActivity.dp(NettActivity.this, 140)) nederst = true;
+                if (nederst && framme >= minst) { Nyheter.merkLest(NettActivity.this, adresse); return; }
+                hoved.postDelayed(this, 1000);
+            }
+        }, 1000);
     }
     private static String trygg(String s) { return android.text.TextUtils.htmlEncode(s); }
 

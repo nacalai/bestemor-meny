@@ -16,8 +16,8 @@ import org.xmlpull.v1.*;
 
 /** Leser RSS fra avisene og slår dem sammen, nyeste først. Siste liste lagres, så siden aldri står tom. */
 final class Nyheter {
-    static final class Sak { String tittel, lenke, kilde, bilde = "", gruppe = "", logo = ""; long tid; boolean abonnement; }
-    private static final int MAKS = 24;
+    static final class Sak { String tittel, lenke, kilde, bilde = "", gruppe = "", logo = ""; volatile boolean sjekketBilde; long tid; boolean abonnement; }
+    private static final int MAKS = 160;
 
     static byte[] last(String adr, int maks) throws IOException {
         HttpURLConnection h = (HttpURLConnection) new URL(adr).openConnection();
@@ -76,7 +76,7 @@ final class Nyheter {
             JSONArray a = new JSONArray(new String(Files.readAllBytes(fil(c).toPath()), StandardCharsets.UTF_8));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i); Sak s = new Sak();
-                s.tittel = o.getString("t"); s.lenke = o.getString("l"); s.kilde = o.getString("k"); s.bilde = o.getString("b"); s.tid = o.getLong("d"); s.abonnement = o.optBoolean("a"); s.logo = o.optString("g");
+                s.tittel = o.getString("t"); s.lenke = o.getString("l"); s.kilde = o.getString("k"); s.bilde = o.getString("b"); s.tid = o.getLong("d"); s.abonnement = o.optBoolean("a"); s.logo = o.optString("g"); s.gruppe = o.optString("r");
                 if (!s.abonnement && c.getSharedPreferences("laste", Context.MODE_PRIVATE).getBoolean(s.lenke, false)) continue;
                 r.add(s);
             }
@@ -85,36 +85,29 @@ final class Nyheter {
     }
 
     /** Henter alle kildene. En avis som er nede, stopper ikke de andre. */
-    static List<Sak> hent(Context c, List<Oppsett.Kilde> kilder) {
+    static List<Sak> hent(Context c, List<Oppsett.Kilde> kilder, java.util.function.Consumer<List<Sak>> underveis) {
         Map<String, Sak> alle = new LinkedHashMap<>();
         for (Oppsett.Kilde k : kilder) {
             try { for (Sak s : tolk(new ByteArrayInputStream(last(k.adresse, 3_000_000)), k.navn)) { s.gruppe = k.gruppe; s.logo = k.logo; s.abonnement = k.abonnement; alle.putIfAbsent(s.lenke, s); } }
             catch (Exception e) { android.util.Log.w("Meny", "Nyhetskilden " + k.navn + " svarte ikke: " + e.getMessage()); }
         }
-        if (alle.isEmpty()) return fraLager(c);
-        List<Sak> r = new ArrayList<>(alle.values());
-        r.sort((x, y) -> Long.compare(y.tid, x.tid));
-        // Halvparten lokalt og halvparten nasjonalt, så riksnyhetene ikke fortrenger Vesterålen.
-        List<Sak> valgt = new ArrayList<>(); Set<String> titler = new HashSet<>();
-        for (boolean lokalt : new boolean[]{true, false}) {
-            List<Sak> del = new ArrayList<>();
-            Map<String, Integer> per = new HashMap<>();
-            for (Sak s : r) if (s.gruppe.equals("lokalt") == lokalt && per.merge(s.kilde, 1, Integer::sum) <= 14) del.add(s);
-            del = utenLaste(c, del);
-            Map<String, Integer> antall = new HashMap<>(); int tatt = 0;
-            for (Sak s : del) {
-                if (tatt == MAKS / 2) break;
-                if (antall.merge(s.kilde, 1, Integer::sum) > 6 || !titler.add(s.tittel.toLowerCase(Locale.ROOT))) continue;
-                valgt.add(s); tatt++;
-            }
+        List<Sak> gamle = fraLager(c);
+        if (alle.isEmpty()) return gamle;
+        // Eldre saker beholdes i tre døgn, så det alltid er mer å bla i.
+        Set<String> navn = new HashSet<>(); for (Oppsett.Kilde k : kilder) navn.add(k.navn);
+        for (Sak s : gamle) if (navn.contains(s.kilde) && System.currentTimeMillis() - s.tid < 3 * 86_400_000L) alle.putIfAbsent(s.lenke, s);
+        List<Sak> sortert = new ArrayList<>(alle.values());
+        sortert.sort((x, y) -> Long.compare(y.tid, x.tid));
+        if (sortert.size() > 300) sortert = new ArrayList<>(sortert.subList(0, 300));
+        if (gamle.isEmpty()) { // første gang: vis det som er klart, mens resten sjekkes
+            List<Sak> klare = new ArrayList<>(); for (Sak s : sortert) if (!maaSjekkes(s)) klare.add(s);
+            underveis.accept(flett(klare));
         }
-        finnBilder(valgt);
-        valgt.sort((x, y) -> Long.compare(y.tid, x.tid));
-        r = valgt;
-        if (r.isEmpty()) return fraLager(c);
+        List<Sak> r = flett(utenLaste(c, sortert));
+        if (r.isEmpty()) return gamle;
         try {
             JSONArray a = new JSONArray();
-            for (Sak s : r) a.put(new JSONObject().put("t", s.tittel).put("l", s.lenke).put("k", s.kilde).put("b", s.bilde).put("d", s.tid).put("a", s.abonnement).put("g", s.logo));
+            for (Sak s : r) a.put(new JSONObject().put("t", s.tittel).put("l", s.lenke).put("k", s.kilde).put("b", s.bilde).put("d", s.tid).put("a", s.abonnement).put("g", s.logo).put("r", s.gruppe));
             Files.write(fil(c).toPath(), a.toString().getBytes(StandardCharsets.UTF_8));
         } catch (IOException | JSONException ignorert) { }
         return r;
@@ -122,14 +115,34 @@ final class Nyheter {
 
     private static final java.util.regex.Pattern FRI = java.util.regex.Pattern.compile("isAccessibleForFree\\\\?\"?\\s*[:=]\\s*\\\\?\"?(true|false)", java.util.regex.Pattern.CASE_INSENSITIVE);
 
+    /** Bare disse avisene merker låste saker på sidene sine. De andre fanges opp når saken åpnes. */
+    private static boolean maaSjekkes(Sak s) {
+        if (s.abonnement) return false;
+        for (String v : new String[]{"vol.no", "blv.no", "ht.no", "an.no", "aftenposten.no", "nettavisen.no"}) if (s.lenke.startsWith("https://www." + v + "/")) return true;
+        return false;
+    }
+    /** Annenhver lokal og nasjonal, så riksnyhetene ikke fortrenger Vesterålen. */
+    private static List<Sak> flett(List<Sak> saker) {
+        List<Sak> lokale = new ArrayList<>(), andre = new ArrayList<>(), r = new ArrayList<>(); Set<String> titler = new HashSet<>();
+        for (Sak s : saker) if (titler.add(s.tittel.toLowerCase(Locale.ROOT))) (s.gruppe.equals("lokalt") ? lokale : andre).add(s);
+        for (int i = 0; r.size() < MAKS && (i < lokale.size() || i < andre.size()); i++) { if (i < lokale.size()) r.add(lokale.get(i)); if (i < andre.size()) r.add(andre.get(i)); }
+        return r;
+    }
+    static boolean lest(Context c, String lenke) { return c.getSharedPreferences("lest", Context.MODE_PRIVATE).contains(lenke); }
+    static void merkLest(Context c, String lenke) {
+        android.content.SharedPreferences p = c.getSharedPreferences("lest", Context.MODE_PRIVATE);
+        if (p.getAll().size() > 3000) p.edit().clear().apply();
+        p.edit().putBoolean(lenke, true).apply();
+    }
+
     /** Fjerner saker avisen selv har merket som bare for abonnenter. Svaret huskes, så hver sak sjekkes én gang. */
     private static List<Sak> utenLaste(Context c, List<Sak> saker) {
         android.content.SharedPreferences p = c.getSharedPreferences("laste", Context.MODE_PRIVATE);
-        if (p.getAll().size() > 1500) p.edit().clear().apply();
+        if (p.getAll().size() > 4000) p.edit().clear().apply();
         java.util.concurrent.ExecutorService e = java.util.concurrent.Executors.newFixedThreadPool(6);
         List<java.util.concurrent.Future<Boolean>> svar = new ArrayList<>();
         for (Sak s : saker) svar.add(e.submit(() -> {
-            if (s.abonnement || s.lenke.startsWith("https://www.nrk.no/")) return false;
+            if (!maaSjekkes(s)) return p.getBoolean(s.lenke, false);
             if (p.contains(s.lenke)) return p.getBoolean(s.lenke, false);
             try { boolean l = erLast(s.lenke); p.edit().putBoolean(s.lenke, l).apply(); return l; }
             catch (IOException x) { return true; } // usikker: vis den heller senere
@@ -144,24 +157,22 @@ final class Nyheter {
 
     private static final java.util.regex.Pattern OG = java.util.regex.Pattern.compile(
         "<meta(?=[^>]*property=\"og:image\")[^>]*content=\"(https://[^\"]+)\"");
-    /** Saker uten bilde i RSS får bildet fra selve artikkelen. */
-    private static void finnBilder(List<Sak> saker) {
-        java.util.concurrent.ExecutorService e = java.util.concurrent.Executors.newFixedThreadPool(6);
-        for (Sak s : saker) if (s.bilde.isEmpty()) e.execute(() -> {
-            try {
-                HttpURLConnection h = (HttpURLConnection) new URL(s.lenke).openConnection();
-                h.setConnectTimeout(8_000); h.setReadTimeout(8_000); h.setRequestProperty("User-Agent", "BestemorsMeny/1.0 (privat RSS-leser)");
-                try (Reader i = new InputStreamReader(h.getInputStream(), StandardCharsets.UTF_8)) {
-                    StringBuilder t = new StringBuilder(); char[] b = new char[8192];
-                    for (int n; (n = i.read(b)) > 0 && t.length() < 200_000; ) {
-                        t.append(b, 0, n); java.util.regex.Matcher m = OG.matcher(t);
-                        if (m.find()) { s.bilde = m.group(1).replace("&amp;", "&"); break; }
-                    }
-                } finally { h.disconnect(); }
-            } catch (IOException ignorert) { }
-        });
-        e.shutdown();
-        try { e.awaitTermination(15, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException x) { e.shutdownNow(); }
+    /** Saker uten bilde i RSS får bildet fra selve artikkelen, men først når kortet vises. */
+    static String finnBilde(Sak s) {
+        if (!s.bilde.isEmpty() || s.sjekketBilde) return s.bilde;
+        s.sjekketBilde = true;
+        try {
+            HttpURLConnection h = (HttpURLConnection) new URL(s.lenke).openConnection();
+            h.setConnectTimeout(8_000); h.setReadTimeout(8_000); h.setRequestProperty("User-Agent", "BestemorsMeny/1.0 (privat RSS-leser)");
+            try (Reader i = new InputStreamReader(h.getInputStream(), StandardCharsets.UTF_8)) {
+                StringBuilder t = new StringBuilder(); char[] b = new char[8192];
+                for (int n; (n = i.read(b)) > 0 && t.length() < 200_000; ) {
+                    t.append(b, 0, n); java.util.regex.Matcher m = OG.matcher(t);
+                    if (m.find()) { s.bilde = m.group(1).replace("&amp;", "&"); break; }
+                }
+            } finally { h.disconnect(); }
+        } catch (IOException ignorert) { }
+        return s.bilde;
     }
     /** Leser bare til merket dukker opp, for å spare 4G-data. */
     private static boolean erLast(String adr) throws IOException {

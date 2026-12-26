@@ -116,19 +116,20 @@ public class VaerActivity extends Activity {
         TextView bilde = tekst(ikon(n.symbol), 100); bilde.setIncludeFontPadding(false); stor.addView(bilde);
         TextView grad = tekst(grader(n.temp), 104); grad.setIncludeFontPadding(false); grad.setPadding(d(32), 0, d(40), 0); stor.addView(grad);
         LinearLayout ord = kol(); ord.setGravity(Gravity.CENTER_VERTICAL);
-        ord.addView(tekst(beskriv(n.symbol), 40));
+        ord.addView(dus("Akkurat nå", 25)); ord.addView(tekst(beskriv(n.symbol), 40));
         ord.addView(dus(vind(n.vind) + ", " + Math.round(n.vind) + " meter i sekundet", 27));
         double seks = 0; int timer = 0;
         for (int k = i; k < alle.size() && timer < 6; k++) { seks += alle.get(k).regn; timer += alle.get(k).timer; }
         ord.addView(dus(seks < .1 ? "Opphold de neste timene" : "Nedbør de neste timene: " + mm(seks), 27));
         stor.addView(ord, new LinearLayout.LayoutParams(0, -1, 1));
-        LinearLayout r1 = new LinearLayout(this); r1.setClipChildren(false); leggTil(r1, stor); rot.addView(r1, new LinearLayout.LayoutParams(-1, 0, 11));
+        LinearLayout r1 = new LinearLayout(this); r1.setClipChildren(false); leggTil(r1, stor); rot.addView(r1, new LinearLayout.LayoutParams(-1, 0, 10));
 
+        rot.addView(skille(na.getHour() >= 21 ? "I natt" : na.getHour() >= 12 ? "I dag og i kveld" : "I dag"));
         LinearLayout r2 = new LinearLayout(this); r2.setClipChildren(false);
         for (int t = 3; t <= 12; t += 3) {
             ZonedDateTime maal = na.plusHours(t).withMinute(0).withSecond(0).withNano(0);
             Tid best = n; for (Tid x : alle) if (Math.abs(Duration.between(x.naar, maal).toMinutes()) < Math.abs(Duration.between(best.naar, maal).toMinutes())) best = x;
-            leggTil(r2, liten("Klokka " + best.naar.getHour(), ikon(best.symbol), grader(best.temp), vind(best.vind)));
+            leggTil(r2, liten((best.naar.toLocalDate().equals(na.toLocalDate()) || na.getHour() >= 21 ? "Klokka " : "I natt kl. ") + best.naar.getHour(), ikon(best.symbol), grader(best.temp), vind(best.vind), false));
         }
         rot.addView(r2, new LinearLayout.LayoutParams(-1, 0, 10));
 
@@ -139,12 +140,13 @@ public class VaerActivity extends Activity {
             g.maks = Math.max(g.maks, x.temp); g.min = Math.min(g.min, x.temp); g.regn += x.regn;
             int av = Math.abs(x.naar.getHour() - 13); if (av < g.avstand && !x.symbol.isEmpty()) { g.avstand = av; g.symbol = x.symbol; }
         }
+        rot.addView(skille("De neste dagene"));
         LinearLayout r3 = new LinearLayout(this); r3.setClipChildren(false); int antall = 0;
         for (Dag g : dager.values()) {
             if (antall++ == 4) break;
             String dag = g.dato.equals(na.toLocalDate().plusDays(1)) ? "I morgen" : stor(g.dato.format(DateTimeFormatter.ofPattern("EEEE", NB)));
             String fra = grader(g.min), tilG = grader(g.maks);
-            leggTil(r3, liten(dag, ikon(g.symbol), fra.equals(tilG) ? tilG : fra + " til " + tilG, g.regn < .1 ? "Opphold" : mm(g.regn)));
+            leggTil(r3, liten(dag, ikon(g.symbol), fra.equals(tilG) ? tilG : fra + " til " + tilG, g.regn < .1 ? "Opphold" : "Nedbør: " + mm(g.regn), true));
         }
         rot.addView(r3, new LinearLayout.LayoutParams(-1, 0, 10));
         TextView kilde = dus("Fra Meteorologisk institutt, klokka " + Instant.ofEpochMilli(fil().lastModified()).atZone(ZoneId.of("Europe/Oslo")).format(DateTimeFormatter.ofPattern("HH:mm"))
@@ -153,17 +155,19 @@ public class VaerActivity extends Activity {
         setContentView(rot); MenyActivity.rent(this);
     }
 
-    private LinearLayout liten(String topp, String ikon, String midt, String bunn) {
+    private LinearLayout liten(String topp, String ikon, String midt, String bunn, boolean senere) {
         boolean hoy = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT;
         LinearLayout v = kort(); v.setOrientation(hoy ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); v.setPadding(d(hoy ? 8 : 18), d(6), d(hoy ? 8 : 12), d(6));
         if (hoy) v.setGravity(Gravity.CENTER);
+        if (senere) v.setBackground(MenyActivity.flate(this, 0xFFFFE1CF, 40)); // egen farge for dagene som kommer
         TextView i = tekst(ikon, hoy ? 60 : 48); i.setIncludeFontPadding(false); i.setPadding(0, 0, hoy ? 0 : d(14), 0); v.addView(i);
         LinearLayout h = kol(); h.setGravity(Gravity.CENTER_VERTICAL);
-        h.addView(dus(topp, 23)); TextView m = tekst(midt, 30); m.setMaxLines(1); m.setAutoSizeTextTypeUniformWithConfiguration(20, 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(m, new LinearLayout.LayoutParams(-1, d(46))); h.addView(dus(bunn, 21));
+        h.addView(senere ? tekst(topp, 26) : dus(topp, 23)); TextView m = tekst(midt, 30); m.setMaxLines(1); m.setAutoSizeTextTypeUniformWithConfiguration(20, 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(m, new LinearLayout.LayoutParams(-1, d(46))); h.addView(dus(bunn, 21));
         if (hoy) { for (int q = 0; q < h.getChildCount(); q++) ((TextView) h.getChildAt(q)).setGravity(Gravity.CENTER); v.addView(h, new LinearLayout.LayoutParams(-1, -2)); }
         else v.addView(h, new LinearLayout.LayoutParams(0, -1, 1));
         return v;
     }
+    private TextView skille(String s) { TextView t = tekst(s, 28); t.setPadding(d(16), d(8), 0, 0); return t; }
     private LinearLayout kort() {
         LinearLayout v = new LinearLayout(this); v.setGravity(Gravity.CENTER_VERTICAL); v.setBackground(MenyActivity.kort(this)); v.setElevation(d(5));
         v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060); return v;
