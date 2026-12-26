@@ -71,7 +71,7 @@ final class Lokalt {
         try { return new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)); } catch (IOException | JSONException e) { return new JSONObject(); }
     }
     private static void legg(JSONObject r, String dato, String hva) throws JSONException {
-        hva = hva.trim().replace("Papp, papir, og drikkekartong", "Papir").replace("Glass og metallemballasje", "Glass og metall").replace("Plastemballasje", "Plast").replace("Matavfall", "Mat").replace("Restavfall", "Rest");
+        hva = hva.trim().replace("Papp, papir, og drikkekartong", "Papir").replace("Glass og metallemballasje", "Glass/metall").replace("Plastemballasje", "Plast").replace("Matavfall", "Mat").replace("Restavfall", "Rest");
         JSONArray a = r.optJSONArray(dato); if (a == null) r.put(dato, a = new JSONArray());
         for (int i = 0; i < a.length(); i++) if (a.getString(i).equals(hva)) return; a.put(hva);
     }

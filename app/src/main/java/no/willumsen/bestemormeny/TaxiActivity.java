@@ -14,7 +14,7 @@ import org.json.*;
  * Den siste knappen trykker hun på selv. På prøvenettbrettet er den sperret, så ingen ekte taxi blir sendt.
  */
 public class TaxiActivity extends Side {
-    private String[] til; private boolean skjema; private WebView nett; private TextView venter; private long apnet; private View nettside;
+    private String[] til; private boolean skjema; private WebView nett; private TextView venter; private long apnet; private View nettside; private LinearLayout bunn;
 
     @Override void tegn() { if (skjema) { if (nettside != null) vis(nettside); } else if (til != null) bekreft(); else steder(); }
     @Override public void onBackPressed() { if (skjema) { lukk(); skjema = false; tegn(); } else if (til != null) { til = null; tegn(); } else super.onBackPressed(); }
@@ -58,7 +58,8 @@ public class TaxiActivity extends Side {
             @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail d) { finish(); return true; }
         });
         f.addView(nett, new FrameLayout.LayoutParams(-1, -1)); venter = tekst("Fyller ut bestillingen …", 40); venter.setGravity(Gravity.CENTER); venter.setBackgroundColor(getColor(R.color.bunn)); venter.setClickable(true); f.addView(venter, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 0, 1); p.topMargin = d(12); rot.addView(f, p); nettside = rot; vis(rot);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 0, 1); p.topMargin = d(12); rot.addView(f, p);
+        bunn = new LinearLayout(this); bunn.setGravity(Gravity.CENTER); bunn.setPadding(0, d(12), 0, 0); bunn.setVisibility(View.GONE); rot.addView(bunn); nettside = rot; vis(rot);
         nett.loadUrl("https://www.07550.no/bestill-taxi/#bestill"); hoved.postDelayed(puls, 1500);
     }
     private final Runnable puls = new Runnable() { @Override public void run() {
@@ -66,10 +67,21 @@ public class TaxiActivity extends Side {
         try (InputStream i = getAssets().open("taxi.js")) { js = new String(Oppsett.les(i, 50_000), java.nio.charset.StandardCharsets.UTF_8); } catch (IOException e) { feil(); return; }
         String navn = l.optString("navn"), fra = l.optString("adresse");
         nett.evaluateJavascript(js.replace("$DATA", new JSONArray(Arrays.asList(l.optString("telefon").replaceAll("[^0-9+]", "").replaceFirst("^(\\+47|0047)", ""), navn, fra, til[2], Dev.pa(TaxiActivity.this) ? "prove" : "")).toString()), svar -> {
-            if (nett == null) return; if ("\"klar\"".equals(svar)) { venter.setVisibility(View.GONE); return; }
+            if (nett == null) return; if (svar != null && svar.startsWith("\"klar:")) { klar(svar.replaceAll("\\D", "")); return; }
             if (SystemClock.elapsedRealtime() - apnet > 45_000) { feil(); return; } hoved.postDelayed(puls, 700);
         });
     } };
+    /** Skjemaet er fylt ut. Én stor knapp, og den virker bare én gang. */
+    private void klar(String pris) {
+        venter.setVisibility(View.GONE); bunn.removeAllViews(); boolean prove = Dev.pa(this);
+        if (pris.length() >= 2 && pris.length() <= 5) { TextView t = tekst("Koster høyst " + pris + " kr", 34); t.setPadding(0, 0, d(40), 0); bunn.addView(t); }
+        TextView k = lys("Bestill taxi nå", 40, null); k.setMinHeight(d(96)); bunn.addView(k); bunn.setVisibility(View.VISIBLE);
+        k.setOnClickListener(v -> {
+            k.setOnClickListener(null); bunn.removeAllViews();
+            TextView t = tekst(prove ? "Prøve: her ville taxien blitt bestilt." : "Bestillingen er sendt. Følg med på skjermen og mobilen.", 30); t.setGravity(Gravity.CENTER); bunn.addView(t);
+            if (!prove) nett.evaluateJavascript("document.querySelector('#bnrSubmitBooking').click()", null);
+        });
+    }
     private void feil() {
         if (isDestroyed()) return; lukk(); LinearLayout rot = ramme("Taxi", null); TextView t = tekst("Det går ikke å bestille på nettet akkurat nå.\nRing 07550.", 44); t.setGravity(Gravity.CENTER); rot.addView(t, new LinearLayout.LayoutParams(-1, 0, 1)); nettside = rot; vis(rot);
     }

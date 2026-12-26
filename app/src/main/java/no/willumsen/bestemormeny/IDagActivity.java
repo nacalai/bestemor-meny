@@ -33,7 +33,7 @@ public class IDagActivity extends Side {
             r.add(t);
         } catch (JSONException | DateTimeException ignorert) { }
         String neste = null; for (Iterator<String> k = tomming.keys(); k.hasNext(); ) { String s = k.next(); if (s.compareTo(idag.toString()) >= 0 && (neste == null || s.compareTo(neste) < 0)) neste = s; }
-        if (neste != null) { Ting t = new Ting(); t.dato = LocalDate.parse(neste); t.ikon = "🗑️"; JSONArray h = tomming.optJSONArray(neste); List<String> l = new ArrayList<>(); for (int i = 0; i < h.length(); i++) l.add(h.optString(i).toLowerCase(Locale.ROOT)); t.tekst = "Søppel hentes: " + String.join(", ", l); if (!t.dato.isAfter(idag.plusDays(14))) r.add(t); }
+        if (neste != null) { Ting t = new Ting(); t.dato = LocalDate.parse(neste); t.ikon = "🗑️"; JSONArray h = tomming.optJSONArray(neste); List<String> l = new ArrayList<>(); for (int i = 0; i < h.length(); i++) l.add(h.optString(i).toLowerCase(Locale.ROOT)); t.tekst = "Søppel: " + (l.size() > 1 ? String.join(", ", l.subList(0, l.size() - 1)) + " og " + l.get(l.size() - 1) : String.join("", l)); if (!t.dato.isAfter(idag.plusDays(14))) r.add(t); }
         for (int i = 1; i <= 14; i++) { LocalDate d = idag.plusDays(i); String h = Kalender.merke(d); if (!h.isEmpty()) { Ting t = new Ting(); t.dato = d; t.tekst = h; t.ikon = Kalender.helligdag(d).isEmpty() ? "🗓️" : "🇳🇴"; r.add(t); } }
         r.sort(Comparator.comparing((Ting t) -> t.dato).thenComparing(t -> t.tid)); return r;
     }
@@ -55,7 +55,7 @@ public class IDagActivity extends Side {
             TextView i = tekst(t.ikon, 40); i.setGravity(Gravity.CENTER); k.addView(i, new LinearLayout.LayoutParams(d(66), -2));
             LinearLayout o = kol(); o.setPadding(d(14), 0, 0, 0); boolean naa = t.dato.equals(idag);
             TextView n = tekst(Kalender.naar(t.dato, idag) + (t.tid.isEmpty() ? "" : " klokka " + t.tid.replace(':', '.')), 22); n.setTextColor(naa ? ROD : DUS); o.addView(n);
-            TextView s = tekst(t.tekst, 30); s.setMaxLines(2); s.setEllipsize(android.text.TextUtils.TruncateAt.END); o.addView(s); k.addView(o, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView s = tekst(t.tekst, t.tekst.length() > 34 ? 25 : 30); s.setMaxLines(t.tekst.length() > 34 ? 1 : 2); s.setEllipsize(android.text.TextUtils.TruncateAt.END); o.addView(s); k.addView(o, new LinearLayout.LayoutParams(0, -2, 1));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 0, 1); p.setMargins(d(12), d(8), d(12), d(8)); h.addView(k, p);
         }
         for (int i = alle.size(); i < plass && !alle.isEmpty(); i++) h.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));

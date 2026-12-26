@@ -31,3 +31,11 @@ En knapp over GrandmaCall som åpner en enkel meny, og en «Til bildene»-knapp 
 - Radio og podkast spiller videre når hun går til bildene. Lyden stopper under samtaler og fortsetter etterpå.
 - Musikk viser spillelistene i `musikk` og åpner dem i Spotify. Fliser for apper som ikke er installert, vises ikke.
 - Adresse, telefonnummer og andre private opplysninger skal aldri inn i disse repoene. De er offentlige.
+
+## Private opplysninger
+
+Avtaler, bursdager, adresse, mobilnummer og bilder ligger bare på nettbrettet. De endres på `http://<tailscale-adressen>:8765/styr`, og bare enheter på Tailscale kommer inn.
+
+## Taxi
+
+Appen fyller ut nettskjemaet til Nordland Taxi (07550.no), og bestemor trykker selv på «Bestill taxi nå». På prøvenettbrettet er bestillingen sperret. Virker ikke skjemaet, får hun beskjed om å ringe 07550.

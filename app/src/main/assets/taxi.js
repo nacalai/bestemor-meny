@@ -13,5 +13,8 @@
   if(T.steg===1){felt(fra,D[2]);enter(fra);T.steg=2;T.tid=na;return 'venter'}
   if(T.steg===2){if(na-T.tid<2500)return 'venter';felt(til,D[3]);enter(til);T.steg=3;T.tid=na;return 'venter'}
   if(T.steg===3){if(na-T.tid<2500)return 'venter';T.steg=4}
-  return fra.value&&til.value?'klar':'venter';
+  var k=q('#bnrSubmitBooking'),p=q('#bnrBookingPrice');
+  if(!fra.value||!til.value||!k||k.classList.contains('inactive')||k.classList.contains('hide'))return 'venter';
+  k.style.setProperty('display','none','important');document.body.style.background='#fff';hoved.scrollIntoView();
+  return 'klar:'+(p?p.innerText.replace(/\D/g,''):'');
 })()
