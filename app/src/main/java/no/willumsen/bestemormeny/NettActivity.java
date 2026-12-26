@@ -114,6 +114,7 @@ public class NettActivity extends Activity {
             + "Array.from(document.querySelectorAll('img')).forEach(function(x,i){var k=kopi[i];if(!k)return;"
             + "var u=(x.currentSrc||x.getAttribute('src')||x.getAttribute('data-src')||'').toLowerCase(),b=x.naturalWidth||0,w=parseInt(x.getAttribute('width'))||0;"
             + "if((b>1&&b<300)||(w>0&&w<300)||/\\.svg|logo|icon|ikon|avatar|byline|profil|teasers|gfx\\//.test(u)||x.closest('header,nav,footer,aside'))k.remove();});"
+            + "doc.querySelectorAll('a[href^=\"#\"]').forEach(function(x){x.remove()});"
             + "var a=new Readability(doc).parse();"
             + "if(laast)return JSON.stringify({ok:false,laast:true});if(!a||a.length<350)return JSON.stringify({ok:false});"
             + "var d=new DOMParser().parseFromString(a.content,'text/html');"
@@ -121,7 +122,7 @@ public class NettActivity extends Activity {
             + "d.querySelectorAll('a').forEach(function(x){x.replaceWith.apply(x,Array.from(x.childNodes))});"
             + "d.querySelectorAll('*').forEach(function(x){Array.from(x.attributes).forEach(function(t){if(['src','srcset','sizes','alt'].indexOf(t.name)<0)x.removeAttribute(t.name)})});"
             + "var m=document.querySelector('meta[property=\"og:image\"]');"
-            + "return JSON.stringify({ok:true,tittel:a.title||'',forfatter:a.byline||'',html:d.body.innerHTML,bilde:(m&&!d.querySelector('img'))?m.content:''});"
+            + "return JSON.stringify({ok:true,tittel:a.title||'',forfatter:a.byline||'',html:d.body.innerHTML,bilde:(m&&!d.querySelector('img')&&!/logo|gfx\\/|\\/api\\/og\\//.test(m.content))?m.content:''});"
             + "}catch(e){return JSON.stringify({ok:false})}})()";
         nett.evaluateJavascript(kode, svar -> {
             if (isDestroyed()) return;

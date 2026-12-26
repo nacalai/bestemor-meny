@@ -154,11 +154,14 @@ public class VaerActivity extends Activity {
     }
 
     private LinearLayout liten(String topp, String ikon, String midt, String bunn) {
-        LinearLayout v = kort(); v.setOrientation(LinearLayout.HORIZONTAL); v.setPadding(d(18), d(6), d(12), d(6));
-        TextView i = tekst(ikon, 48); i.setIncludeFontPadding(false); i.setPadding(0, 0, d(14), 0); v.addView(i);
+        boolean hoy = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT;
+        LinearLayout v = kort(); v.setOrientation(hoy ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); v.setPadding(d(hoy ? 8 : 18), d(6), d(hoy ? 8 : 12), d(6));
+        if (hoy) v.setGravity(Gravity.CENTER);
+        TextView i = tekst(ikon, hoy ? 60 : 48); i.setIncludeFontPadding(false); i.setPadding(0, 0, hoy ? 0 : d(14), 0); v.addView(i);
         LinearLayout h = kol(); h.setGravity(Gravity.CENTER_VERTICAL);
         h.addView(dus(topp, 23)); TextView m = tekst(midt, 30); m.setMaxLines(1); m.setAutoSizeTextTypeUniformWithConfiguration(20, 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(m, new LinearLayout.LayoutParams(-1, d(46))); h.addView(dus(bunn, 21));
-        v.addView(h, new LinearLayout.LayoutParams(0, -1, 1));
+        if (hoy) { for (int q = 0; q < h.getChildCount(); q++) ((TextView) h.getChildAt(q)).setGravity(Gravity.CENTER); v.addView(h, new LinearLayout.LayoutParams(-1, -2)); }
+        else v.addView(h, new LinearLayout.LayoutParams(0, -1, 1));
         return v;
     }
     private LinearLayout kort() {
