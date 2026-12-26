@@ -142,7 +142,8 @@ final class Nyheter {
     }
     static void merkLast(Context c, String lenke) { c.getSharedPreferences("laste", Context.MODE_PRIVATE).edit().putBoolean(lenke, true).apply(); }
 
-    private static final java.util.regex.Pattern OG = java.util.regex.Pattern.compile("<meta[^>]*property=\"og:image\"[^>]*content=\"(https://[^\"]+)\"");
+    private static final java.util.regex.Pattern OG = java.util.regex.Pattern.compile(
+        "<meta(?=[^>]*property=\"og:image\")[^>]*content=\"(https://[^\"]+)\"");
     /** Saker uten bilde i RSS får bildet fra selve artikkelen. */
     private static void finnBilder(List<Sak> saker) {
         java.util.concurrent.ExecutorService e = java.util.concurrent.Executors.newFixedThreadPool(6);

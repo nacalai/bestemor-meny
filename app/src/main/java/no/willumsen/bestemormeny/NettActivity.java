@@ -109,7 +109,12 @@ public class NettActivity extends Activity {
         catch (IOException e) { vis(); return; }
         String kode = "(function(){try{" + bibliotek + "\n"
             + "var laast=/\"isAccessibleForFree\"\\s*:\\s*\"?false/i.test(document.documentElement.innerHTML);"
-            + "var a=new Readability(document.cloneNode(true)).parse();"
+            // Logoer, ikoner og småbilder skal ikke blåses opp til full bredde.
+            + "var doc=document.cloneNode(true),kopi=Array.from(doc.querySelectorAll('img'));"
+            + "Array.from(document.querySelectorAll('img')).forEach(function(x,i){var k=kopi[i];if(!k)return;"
+            + "var u=(x.currentSrc||x.getAttribute('src')||x.getAttribute('data-src')||'').toLowerCase(),b=x.naturalWidth||0,w=parseInt(x.getAttribute('width'))||0;"
+            + "if((b>1&&b<300)||(w>0&&w<300)||/\\.svg|logo|icon|ikon|avatar|byline|profil|teasers|gfx\\//.test(u)||x.closest('header,nav,footer,aside'))k.remove();});"
+            + "var a=new Readability(doc).parse();"
             + "if(laast)return JSON.stringify({ok:false,laast:true});if(!a||a.length<350)return JSON.stringify({ok:false});"
             + "var d=new DOMParser().parseFromString(a.content,'text/html');"
             + "d.querySelectorAll('script,style,iframe,form,button,input,svg,video,audio,object,embed,noscript').forEach(function(x){x.remove()});"
@@ -133,7 +138,7 @@ public class NettActivity extends Activity {
                 String bilde = o.getString("bilde");
                 String side = "<!doctype html><meta charset=utf-8><meta http-equiv=Content-Security-Policy content=\"script-src 'none'\"><meta name=viewport content='width=device-width,initial-scale=1'>"
                     + "<style>body{margin:0 auto;padding:12px 36px 60px;max-width:900px;background:#FFF4EA;color:#3C1F2D;font:27px/1.6 sans-serif;overflow-wrap:anywhere}"
-                    + "h1{font-size:44px;line-height:1.2;margin:8px 0 18px}h2,h3{font-size:32px;line-height:1.25;margin:36px 0 8px}img{width:100%;height:auto;border-radius:24px}"
+                    + "h1{font-size:44px;line-height:1.2;margin:8px 0 18px}h2,h3{font-size:32px;line-height:1.25;margin:36px 0 8px}img{display:block;margin:0 auto;max-width:100%;max-height:58vh;width:auto;height:auto;border-radius:24px}"
                     + "figure{margin:22px 0}figcaption,.f{font-size:20px;color:#6E5560}p{margin:0 0 24px}ul,ol{padding-left:30px}</style>"
                     + "<h1>" + trygg(o.getString("tittel")) + "</h1>"
                     + (o.getString("forfatter").isEmpty() ? "" : "<p class=f>" + trygg(o.getString("forfatter")) + "</p>")
