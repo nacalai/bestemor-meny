@@ -21,7 +21,12 @@ foreach ($n in @(@{navn='TCL'; ip='100.69.164.111'; skal=[int]$test; vent=$false
     if ($na -lt $n.skal) {
         if ($n.vent) {
             try { $t = (Invoke-RestMethod "http://$($n.ip):8765/status" -TimeoutSec 10).tilstand } catch { $t = 'ukjent' }
-            if ($t -eq 'ukjent' -and "$(adb -s $s shell dumpsys power)" -match 'mWakefulness=Asleep') { $t = 'ledig' } # skjermen er av
+            if ($t -eq 'ukjent') { # statussiden svarer ikke: spør nettbrettet direkte
+                $kraft = "$(adb -s $s shell dumpsys power)"; $lyd = "$(adb -s $s shell dumpsys audio)"; $kamera = "$(adb -s $s shell dumpsys media.camera)"
+                $rort = [regex]::Match($kraft, 'lastUserActivityTime=\d+ \((\d+) ms ago')
+                $stille = $kraft -match 'mWakefulness=Asleep' -or ($rort.Success -and [long]$rort.Groups[1].Value -gt 300000)
+                if ($stille -and $lyd -match 'Actual mode = MODE_NORMAL' -and $kamera -match 'Active Camera Clients:\s*\[\]') { $t = 'ledig' }
+            }
             if ($t -ne 'ledig') { Logg "$($n.navn): v$($n.skal) venter, tilstand er $t"; continue }
         }
         $til = Join-Path $mappe "v$($n.skal)"
