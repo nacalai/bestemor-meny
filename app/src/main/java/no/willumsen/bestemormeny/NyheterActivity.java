@@ -34,7 +34,8 @@ public class NyheterActivity extends Activity {
 
     private void hent() {
         saker = Nyheter.fraLager(this);
-        if (System.currentTimeMillis() - Nyheter.lagret(this) > 10 * 60_000L) {
+        boolean nyttOppsett = Nyheter.lagret(this) < new java.io.File(getFilesDir(), "oppsett.json").lastModified();
+        if (nyttOppsett || System.currentTimeMillis() - Nyheter.lagret(this) > 10 * 60_000L) {
             henter = true;
             bak.execute(() -> {
                 List<Nyheter.Sak> ny = Nyheter.hent(this, o.kilder);
