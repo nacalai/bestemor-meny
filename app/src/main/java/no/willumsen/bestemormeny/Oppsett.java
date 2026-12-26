@@ -1,0 +1,111 @@
+package no.willumsen.bestemormeny;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.*;
+import org.json.*;
+
+/** Fjernstyrt oppsett. En ødelagt eller manglende fil gjør aldri menyen tom: siste gyldige brukes. */
+final class Oppsett {
+    static final class Flis { String tekst, ikon, type, pakke, adresse; int farge; }
+
+    boolean knappVis; String knappTekst, hjemTekst, plassering, storrelse; int dempEtterSek;
+    String tittel; int kolonner, tilbakeEtterMin; String oppdatering;
+    final List<Flis> fliser = new ArrayList<>();
+
+    static SharedPreferences lager(Context c) { return c.getSharedPreferences("lokalt", Context.MODE_PRIVATE); }
+    static String eier(Context c) { return lager(c).getString("eier", ""); }
+    static boolean gyldigEier(String s) { return s != null && s.matches("[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})"); }
+    static String adresse(Context c) { return BuildConfig.OPPSETTROT + eier(c) + "/bestemor-oppsett/main/oppsett.json"; }
+    private static File fil(Context c) { return new File(c.getFilesDir(), "oppsett.json"); }
+
+    static Oppsett tolk(String json) throws JSONException {
+        JSONObject o = new JSONObject(json);
+        if (o.getInt("versjon") != 1) throw new JSONException("Ukjent versjon av oppsettet");
+        Oppsett r = new Oppsett();
+        JSONObject k = o.getJSONObject("knapp"), m = o.getJSONObject("meny");
+        r.knappVis = k.optBoolean("vis", true);
+        r.knappTekst = k.optString("tekst", "Underholdning");
+        r.hjemTekst = k.optString("hjemTekst", "Til bildene");
+        r.plassering = k.optString("plassering", "nede-hoyre");
+        r.storrelse = k.optString("storrelse", "stor");
+        r.dempEtterSek = Math.max(0, k.optInt("dempEtterSek", 0));
+        r.tittel = m.optString("tittel", "Hva har du lyst til?");
+        r.kolonner = Math.max(1, Math.min(5, m.optInt("kolonner", 3)));
+        r.tilbakeEtterMin = Math.max(0, m.optInt("tilbakeEtterMin", 3));
+        r.oppdatering = o.optString("oppdatering", "natt");
+        JSONArray a = o.getJSONArray("fliser");
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject f = a.getJSONObject(i);
+            if (!f.optBoolean("vis", true)) continue;
+            Flis x = new Flis();
+            x.tekst = f.getString("tekst");
+            x.ikon = f.optString("ikon", "");
+            x.type = f.getString("type");
+            x.pakke = f.optString("pakke", "");
+            x.adresse = f.optString("adresse", "");
+            if (x.type.equals("nett") ? !x.adresse.startsWith("https://") : x.pakke.isEmpty())
+                throw new JSONException("Flisen «" + x.tekst + "» mangler app eller https-adresse");
+            try { x.farge = Color.parseColor(f.optString("farge", "#1F5E8C")); }
+            catch (IllegalArgumentException e) { x.farge = 0xFF1F5E8C; }
+            r.fliser.add(x);
+        }
+        return r;
+    }
+
+    static Oppsett les(Context c) {
+        try { return tolk(new String(Files.readAllBytes(fil(c).toPath()), StandardCharsets.UTF_8)); }
+        catch (Exception ignorert) { }
+        try (InputStream i = c.getAssets().open("oppsett.json")) { return tolk(new String(les(i, 300_000), StandardCharsets.UTF_8)); }
+        catch (Exception e) { throw new IllegalStateException("Innebygd oppsett er ødelagt", e); }
+    }
+
+    /** Henter fra GitHub. Returnerer true når noe er endret. Kalles utenfor hovedtråden. */
+    static synchronized boolean hent(Context c) {
+        SharedPreferences p = lager(c);
+        if (eier(c).isEmpty()) return false;
+        String adr = adresse(c);
+        try {
+            HttpURLConnection h = (HttpURLConnection) new URL(adr).openConnection();
+            h.setConnectTimeout(15000); h.setReadTimeout(15000);
+            if (adr.equals(p.getString("etagFor", "")) && fil(c).exists()) h.setRequestProperty("If-None-Match", p.getString("etag", ""));
+            int kode = h.getResponseCode();
+            if (kode == 304) { p.edit().putLong("hentet", System.currentTimeMillis()).putString("hentFeil", "").apply(); return false; }
+            if (kode != 200) throw new IOException("GitHub svarte " + kode);
+            String tekst;
+            try (InputStream i = h.getInputStream()) { tekst = new String(les(i, 300_000), StandardCharsets.UTF_8); }
+            tolk(tekst); // kaster hvis ugyldig, og da beholdes den gamle
+            File midl = new File(c.getFilesDir(), "oppsett.ny");
+            Files.write(midl.toPath(), tekst.getBytes(StandardCharsets.UTF_8));
+            Files.move(midl.toPath(), fil(c).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            String etag = h.getHeaderField("ETag");
+            p.edit().putString("etag", etag == null ? "" : etag).putString("etagFor", adr)
+                .putLong("hentet", System.currentTimeMillis()).putString("hentFeil", "").apply();
+            return true;
+        } catch (Exception e) {
+            p.edit().putString("hentFeil", String.valueOf(e.getMessage())).apply();
+            return false;
+        }
+    }
+
+    static byte[] les(InputStream i, int maks) throws IOException {
+        ByteArrayOutputStream u = new ByteArrayOutputStream();
+        byte[] b = new byte[16384];
+        for (int n; (n = i.read(b)) > 0; ) { u.write(b, 0, n); if (u.size() > maks) throw new IOException("Filen er for stor"); }
+        return u.toByteArray();
+    }
+
+    static List<String> manglendeApper(Context c) {
+        List<String> r = new ArrayList<>();
+        for (Flis f : les(c).fliser)
+            if (f.type.equals("app") && c.getPackageManager().getLaunchIntentForPackage(f.pakke) == null) r.add(f.tekst + " (" + f.pakke + ")");
+        return r;
+    }
+}

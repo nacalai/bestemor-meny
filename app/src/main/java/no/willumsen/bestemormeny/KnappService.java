@@ -1,0 +1,138 @@
+package no.willumsen.bestemormeny;
+
+import android.app.*;
+import android.app.usage.*;
+import android.content.*;
+import android.content.pm.*;
+import android.graphics.PixelFormat;
+import android.hardware.camera2.CameraManager;
+import android.media.AudioManager;
+import android.os.*;
+import android.provider.Settings;
+import android.view.*;
+import android.widget.TextView;
+import java.util.*;
+import java.util.concurrent.*;
+
+/** Den flytende knappen. Skjules under samtaler. Holder også oppsettet ferskt og statussiden i gang. */
+public class KnappService extends Service {
+    static final String NYTT_OPPSETT = "no.willumsen.bestemormeny.NYTT", HENT = "hent", OPPSTART = "oppstart";
+    private static final long HENT_HVERT = 10 * 60_000L;
+
+    private final Handler hoved = new Handler(Looper.getMainLooper());
+    private final ExecutorService bak = Executors.newSingleThreadExecutor();
+    private final Set<String> kameraIBruk = new HashSet<>();
+    private WindowManager vindu; private AudioManager lyd; private CameraManager kamera; private UsageStatsManager bruk;
+    private TextView knapp; private Oppsett o; private String vistTekst = "", forrest = ""; private long sistHentet, sistSpurt;
+    private Status status;
+
+    /** Hvilken av våre egne skjermer som er fremme. Settes av skjermene selv, uten forsinkelse. */
+    static volatile Object egenSkjerm;
+    static void fremme(Context c, Object skjerm) { egenSkjerm = skjerm; start(c, HENT); }
+    static void borte(Object skjerm) { if (egenSkjerm == skjerm) egenSkjerm = null; }
+
+    static void start(Context c, String hva) {
+        try { c.startForegroundService(new Intent(c, KnappService.class).setAction(hva)); }
+        catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke startet knappen", e); }
+    }
+
+    private final CameraManager.AvailabilityCallback kameraLytter = new CameraManager.AvailabilityCallback() {
+        @Override public void onCameraUnavailable(String id) { kameraIBruk.add(id); vurder(); }
+        @Override public void onCameraAvailable(String id) { kameraIBruk.remove(id); vurder(); }
+    };
+    private final Runnable demp = () -> { if (knapp != null) knapp.animate().alpha(.6f).setDuration(600); };
+    private final Runnable puls = new Runnable() {
+        @Override public void run() {
+            vurder();
+            if (SystemClock.elapsedRealtime() - sistHentet > HENT_HVERT) hent();
+            hoved.postDelayed(this, getSystemService(PowerManager.class).isInteractive() ? 1000 : 15000);
+        }
+    };
+
+    @Override public void onCreate() {
+        super.onCreate();
+        NotificationManager n = getSystemService(NotificationManager.class);
+        n.createNotificationChannel(new NotificationChannel("knapp", "Menyknapp", NotificationManager.IMPORTANCE_MIN));
+        Notification v = new Notification.Builder(this, "knapp").setSmallIcon(R.drawable.ikon).setContentTitle("Menyknappen er på").build();
+        startForeground(1, v, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        vindu = getSystemService(WindowManager.class); lyd = getSystemService(AudioManager.class);
+        kamera = getSystemService(CameraManager.class); bruk = getSystemService(UsageStatsManager.class);
+        o = Oppsett.les(this);
+        kamera.registerAvailabilityCallback(kameraLytter, hoved);
+        status = new Status(this, this::hent); status.start();
+        OppdaterJobb.planlegg(this);
+        hoved.post(puls);
+    }
+    @Override public int onStartCommand(Intent i, int flagg, int id) {
+        String hva = i == null ? null : i.getAction();
+        if (HENT.equals(hva)) { if (SystemClock.elapsedRealtime() - sistHentet > 30_000) hent(); }
+        if (OPPSTART.equals(hva)) { hent(); hoved.postDelayed(() -> bak.execute(() -> Status.sikreAdb(this)), 20_000); }
+        vurder();
+        return START_STICKY;
+    }
+    @Override public IBinder onBind(Intent i) { return null; }
+    @Override public void onDestroy() {
+        hoved.removeCallbacksAndMessages(null); kamera.unregisterAvailabilityCallback(kameraLytter);
+        status.stopp(); bak.shutdownNow(); skjul(); super.onDestroy();
+    }
+
+    void hent() {
+        sistHentet = SystemClock.elapsedRealtime();
+        bak.execute(() -> {
+            if (!Oppsett.hent(this)) return;
+            hoved.post(() -> { o = Oppsett.les(this); skjul(); vurder(); sendBroadcast(new Intent(NYTT_OPPSETT).setPackage(getPackageName())); });
+        });
+    }
+
+    boolean iSamtale() { return !kameraIBruk.isEmpty() || lyd.getMode() != AudioManager.MODE_NORMAL; }
+
+    static boolean harBruk(Context c) {
+        return c.getSystemService(AppOpsManager.class).unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), c.getPackageName()) == AppOpsManager.MODE_ALLOWED;
+    }
+    static String hjemPakke(Context c) {
+        ResolveInfo r = c.getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
+        return r == null ? "" : r.activityInfo.packageName;
+    }
+    private void finnForrest() {
+        long na = System.currentTimeMillis();
+        UsageEvents h = bruk.queryEvents(sistSpurt == 0 ? na - 6 * 3600_000L : sistSpurt - 3000, na);
+        sistSpurt = na;
+        UsageEvents.Event e = new UsageEvents.Event();
+        while (h != null && h.hasNextEvent()) { h.getNextEvent(e); if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) forrest = e.getPackageName(); }
+    }
+
+    private void vurder() {
+        if (!Settings.canDrawOverlays(this) || !o.knappVis || egenSkjerm != null || iSamtale()) { skjul(); return; }
+        boolean kjenner = harBruk(this);
+        if (kjenner) finnForrest();
+        // Egen skjerm er lukket, men Android har ikke meldt neste app ennå. Vent til neste runde.
+        if (kjenner && forrest.equals(getPackageName())) { skjul(); return; }
+        boolean hjemme = !kjenner || forrest.isEmpty() || forrest.equals(hjemPakke(this));
+        vis(hjemme ? o.knappTekst : o.hjemTekst, hjemme);
+    }
+
+    private void vis(String tekst, boolean hjemme) {
+        if (knapp != null && tekst.equals(vistTekst)) return;
+        skjul();
+        int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 34 : 42;
+        TextView k = MenyActivity.tydelig(this, tekst, str);
+        k.setOnClickListener(v -> {
+            skjul();
+            if (hjemme) startActivity(new Intent(this, MenyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            else MenyActivity.hjem(this);
+        });
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        p.gravity = (o.plassering.startsWith("oppe") ? Gravity.TOP : Gravity.BOTTOM)
+            | (o.plassering.endsWith("venstre") ? Gravity.LEFT : o.plassering.endsWith("midten") ? Gravity.CENTER_HORIZONTAL : Gravity.RIGHT);
+        p.x = p.y = MenyActivity.dp(this, 24);
+        try { vindu.addView(k, p); knapp = k; vistTekst = tekst; }
+        catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist knappen", e); return; }
+        // Over film og TV blir knappen svakere etter litt, men den virker fortsatt.
+        if (!hjemme && o.dempEtterSek > 0) hoved.postDelayed(demp, o.dempEtterSek * 1000L);
+    }
+    private void skjul() {
+        hoved.removeCallbacks(demp);
+        if (knapp != null) { try { vindu.removeView(knapp); } catch (RuntimeException ignorert) { } knapp = null; vistTekst = ""; }
+    }
+}

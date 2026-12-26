@@ -1,0 +1,35 @@
+plugins { id "com.android.application" }
+
+// CI setter VERSJONSKODE og VERSJONSNAVN. Lokalt brukes 1.
+def kode = (System.getenv("VERSJONSKODE") ?: "1").toInteger()
+def navn = System.getenv("VERSJONSNAVN") ?: "1.0.${kode}"
+def nokkel = file(System.getenv("NOKKELFIL") ?: "../hemmelig/bestemor.jks")
+
+android {
+    namespace "no.willumsen.bestemormeny"
+    compileSdk 35
+    defaultConfig {
+        applicationId "no.willumsen.bestemormeny"
+        minSdk 34
+        targetSdk 34
+        versionCode kode
+        versionName navn
+        // Overstyres bare i lokale testbygg.
+        def test = System.getenv("TESTROT")
+        buildConfigField "String", "KODEROT", "\"${test ?: 'https://github.com/'}\""
+        buildConfigField "String", "OPPSETTROT", "\"${test ?: 'https://raw.githubusercontent.com/'}\""
+        manifestPlaceholders = [klartekst: test ? "true" : "false"]
+    }
+    signingConfigs {
+        eier {
+            storeFile nokkel
+            storePassword System.getenv("NOKKELPASSORD")
+            keyAlias "bestemor"
+            keyPassword System.getenv("NOKKELPASSORD")
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.eier } }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true; disable "SetTextI18n", "ClickableViewAccessibility", "RtlHardcoded", "ApplySharedPref", "DataExtractionRules", "QueryAllPackagesPermission", "ProtectedPermissions", "BatteryLife", "OldTargetApi", "ExpiredTargetSdkVersion", "SetJavaScriptEnabled", "GradleDependency", "AndroidGradlePluginVersion" }
+}

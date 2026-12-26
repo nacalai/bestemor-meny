@@ -1,0 +1,37 @@
+name: Bygg og publiser
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "*.gradle", "gradle/**", ".github/workflows/bygg.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: publiser
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    env:
+      # Teller fra 100, så alt CI bygger er nyere enn det som ble installert for hånd.
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - name: Bygg og signer
+        env:
+          NOKKEL_B64: ${{ secrets.NOKKEL_B64 }}
+          NOKKELPASSORD: ${{ secrets.NOKKELPASSORD }}
+        run: |
+          export VERSJONSKODE=$((100 + GITHUB_RUN_NUMBER))
+          echo "VERSJONSKODE=$VERSJONSKODE" >> "$GITHUB_ENV"
+          export NOKKELFIL="$RUNNER_TEMP/bestemor.jks"
+          printf %s "$NOKKEL_B64" | base64 -d > "$NOKKELFIL"
+          chmod +x gradlew
+          ./gradlew lintRelease assembleRelease --console=plain
+          rm -f "$NOKKELFIL"
+      - name: Publiser
+        run: |
+          mkdir ut && cp app/build/outputs/apk/release/app-release.apk ut/bestemor-meny.apk
+          SUM=$(sha256sum ut/bestemor-meny.apk | cut -d' ' -f1)
+          echo "{\"versjonskode\":$VERSJONSKODE,\"sha256\":\"$SUM\"}" > ut/versjon.json
+          gh release create "v$VERSJONSKODE" ut/* --latest --title "Versjon $VERSJONSKODE" --notes "$(git log -1 --pretty=%s)"
