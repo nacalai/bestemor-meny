@@ -25,7 +25,9 @@ public class KnappService extends Service {
     private final Set<String> kameraIBruk = new HashSet<>();
     private WindowManager vindu; private AudioManager lyd; private CameraManager kamera; private UsageStatsManager bruk;
     private FrameLayout knapp; private TextView pille; private boolean overAnnen; private long sistBerort; private Oppsett o; private String vistTekst = "", forrest = "", skjerm = ""; private long sistHentet, sistSpurt;
-    private Status status;
+    private Status status; private View foler;
+    /** Når noen sist tok på skjermen (klokkeslett). Bare tidspunktet, aldri hvor eller i hvilken app. */
+    static volatile long sistTatt; static volatile boolean samtale;
 
     /** Hvilken av våre egne skjermer som er fremme. Settes av skjermene selv, uten forsinkelse. */
     static volatile Object egenSkjerm;
@@ -44,7 +46,7 @@ public class KnappService extends Service {
     private final Runnable demp = () -> { if (knapp != null) knapp.animate().alpha(.6f).setDuration(600); };
     private final Runnable puls = new Runnable() {
         @Override public void run() {
-            vurder();
+            folg(); samtale = iSamtale(); vurder();
             if (SystemClock.elapsedRealtime() - sistHentet > HENT_HVERT) hent();
             hoved.postDelayed(this, getSystemService(PowerManager.class).isInteractive() ? 1000 : 15000);
         }
@@ -71,10 +73,20 @@ public class KnappService extends Service {
         vurder();
         return START_STICKY;
     }
+    /** Ett usynlig punkt som får vite at skjermen ble tatt på, men ikke hvor. Tar aldri imot trykket selv. */
+    private void folg() {
+        if (foler != null || !Settings.canDrawOverlays(this)) return;
+        View v = new View(this);
+        v.setOnTouchListener((w, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) sistTatt = System.currentTimeMillis(); return false; });
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.BOTTOM | Gravity.LEFT;
+        try { vindu.addView(v, p); foler = v; } catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke målt bruk", e); }
+    }
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public void onDestroy() {
         hoved.removeCallbacksAndMessages(null); kamera.unregisterAvailabilityCallback(kameraLytter);
-        status.stopp(); bak.shutdownNow(); skjul(); super.onDestroy();
+        status.stopp(); bak.shutdownNow(); skjul(); if (foler != null) try { vindu.removeView(foler); } catch (RuntimeException ignorert) { } super.onDestroy();
     }
 
     void hent() {
@@ -127,6 +139,7 @@ public class KnappService extends Service {
         int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 32 : 40;
         TextView k = MenyActivity.pille(this, tekst, str, hjemme ? R.drawable.rutenett : R.drawable.bilder);
         k.setOnClickListener(v -> {
+            sistTatt = System.currentTimeMillis();
             skjul();
             if (hjemme) startActivity(new Intent(this, MenyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
             else MenyActivity.hjem(this);
