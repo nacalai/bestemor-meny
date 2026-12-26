@@ -25,7 +25,7 @@ jobs:
           export VERSJONSKODE=$((100 + GITHUB_RUN_NUMBER))
           echo "VERSJONSKODE=$VERSJONSKODE" >> "$GITHUB_ENV"
           export NOKKELFIL="$RUNNER_TEMP/bestemor.jks"
-          printf %s "$NOKKEL_B64" | base64 -d > "$NOKKELFIL"
+          printf %s "$NOKKEL_B64" | base64 -di > "$NOKKELFIL"
           chmod +x gradlew
           ./gradlew lintRelease assembleRelease --console=plain
           rm -f "$NOKKELFIL"
