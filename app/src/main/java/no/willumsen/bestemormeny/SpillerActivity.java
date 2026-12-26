@@ -1,0 +1,138 @@
+package no.willumsen.bestemormeny;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.*;
+import android.view.*;
+import android.webkit.*;
+import android.widget.*;
+import java.util.Locale;
+import java.util.concurrent.*;
+import org.json.*;
+
+/**
+ * NRKs egen innebygde spiller (static.nrk.no/ludo) i fullskjerm, med store knapper som kommer når hun tar på skjermen.
+ * Program som ikke kan bygges inn, åpnes i NRK-appen.
+ */
+public class SpillerActivity extends Activity {
+    private final Handler hoved = new Handler(Looper.getMainLooper());
+    private final ExecutorService bak = Executors.newSingleThreadExecutor();
+    private Nrk.Program p; private boolean kanal, startet, pause, slutt, fram; private long pos, lengde, lagret, apnet;
+    private WebView nett; private FrameLayout rot; private LinearLayout topp, bunn; private TextView spill, tid, venter; private View fylt, rest;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        try { p = Nrk.Program.av(new JSONObject(getIntent().getStringExtra("program"))); } catch (JSONException | NullPointerException e) { finish(); return; }
+        kanal = p.type.equals("kanal");
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        rot = new FrameLayout(this); rot.setBackgroundColor(Color.BLACK);
+        nett = new WebView(this); nett.setBackgroundColor(Color.BLACK);
+        WebSettings s = nett.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
+        nett.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return !"static.nrk.no".equals(r.getUrl().getHost()); }
+            @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail d) { finish(); return true; }
+        });
+        rot.addView(nett, new FrameLayout.LayoutParams(-1, -1));
+        // Fanger alle trykk, så de små knappene i nettspilleren aldri er i veien.
+        View fanger = new View(this); fanger.setOnClickListener(v -> { if (fram && !pause) skjul(); else visKnapper(); }); rot.addView(fanger, new FrameLayout.LayoutParams(-1, -1));
+        venter = tekst("Starter …", 36); rot.addView(venter, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+
+        topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(36), d(24), d(28), d(40)); topp.setBackground(tone(true));
+        TextView navn = tekst(kanal ? p.tittel : p.tittel, 34); navn.setMaxLines(1); navn.setEllipsize(android.text.TextUtils.TruncateAt.END); topp.addView(navn, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView til = MenyActivity.pille(this, "Tilbake", 34, R.drawable.tilbake); til.setOnClickListener(v -> finish()); topp.addView(til);
+        rot.addView(topp, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+
+        bunn = new LinearLayout(this); bunn.setOrientation(LinearLayout.VERTICAL); bunn.setPadding(d(36), d(50), d(36), d(28)); bunn.setBackground(tone(false));
+        if (!kanal) {
+            LinearLayout strek = new LinearLayout(this); strek.setBackgroundColor(0x66FFFFFF); fylt = new View(this); fylt.setBackgroundColor(MenyActivity.KORALL); rest = new View(this);
+            strek.addView(fylt, new LinearLayout.LayoutParams(0, -1, 0)); strek.addView(rest, new LinearLayout.LayoutParams(0, -1, 1)); bunn.addView(strek, new LinearLayout.LayoutParams(-1, d(12)));
+        }
+        LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER); r.setPadding(0, d(20), 0, 0);
+        if (!kanal) r.addView(knapp("Litt tilbake", -30));
+        spill = MenyActivity.pille(this, "Pause", 34, 0); spill.setPadding(d(52), 0, d(52), 0); spill.setMinHeight(d(84)); spill.setOnClickListener(v -> settPause(!pause));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2); sp.setMargins(d(28), 0, d(28), 0); r.addView(spill, sp);
+        if (!kanal) r.addView(knapp("Litt fram", 30));
+        bunn.addView(r);
+        tid = tekst("", 24); tid.setGravity(Gravity.CENTER); tid.setPadding(0, d(10), 0, 0); if (!kanal) bunn.addView(tid);
+        rot.addView(bunn, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        setContentView(rot); MenyActivity.rent(this);
+        Nrk.Program for_ = kanal ? null : Nrk.sett(this, p.id); if (for_ != null && !for_.ferdig) pos = for_.sett;
+        visKnapper();
+        bak.execute(() -> { int k = Nrk.spillbar(p.id, kanal); hoved.post(() -> { if (isDestroyed()) return; if (k == 1) iAppen(); else if (k == 2) feil("Dette programmet er ikke tilgjengelig akkurat nå."); else last(); }); });
+    }
+    private TextView knapp(String s, int hopp) {
+        TextView t = MenyActivity.pille(this, s, 30, 0); t.setPadding(d(34), 0, d(34), 0); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36));
+        t.setOnClickListener(v -> { js("var p=window.player;p&&p.seekTo(Math.max(0,p.currentTime()+(" + hopp + ")))"); visKnapper(); }); return t;
+    }
+    private void last() {
+        apnet = SystemClock.elapsedRealtime();
+        android.graphics.Rect m = getWindowManager().getCurrentWindowMetrics().getBounds();
+        nett.loadUrl("https://static.nrk.no/ludo/latest/video-embed.html#id=" + Uri.encode(p.id) + "&autoplay=true&aspect=" + m.width() + "%3A" + m.height() + (pos > 0 ? "&offset=" + Math.max(0, pos - 5) : ""));
+        hoved.postDelayed(puls, 1000);
+    }
+    private final Runnable puls = new Runnable() { @Override public void run() {
+        if (isDestroyed()) return;
+        nett.evaluateJavascript("(function(){var v=document.querySelector('video'),p=window.player;return JSON.stringify({t:v?v.currentTime:0,d:v&&isFinite(v.duration)?v.duration:0,g:!!v&&!v.paused&&v.readyState>2,e:!!v&&v.ended,h:!!v})})()", svar -> {
+            if (isDestroyed()) return;
+            try {
+                JSONObject o = new JSONObject((String) new JSONTokener(svar).nextValue());
+                boolean gar = o.getBoolean("g"); long t = (long) o.getDouble("t"), dd = (long) o.getDouble("d");
+                if (gar && !startet) { startet = true; venter.setVisibility(View.GONE); hoved.postDelayed(skjuler, 5000); }
+                if (startet && !kanal && dd > 0) {
+                    pos = t; lengde = dd; oppdater();
+                    boolean ferdig = o.getBoolean("e") || dd - t < Math.min(60, dd / 20);
+                    if (t > 30 && (Math.abs(t - lagret) >= 10 || ferdig)) { lagret = t; Nrk.lagre(SpillerActivity.this, p, t, dd, ferdig); }
+                    if (o.getBoolean("e") && !slutt) { slutt = true; ferdigSett(); return; }
+                }
+            } catch (JSONException | ClassCastException ignorert) { }
+            if (!startet && SystemClock.elapsedRealtime() - apnet > 25_000) { feil("Det går ikke å spille av akkurat nå."); return; }
+            hoved.postDelayed(puls, 1000);
+        });
+    } };
+    private void oppdater() {
+        ((LinearLayout.LayoutParams) fylt.getLayoutParams()).weight = pos; ((LinearLayout.LayoutParams) rest.getLayoutParams()).weight = Math.max(1, lengde - pos); fylt.requestLayout();
+        tid.setText(Nrk.minutter(Math.max(0, lengde - pos)) + " igjen");
+    }
+    private void settPause(boolean paa) { pause = paa; js("var p=window.player;p&&p." + (paa ? "pause" : "play") + "()"); spill.setText(paa ? "Spill av" : "Pause"); visKnapper(); }
+    private final Runnable skjuler = () -> { if (!pause && startet) skjul(); };
+    private void visKnapper() { fram = true; topp.setVisibility(View.VISIBLE); bunn.setVisibility(View.VISIBLE); hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
+    private void skjul() { fram = false; topp.setVisibility(View.GONE); bunn.setVisibility(View.GONE); }
+
+    /** Ingen automatisk start av neste: hun velger selv. */
+    private void ferdigSett() {
+        Nrk.lagre(this, p, lengde, lengde, true); skjul();
+        bak.execute(() -> { Nrk.Program n = Nrk.neste(this, p); hoved.post(() -> { if (isDestroyed()) return; if (n == null) { finish(); return; }
+            LinearLayout v = panel("Ferdig! Vil du se neste?"); TextView t = tekst(n.tittel, 30); t.setGravity(Gravity.CENTER); v.addView(t);
+            TextView k = MenyActivity.pille(this, "Se neste", 36, R.drawable.fram); k.setOnClickListener(x -> { try { startActivity(new Intent(this, SpillerActivity.class).putExtra("program", n.json().toString())); } catch (JSONException ignorert) { } finish(); }); rad(v, k); }); });
+    }
+    private void feil(String s) {
+        startet = false; hoved.removeCallbacks(puls); hoved.removeCallbacks(skjuler); venter.setVisibility(View.GONE); skjul();
+        LinearLayout v = panel(s); TextView k = MenyActivity.pille(this, "Prøv i NRK-appen", 32, 0); k.setPadding(d(40), 0, d(40), 0); k.setOnClickListener(x -> iAppen()); rad(v, k);
+    }
+    private LinearLayout panel(String s) {
+        LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); v.setGravity(Gravity.CENTER); v.setBackgroundColor(0xFF1E1018); v.setClickable(true);
+        TextView t = tekst(s, 42); t.setGravity(Gravity.CENTER); t.setPadding(d(40), 0, d(40), d(24)); v.addView(t);
+        rot.addView(v, new FrameLayout.LayoutParams(-1, -1)); return v;
+    }
+    private void rad(LinearLayout v, TextView k) {
+        LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER); r.setPadding(0, d(36), 0, 0);
+        TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setBackground(MenyActivity.flate(this, 0xFF6E5560, 36)); til.setOnClickListener(x -> finish());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.rightMargin = d(32); r.addView(til, lp); r.addView(k); v.addView(r);
+    }
+    private void iAppen() {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://tv.nrk.no/" + (kanal ? "direkte/" : "program/") + p.id.replaceFirst("^nrk1_.*", "nrk1"))).setPackage("no.nrk.tv")); }
+        catch (android.content.ActivityNotFoundException e) { Toast.makeText(this, "NRK-appen mangler", Toast.LENGTH_LONG).show(); }
+        finish();
+    }
+    private void js(String s) { nett.evaluateJavascript("(function(){" + s + "})()", null); }
+    private android.graphics.drawable.Drawable tone(boolean ned) { return new android.graphics.drawable.GradientDrawable(ned ? android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM : android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xDD000000, 0x99000000, 0}); }
+    private TextView tekst(String s, int st) { TextView t = new TextView(this); t.setText(s); t.setTextSize(st); t.setTextColor(Color.WHITE); t.setTypeface(MenyActivity.skrift(this)); return t; }
+    private int d(int v) { return MenyActivity.dp(this, v); }
+
+    // Ringer noen, legges denne i bakgrunnen. Da stopper programmet, og fortsetter når hun er tilbake.
+    @Override protected void onPause() { if (nett != null) { js("var p=window.player;p&&p.pause()"); if (startet && !kanal && pos > 30 && !slutt) Nrk.lagre(this, p, pos, lengde, false); } KnappService.borte(this); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (startet && !pause && !slutt) js("var p=window.player;p&&p.play()"); }
+    @Override protected void onDestroy() { hoved.removeCallbacksAndMessages(null); bak.shutdownNow(); if (nett != null) nett.destroy(); super.onDestroy(); }
+}

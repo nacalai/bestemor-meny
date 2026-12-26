@@ -10,6 +10,7 @@ import android.media.AudioManager;
 import android.os.*;
 import android.provider.Settings;
 import android.view.*;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import java.util.*;
 import java.util.concurrent.*;
@@ -23,7 +24,7 @@ public class KnappService extends Service {
     private final ExecutorService bak = Executors.newSingleThreadExecutor();
     private final Set<String> kameraIBruk = new HashSet<>();
     private WindowManager vindu; private AudioManager lyd; private CameraManager kamera; private UsageStatsManager bruk;
-    private TextView knapp; private Oppsett o; private String vistTekst = "", forrest = "", skjerm = ""; private long sistHentet, sistSpurt;
+    private FrameLayout knapp; private TextView pille; private boolean overAnnen; private long sistBerort; private Oppsett o; private String vistTekst = "", forrest = "", skjerm = ""; private long sistHentet, sistSpurt;
     private Status status;
 
     /** Hvilken av våre egne skjermer som er fremme. Settes av skjermene selv, uten forsinkelse. */
@@ -121,30 +122,42 @@ public class KnappService extends Service {
     }
 
     private void vis(String tekst, boolean hjemme) {
-        if (knapp != null && tekst.equals(vistTekst)) return;
+        if (knapp != null && tekst.equals(vistTekst)) { fullskjerm(); return; }
         skjul();
         int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 32 : 40;
-        TextView k = MenyActivity.pille(this, tekst, str, hjemme ? R.drawable.rutenett : R.drawable.tilbake);
+        TextView k = MenyActivity.pille(this, tekst, str, hjemme ? R.drawable.rutenett : R.drawable.bilder);
         k.setOnClickListener(v -> {
             skjul();
             if (hjemme) startActivity(new Intent(this, MenyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
             else MenyActivity.hjem(this);
         });
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | (hjemme ? 0 : WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH), PixelFormat.TRANSLUCENT);
         p.gravity = (o.plassering.startsWith("oppe") ? Gravity.TOP : Gravity.BOTTOM)
             | (o.plassering.endsWith("venstre") ? Gravity.LEFT : o.plassering.endsWith("midten") ? Gravity.CENTER_HORIZONTAL : Gravity.RIGHT);
         p.x = p.y = MenyActivity.dp(this, 24);
         if (o.plassering.equals("oppe-klokka")) { // ledig felt mellom hilsenen og klokka i GrandmaCall
             p.gravity = Gravity.TOP | Gravity.RIGHT; p.x = MenyActivity.dp(this, 272); p.y = MenyActivity.dp(this, 27);
         }
-        try { vindu.addView(k, p); knapp = k; vistTekst = tekst; }
+        FrameLayout ramme = new FrameLayout(this); ramme.setMinimumWidth(1); ramme.setMinimumHeight(1); ramme.addView(k);
+        ramme.setOnTouchListener((v, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { sistBerort = SystemClock.elapsedRealtime(); fullskjerm(); } return false; });
+        overAnnen = !hjemme; sistBerort = SystemClock.elapsedRealtime();
+        try { vindu.addView(ramme, p); knapp = ramme; pille = k; vistTekst = tekst; }
         catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist knappen", e); return; }
         // Over film og TV blir knappen svakere etter litt, men den virker fortsatt.
         if (!hjemme && o.dempEtterSek > 0) hoved.postDelayed(demp, o.dempEtterSek * 1000L);
     }
+    /** I fullskjerm, som film, er knappen borte til hun tar på skjermen. Da vises den i fem sekunder. */
+    private void fullskjerm() {
+        if (knapp == null || !overAnnen) return;
+        WindowInsets i = knapp.getRootWindowInsets();
+        int[] sted = new int[2]; knapp.getLocationOnScreen(sted);
+        boolean full = o.plassering.startsWith("oppe") ? sted[1] <= ((WindowManager.LayoutParams) knapp.getLayoutParams()).y + 2 : i != null && !i.isVisible(WindowInsets.Type.statusBars());
+        int vis = !full || SystemClock.elapsedRealtime() - sistBerort < 5000 ? View.VISIBLE : View.GONE;
+        if (pille.getVisibility() != vis) pille.setVisibility(vis);
+    }
     private void skjul() {
         hoved.removeCallbacks(demp);
-        if (knapp != null) { try { vindu.removeView(knapp); } catch (RuntimeException ignorert) { } knapp = null; vistTekst = ""; }
+        if (knapp != null) { try { vindu.removeView(knapp); } catch (RuntimeException ignorert) { } knapp = null; pille = null; vistTekst = ""; }
     }
 }

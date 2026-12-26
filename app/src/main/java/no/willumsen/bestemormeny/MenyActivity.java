@@ -61,7 +61,7 @@ public class MenyActivity extends Activity {
             return true;
         });
         topp.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView tilbake = pille(this, o.hjemTekst, 32, R.drawable.tilbake);
+        TextView tilbake = pille(this, o.hjemTekst, 32, R.drawable.bilder);
         tilbake.setOnClickListener(v -> hjem(this));
         topp.addView(tilbake);
         rot.addView(topp);
@@ -152,6 +152,7 @@ public class MenyActivity extends Activity {
         try {
             if (f.type.equals("nett"))
                 startActivity(new Intent(this, NettActivity.class).putExtra("adresse", f.adresse).putExtra("tekst", f.tekst));
+            else if (f.type.equals("tv")) startActivity(new Intent(this, TvActivity.class));
             else if (f.type.equals("vaer")) startActivity(new Intent(this, VaerActivity.class));
             else if (f.type.equals("nyheter")) startActivity(new Intent(this, NyheterActivity.class));
             else

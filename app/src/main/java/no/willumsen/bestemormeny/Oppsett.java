@@ -17,7 +17,7 @@ final class Oppsett {
     static final class Flis { String tekst, ikon, type, pakke, adresse; int farge; }
 
     static final class Kilde { String navn, adresse, gruppe, logo; boolean abonnement; }
-    String sted = "Sortland"; double lat = 68.6934, lon = 15.413;
+    List<String> kanaler = new ArrayList<>(Arrays.asList("nrk1_nordland", "nrk2", "nrk3")); String sted = "Sortland"; double lat = 68.6934, lon = 15.413;
     final List<Kilde> kilder = new ArrayList<>();
     boolean knappVis; String knappTekst, hjemTekst, plassering, storrelse; int dempEtterSek;
     String tittel; int kolonner, tilbakeEtterMin; String oppdatering;
@@ -51,6 +51,8 @@ final class Oppsett {
         r.oppdatering = o.optString("oppdatering", "natt");
         JSONObject vr = o.optJSONObject("vaer");
         if (vr != null) { r.sted = vr.getString("sted"); r.lat = vr.getDouble("lat"); r.lon = vr.getDouble("lon"); }
+        JSONObject tv = o.optJSONObject("tv"); JSONArray kan = tv == null ? null : tv.optJSONArray("kanaler");
+        if (kan != null && kan.length() > 0) { r.kanaler.clear(); for (int i = 0; i < kan.length(); i++) r.kanaler.add(kan.getString(i)); }
         JSONArray n = o.optJSONArray("nyheter");
         for (int i = 0; n != null && i < n.length(); i++) {
             Kilde kl = new Kilde(); JSONObject j = n.getJSONObject(i);
@@ -68,7 +70,7 @@ final class Oppsett {
             x.type = f.getString("type");
             x.pakke = f.optString("pakke", "");
             x.adresse = f.optString("adresse", "");
-            if (x.type.equals("vaer")) { /* trenger ingen adresse */ }
+            if (x.type.equals("vaer") || x.type.equals("tv")) { /* trenger ingen adresse */ }
             else if (x.type.equals("nyheter")) { if (r.kilder.isEmpty()) continue; }
             else if (x.type.equals("nett") ? !x.adresse.startsWith("https://") : x.pakke.isEmpty())
                 throw new JSONException("Flisen «" + x.tekst + "» mangler app eller https-adresse");
