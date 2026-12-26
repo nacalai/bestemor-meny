@@ -41,7 +41,8 @@ public class MenyActivity extends Skjerm {
         minutter = o.tilbakeEtterMin;
         List<Oppsett.Flis> vis = new ArrayList<>();
         for (Oppsett.Flis f : o.fliser)
-            if (!f.type.equals("app") || getPackageManager().getLaunchIntentForPackage(f.pakke) != null) vis.add(f);
+            if (f.type.equals("taxi") && (Lokalt.les(this).optString("telefon").isEmpty() || Lokalt.les(this).optString("adresse").isEmpty())) continue; // vises først når den er satt opp
+            else if (!f.type.equals("app") || getPackageManager().getLaunchIntentForPackage(f.pakke) != null) vis.add(f);
 
         int luft = dp(this, 32);
         LinearLayout rot = new LinearLayout(this);
