@@ -23,7 +23,12 @@ final class Oppsett {
     static SharedPreferences lager(Context c) { return c.getSharedPreferences("lokalt", Context.MODE_PRIVATE); }
     static String eier(Context c) { return lager(c).getString("eier", ""); }
     static boolean gyldigEier(String s) { return s != null && s.matches("[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})"); }
-    static String adresse(Context c) { return BuildConfig.OPPSETTROT + eier(c) + "/bestemor-oppsett/main/oppsett.json"; }
+    /** API-et er alltid ferskt. Råfilen kan være opptil fem minutter gammel og er reserve. */
+    static String[] adresser(Context c) {
+        String raa = BuildConfig.OPPSETTROT + eier(c) + "/bestemor-oppsett/main/oppsett.json";
+        if (!BuildConfig.OPPSETTROT.startsWith("https://raw.")) return new String[]{raa};
+        return new String[]{"https://api.github.com/repos/" + eier(c) + "/bestemor-oppsett/contents/oppsett.json?ref=main", raa};
+    }
     private static File fil(Context c) { return new File(c.getFilesDir(), "oppsett.json"); }
 
     static Oppsett tolk(String json) throws JSONException {
@@ -71,10 +76,18 @@ final class Oppsett {
     static synchronized boolean hent(Context c) {
         SharedPreferences p = lager(c);
         if (eier(c).isEmpty()) return false;
-        String adr = adresse(c);
+        for (String adr : adresser(c)) {
+            Boolean r = hentFra(c, p, adr);
+            if (r != null) return r;
+        }
+        return false;
+    }
+    /** Null betyr at adressen ikke virket, og at neste skal prøves. */
+    private static Boolean hentFra(Context c, SharedPreferences p, String adr) {
         try {
             HttpURLConnection h = (HttpURLConnection) new URL(adr).openConnection();
             h.setConnectTimeout(15000); h.setReadTimeout(15000);
+            if (adr.contains("api.github.com")) h.setRequestProperty("Accept", "application/vnd.github.raw+json");
             if (adr.equals(p.getString("etagFor", "")) && fil(c).exists()) h.setRequestProperty("If-None-Match", p.getString("etag", ""));
             int kode = h.getResponseCode();
             if (kode == 304) { p.edit().putLong("hentet", System.currentTimeMillis()).putString("hentFeil", "").apply(); return false; }
@@ -91,7 +104,7 @@ final class Oppsett {
             return true;
         } catch (Exception e) {
             p.edit().putString("hentFeil", String.valueOf(e.getMessage())).apply();
-            return false;
+            return null;
         }
     }
 

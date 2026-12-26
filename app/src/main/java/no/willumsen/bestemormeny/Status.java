@@ -74,7 +74,7 @@ final class Status extends Thread {
 
     private JSONObject status() throws JSONException {
         Intent b = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        SharedPreferences p = Oppsett.lager(c), u = OppdaterJobb.lager(c);
+        SharedPreferences p = Oppsett.lager(c);
         return new JSONObject()
             .put("versjon", BuildConfig.VERSION_NAME).put("versjonskode", BuildConfig.VERSION_CODE)
             .put("android", Build.VERSION.RELEASE).put("modell", Build.MANUFACTURER + " " + Build.MODEL)
@@ -83,7 +83,7 @@ final class Status extends Thread {
             .put("batteriTemp", b == null ? 0 : b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0)
             .put("oppeMinutter", SystemClock.elapsedRealtime() / 60000)
             .put("oppsettHentet", new Date(p.getLong("hentet", 0)).toString()).put("oppsettFeil", p.getString("hentFeil", ""))
-            .put("oppdatering", u.getString("status", "ikke sjekket ennå"))
+            .put("oppdatering", OppdaterJobb.status(c))
             .put("manglerApper", new JSONArray(Oppsett.manglendeApper(c)))
             .put("knappTillatt", Settings.canDrawOverlays(c)).put("hjemskjerm", KnappService.hjemPakke(c));
     }

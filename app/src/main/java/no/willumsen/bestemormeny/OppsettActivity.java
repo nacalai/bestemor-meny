@@ -48,7 +48,7 @@ public class OppsettActivity extends Activity {
         String feil = Oppsett.lager(this).getString("hentFeil", "");
         long t = Oppsett.lager(this).getLong("hentet", 0);
         tekst("Oppsett: " + (!feil.isEmpty() ? "feil, " + feil : t == 0 ? "ikke hentet ennå" : "hentet " + new java.util.Date(t)), 17);
-        tekst("Oppdatering: " + OppdaterJobb.lager(this).getString("status", "ikke sjekket ennå"), 17);
+        tekst("Oppdatering: " + OppdaterJobb.status(this), 17);
         rad("Se etter ny versjon nå", v -> { OppdaterJobb.na(this); Toast.makeText(this, "Sjekker …", Toast.LENGTH_SHORT).show(); });
         rad("Åpne menyen", v -> startActivity(new Intent(this, MenyActivity.class)));
         ScrollView s = new ScrollView(this); s.addView(l); setContentView(s);

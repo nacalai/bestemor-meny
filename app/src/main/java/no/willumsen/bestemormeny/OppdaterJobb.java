@@ -19,8 +19,15 @@ import org.json.JSONObject;
  */
 public class OppdaterJobb extends JobService {
     static final int FAST = 10, NA = 11;
-    static SharedPreferences lager(Context c) { return c.getSharedPreferences("oppdatering", Context.MODE_PRIVATE); }
-    static void logg(Context c, String s) { lager(c).edit().putString("status", new Date() + ": " + s).commit(); }
+    // Vanlig fil, fordi SharedPreferences ikke deles trygt mellom prosesser.
+    private static java.nio.file.Path loggfil(Context c) { return new File(c.getFilesDir(), "oppdatering.txt").toPath(); }
+    static String status(Context c) {
+        try { return new String(java.nio.file.Files.readAllBytes(loggfil(c)), StandardCharsets.UTF_8); }
+        catch (IOException e) { return "ikke sjekket ennå"; }
+    }
+    static void logg(Context c, String s) {
+        try { java.nio.file.Files.write(loggfil(c), (new Date() + ": " + s).getBytes(StandardCharsets.UTF_8)); } catch (IOException ignorert) { }
+    }
 
     static void planlegg(Context c) {
         JobScheduler j = c.getSystemService(JobScheduler.class);

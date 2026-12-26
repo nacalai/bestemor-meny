@@ -23,7 +23,7 @@ public class KnappService extends Service {
     private final ExecutorService bak = Executors.newSingleThreadExecutor();
     private final Set<String> kameraIBruk = new HashSet<>();
     private WindowManager vindu; private AudioManager lyd; private CameraManager kamera; private UsageStatsManager bruk;
-    private TextView knapp; private Oppsett o; private String vistTekst = "", forrest = ""; private long sistHentet, sistSpurt;
+    private TextView knapp; private Oppsett o; private String vistTekst = "", forrest = "", skjerm = ""; private long sistHentet, sistSpurt;
     private Status status;
 
     /** Hvilken av våre egne skjermer som er fremme. Settes av skjermene selv, uten forsinkelse. */
@@ -84,7 +84,15 @@ public class KnappService extends Service {
         });
     }
 
-    boolean iSamtale() { return !kameraIBruk.isEmpty() || lyd.getMode() != AudioManager.MODE_NORMAL; }
+    /** Samtale, ringing eller kamera i bruk: da skal ingenting ligge i veien. */
+    boolean iSamtale() {
+        if (!kameraIBruk.isEmpty() || lyd.getMode() != AudioManager.MODE_NORMAL) return true;
+        for (android.media.AudioPlaybackConfiguration a : lyd.getActivePlaybackConfigurations()) {
+            int u = a.getAudioAttributes().getUsage();
+            if (u == android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE || u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION) return true;
+        }
+        return false;
+    }
 
     static boolean harBruk(Context c) {
         return c.getSystemService(AppOpsManager.class).unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), c.getPackageName()) == AppOpsManager.MODE_ALLOWED;
@@ -98,7 +106,7 @@ public class KnappService extends Service {
         UsageEvents h = bruk.queryEvents(sistSpurt == 0 ? na - 6 * 3600_000L : sistSpurt - 3000, na);
         sistSpurt = na;
         UsageEvents.Event e = new UsageEvents.Event();
-        while (h != null && h.hasNextEvent()) { h.getNextEvent(e); if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) forrest = e.getPackageName(); }
+        while (h != null && h.hasNextEvent()) { h.getNextEvent(e); if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) { forrest = e.getPackageName(); skjerm = String.valueOf(e.getClassName()); } }
     }
 
     private void vurder() {
@@ -107,6 +115,7 @@ public class KnappService extends Service {
         if (kjenner) finnForrest();
         // Egen skjerm er lukket, men Android har ikke meldt neste app ennå. Vent til neste runde.
         if (kjenner && forrest.equals(getPackageName())) { skjul(); return; }
+        if (skjerm.toLowerCase(Locale.ROOT).contains("incoming")) { skjul(); return; }
         boolean hjemme = !kjenner || forrest.isEmpty() || forrest.equals(hjemPakke(this));
         vis(hjemme ? o.knappTekst : o.hjemTekst, hjemme);
     }
@@ -126,6 +135,9 @@ public class KnappService extends Service {
         p.gravity = (o.plassering.startsWith("oppe") ? Gravity.TOP : Gravity.BOTTOM)
             | (o.plassering.endsWith("venstre") ? Gravity.LEFT : o.plassering.endsWith("midten") ? Gravity.CENTER_HORIZONTAL : Gravity.RIGHT);
         p.x = p.y = MenyActivity.dp(this, 24);
+        if (o.plassering.equals("oppe-klokka")) { // ledig felt mellom hilsenen og klokka i GrandmaCall
+            p.gravity = Gravity.TOP | Gravity.RIGHT; p.x = MenyActivity.dp(this, 268); p.y = MenyActivity.dp(this, 12);
+        }
         try { vindu.addView(k, p); knapp = k; vistTekst = tekst; }
         catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist knappen", e); return; }
         // Over film og TV blir knappen svakere etter litt, men den virker fortsatt.
