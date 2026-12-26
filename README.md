@@ -1,9 +1,11 @@
 # Bestemors meny
 
-En gul knapp over GrandmaCall som åpner en enkel meny, og en «Til bildene»-knapp som alltid fører tilbake.
+En knapp over GrandmaCall som åpner en enkel meny, og en «Til bildene»-knapp som alltid fører tilbake.
 
 - **Endre menyen:** https://nacalai.github.io/bestemor-oppsett/ (rekkefølge, navn, farger, skjul/vis)
-- **Ny versjon av appen:** push til `main`. GitHub bygger, signerer og publiserer. Nettbrettet sjekker hver time og installerer om natten, eller straks hvis det er valgt på styringssiden.
+- **Ny versjon av appen:** push til `main`. GitHub bygger, signerer og publiserer.
+- **Installere den:** `adb install -r` fra PC-en gir ingen dialog. Selvinstallering på nettbrettet virker, men utløser Play Protect («installer uten å skanne»). Derfor står «Nye appversjoner» til «Installeres ikke» på styringssiden.
+- **Nyheter:** RSS fra kildene i `oppsett.json`. Saker avisen har merket som bare for abonnenter, vises ikke.
 - **Koble til nettbrettet:** `verktoy/koble-til.ps1` fra en PC i samme Tailscale-nett. `-Status` viser teknisk status.
 - **Teknisk side på nettbrettet:** hold på overskriften i menyen i fem sekunder.
 
