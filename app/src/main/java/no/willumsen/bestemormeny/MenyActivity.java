@@ -40,7 +40,7 @@ public class MenyActivity extends Activity {
         minutter = o.tilbakeEtterMin;
         List<Oppsett.Flis> vis = new ArrayList<>();
         for (Oppsett.Flis f : o.fliser)
-            if (f.type.equals("nett") || getPackageManager().getLaunchIntentForPackage(f.pakke) != null) vis.add(f);
+            if (!f.type.equals("app") || getPackageManager().getLaunchIntentForPackage(f.pakke) != null) vis.add(f);
 
         int luft = dp(this, 32);
         LinearLayout rot = new LinearLayout(this);
@@ -119,13 +119,16 @@ public class MenyActivity extends Activity {
         return t;
     }
 
+    static Drawable kort(Context c) {
+        GradientDrawable k = new GradientDrawable(); k.setColor(Color.WHITE); k.setCornerRadius(dp(c, 40));
+        return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FF6B57), k, null);
+    }
     private View flis(Oppsett.Flis f, boolean stort) {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
-        GradientDrawable kort = new GradientDrawable(); kort.setColor(Color.WHITE); kort.setCornerRadius(dp(this, 40));
-        v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FF6B57), kort, null));
+        v.setBackground(kort(this));
         v.setElevation(dp(this, 5)); v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060);
         if (!f.ikon.isEmpty()) {
             TextView i = new TextView(this);
@@ -149,6 +152,7 @@ public class MenyActivity extends Activity {
         try {
             if (f.type.equals("nett"))
                 startActivity(new Intent(this, NettActivity.class).putExtra("adresse", f.adresse).putExtra("tekst", f.tekst));
+            else if (f.type.equals("nyheter")) startActivity(new Intent(this, NyheterActivity.class));
             else
                 startActivity(Objects.requireNonNull(getPackageManager().getLaunchIntentForPackage(f.pakke)));
         } catch (RuntimeException e) { Toast.makeText(this, "Det gikk ikke å åpne " + f.tekst, Toast.LENGTH_LONG).show(); }

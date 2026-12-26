@@ -1,0 +1,140 @@
+package no.willumsen.bestemormeny;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.os.*;
+import android.text.TextUtils;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+import java.util.concurrent.*;
+
+/** Fire saker om gangen, store knapper for å bla. Ingen rulling. */
+public class NyheterActivity extends Activity {
+    private static final int PER_SIDE = 4;
+    private final Handler hoved = new Handler(Looper.getMainLooper());
+    private final ExecutorService bak = Executors.newFixedThreadPool(4);
+    private String gruppe = "lokalt"; private int side; private boolean henter;
+    private List<Nyheter.Sak> saker = new ArrayList<>();
+    private Oppsett o;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        o = Oppsett.les(this);
+        if (b != null) { gruppe = b.getString("gruppe", gruppe); side = b.getInt("side"); }
+        velg(gruppe, side);
+    }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("gruppe", gruppe); b.putInt("side", side); }
+    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); }
+    @Override protected void onPause() { KnappService.borte(this); super.onPause(); }
+    @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
+    @Override public void onConfigurationChanged(android.content.res.Configuration k) { super.onConfigurationChanged(k); tegn(); }
+
+    private void velg(String g, int s) {
+        gruppe = g; side = s;
+        saker = Nyheter.fraLager(this, g);
+        if (System.currentTimeMillis() - Nyheter.lagret(this, g) > 10 * 60_000L) {
+            henter = true;
+            bak.execute(() -> {
+                List<Nyheter.Sak> ny = Nyheter.hent(this, o.kilder, g);
+                hoved.post(() -> { if (isDestroyed() || !g.equals(gruppe)) return; henter = false; if (side == 0 || saker.isEmpty()) saker = ny; tegn(); });
+            });
+        } else henter = false;
+        tegn();
+    }
+
+    private void tegn() {
+        LinearLayout rot = new LinearLayout(this);
+        rot.setOrientation(LinearLayout.VERTICAL); rot.setClipChildren(false);
+        int luft = d(32); rot.setPadding(luft, luft, luft, d(20));
+
+        LinearLayout topp = new LinearLayout(this);
+        topp.setGravity(Gravity.CENTER_VERTICAL);
+        topp.addView(fane("Lokalt", "lokalt")); topp.addView(fane("Norge", "norge"));
+        topp.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
+        TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake);
+        til.setOnClickListener(v -> finish());
+        topp.addView(til);
+        rot.addView(topp);
+
+        int sider = Math.max(1, (saker.size() + PER_SIDE - 1) / PER_SIDE);
+        side = Math.max(0, Math.min(side, sider - 1));
+        int kol = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT ? 1 : 2;
+        LinearLayout nett = new LinearLayout(this);
+        nett.setOrientation(LinearLayout.VERTICAL); nett.setClipChildren(false);
+        if (saker.isEmpty()) {
+            TextView t = tekst(henter ? "Henter nyheter …" : "Fikk ikke hentet nyheter akkurat nå. Prøv igjen litt senere.", 34);
+            t.setGravity(Gravity.CENTER);
+            nett.addView(t, new LinearLayout.LayoutParams(-1, 0, 1));
+        } else for (int r = 0; r < PER_SIDE / kol; r++) {
+            LinearLayout rad = new LinearLayout(this); rad.setClipChildren(false);
+            for (int k = 0; k < kol; k++) {
+                int i = side * PER_SIDE + r * kol + k;
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+                p.setMargins(d(12), d(10), d(12), d(10));
+                rad.addView(i < saker.size() ? kort(saker.get(i)) : new Space(this), p);
+            }
+            nett.addView(rad, new LinearLayout.LayoutParams(-1, 0, 1));
+        }
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, 0, 1); np.topMargin = d(10);
+        rot.addView(nett, np);
+
+        LinearLayout bunn = new LinearLayout(this);
+        bunn.setGravity(Gravity.CENTER_VERTICAL); bunn.setPadding(d(12), d(8), d(12), 0);
+        TextView forrige = MenyActivity.pille(this, "Forrige", 30, R.drawable.tilbake), neste = MenyActivity.pille(this, "Neste", 30, 0);
+        neste.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.fram, 0);
+        neste.setPadding(d(34), 0, d(28), 0);
+        forrige.setOnClickListener(v -> { side--; tegn(); });
+        neste.setOnClickListener(v -> { side++; tegn(); });
+        forrige.setVisibility(side > 0 ? View.VISIBLE : View.INVISIBLE);
+        neste.setVisibility(side < sider - 1 ? View.VISIBLE : View.INVISIBLE);
+        bunn.addView(forrige);
+        TextView hvor = tekst(saker.isEmpty() ? "" : "Side " + (side + 1) + " av " + sider, 26); hvor.setGravity(Gravity.CENTER);
+        bunn.addView(hvor, new LinearLayout.LayoutParams(0, -2, 1));
+        bunn.addView(neste);
+        rot.addView(bunn);
+        setContentView(rot);
+        MenyActivity.rent(this);
+    }
+
+    private View kort(Nyheter.Sak s) {
+        LinearLayout v = new LinearLayout(this);
+        v.setBackground(MenyActivity.kort(this)); v.setElevation(d(5));
+        v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060);
+        v.setClipToOutline(true);
+        if (!s.bilde.isEmpty()) {
+            ImageView i = new ImageView(this);
+            i.setScaleType(ImageView.ScaleType.CENTER_CROP); i.setBackgroundColor(0xFFF3E3D6);
+            i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            v.addView(i, new LinearLayout.LayoutParams(0, -1, 2));
+            bak.execute(() -> { Bitmap b = Nyheter.bilde(s.bilde); if (b != null) hoved.post(() -> i.setImageBitmap(b)); });
+        }
+        LinearLayout h = new LinearLayout(this);
+        h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(d(22), d(12), d(22), d(12));
+        TextView t = tekst(s.tittel, 28); t.setMaxLines(5); t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setAutoSizeTextTypeUniformWithConfiguration(20, 30, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        h.addView(t, new LinearLayout.LayoutParams(-1, 0, 1)); t.setGravity(Gravity.CENTER_VERTICAL);
+        TextView k = tekst(s.kilde + ", " + Nyheter.naar(s.tid), 19); k.setTextColor(0xFF6E5560); k.setPadding(0, d(6), 0, 0);
+        h.addView(k);
+        v.addView(h, new LinearLayout.LayoutParams(0, -1, 3));
+        v.setContentDescription(s.tittel + ". " + s.kilde);
+        v.setOnClickListener(x -> startActivity(new Intent(this, NettActivity.class).putExtra("adresse", s.lenke).putExtra("tekst", s.kilde).putExtra("les", true)));
+        return v;
+    }
+    private TextView fane(String navn, String g) {
+        boolean valgt = g.equals(gruppe);
+        TextView t = MenyActivity.pille(this, navn, 32, 0);
+        t.setPadding(d(38), 0, d(38), 0);
+        if (valgt) t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36));
+        else { t.setBackground(MenyActivity.flate(this, Color.WHITE, 36)); t.setTextColor(MenyActivity.PLOMME); }
+        t.setSelected(valgt);
+        t.setOnClickListener(v -> { if (!g.equals(gruppe)) velg(g, 0); });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.setMargins(d(12), 0, d(6), 0);
+        t.setLayoutParams(p);
+        return t;
+    }
+    private TextView tekst(String s, int st) { TextView t = new TextView(this); t.setText(s); t.setTextSize(st); t.setTextColor(MenyActivity.PLOMME); t.setTypeface(MenyActivity.skrift(this)); return t; }
+    private int d(int v) { return MenyActivity.dp(this, v); }
+}

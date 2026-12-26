@@ -16,6 +16,8 @@ import org.json.*;
 final class Oppsett {
     static final class Flis { String tekst, ikon, type, pakke, adresse; int farge; }
 
+    static final class Kilde { String navn, adresse, gruppe; }
+    final List<Kilde> kilder = new ArrayList<>();
     boolean knappVis; String knappTekst, hjemTekst, plassering, storrelse; int dempEtterSek;
     String tittel; int kolonner, tilbakeEtterMin; String oppdatering;
     final List<Flis> fliser = new ArrayList<>();
@@ -46,6 +48,13 @@ final class Oppsett {
         r.kolonner = Math.max(1, Math.min(5, m.optInt("kolonner", 3)));
         r.tilbakeEtterMin = Math.max(0, m.optInt("tilbakeEtterMin", 3));
         r.oppdatering = o.optString("oppdatering", "natt");
+        JSONArray n = o.optJSONArray("nyheter");
+        for (int i = 0; n != null && i < n.length(); i++) {
+            Kilde kl = new Kilde(); JSONObject j = n.getJSONObject(i);
+            kl.navn = j.getString("navn"); kl.adresse = j.getString("adresse"); kl.gruppe = j.getString("gruppe");
+            if (!kl.adresse.startsWith("https://")) throw new JSONException("Nyhetskilden " + kl.navn + " mangler https-adresse");
+            r.kilder.add(kl);
+        }
         JSONArray a = o.getJSONArray("fliser");
         for (int i = 0; i < a.length(); i++) {
             JSONObject f = a.getJSONObject(i);
@@ -56,7 +65,8 @@ final class Oppsett {
             x.type = f.getString("type");
             x.pakke = f.optString("pakke", "");
             x.adresse = f.optString("adresse", "");
-            if (x.type.equals("nett") ? !x.adresse.startsWith("https://") : x.pakke.isEmpty())
+            if (x.type.equals("nyheter")) { if (r.kilder.isEmpty()) continue; }
+            else if (x.type.equals("nett") ? !x.adresse.startsWith("https://") : x.pakke.isEmpty())
                 throw new JSONException("Flisen «" + x.tekst + "» mangler app eller https-adresse");
             try { x.farge = Color.parseColor(f.optString("farge", "#1F5E8C")); }
             catch (IllegalArgumentException e) { x.farge = 0xFF1F5E8C; }
