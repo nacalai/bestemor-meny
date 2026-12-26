@@ -10,13 +10,14 @@ import android.view.*;
 import android.widget.*;
 import java.util.*;
 
-public class MenyActivity extends Activity {
+public class MenyActivity extends Skjerm {
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final Runnable hjem = () -> hjem(this);
     private final BroadcastReceiver nytt = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { tegn(); } };
     private int minutter; private long sistApnet;
 
     static void hjem(Context c) {
+        if (Dev.pa(c)) { c.startActivity(new Intent(c, BestemorSkjermActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); return; }
         c.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
     static int dp(Context c, float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics())); }

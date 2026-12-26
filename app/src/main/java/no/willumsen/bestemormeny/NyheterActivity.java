@@ -12,7 +12,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /** Fire saker om gangen, store knapper for å bla. Ingen rulling. */
-public class NyheterActivity extends Activity {
+public class NyheterActivity extends Skjerm {
     private static final int PER_SIDE = 4;
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newFixedThreadPool(4);

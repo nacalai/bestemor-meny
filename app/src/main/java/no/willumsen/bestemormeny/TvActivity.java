@@ -12,7 +12,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /** TV: forside, temaer og serier i samme stil som nyhetene. Seks kort om gangen, ingen rulling. */
-public class TvActivity extends Activity {
+public class TvActivity extends Skjerm {
     private static final int PER_SIDE = 6;
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newFixedThreadPool(4);

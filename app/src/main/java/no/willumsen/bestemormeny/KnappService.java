@@ -25,7 +25,7 @@ public class KnappService extends Service {
     private final Set<String> kameraIBruk = new HashSet<>();
     private WindowManager vindu; private AudioManager lyd; private CameraManager kamera; private UsageStatsManager bruk;
     private FrameLayout knapp; private TextView pille; private boolean overAnnen; private long sistBerort; private Oppsett o; private String vistTekst = "", forrest = "", skjerm = ""; private long sistHentet, sistSpurt;
-    private Status status; private View foler;
+    private Status status; private View foler; private boolean prover;
     /** Når noen sist tok på skjermen (klokkeslett). Bare tidspunktet, aldri hvor eller i hvilken app. */
     static volatile long sistTatt; static volatile boolean samtale;
 
@@ -52,8 +52,12 @@ public class KnappService extends Service {
         }
     };
 
+    @Override protected void attachBaseContext(Context c) {
+        android.content.res.Configuration k = Dev.skala(c);
+        super.attachBaseContext(k == null ? c : c.createConfigurationContext(k));
+    }
     @Override public void onCreate() {
-        super.onCreate();
+        super.onCreate(); Dev.ikon(this);
         NotificationManager n = getSystemService(NotificationManager.class);
         n.createNotificationChannel(new NotificationChannel("knapp", "Menyknapp", NotificationManager.IMPORTANCE_MIN));
         Notification v = new Notification.Builder(this, "knapp").setSmallIcon(R.drawable.ikon).setContentTitle("Menyknappen er på").build();
@@ -126,6 +130,12 @@ public class KnappService extends Service {
         if (!Settings.canDrawOverlays(this) || !o.knappVis || egenSkjerm != null || iSamtale()) { skjul(); return; }
         boolean kjenner = harBruk(this);
         if (kjenner) finnForrest();
+        if (Dev.pa(this)) { // Knappen følger bare med fra plassholderen til man går til nettbrettets egen startskjerm.
+            boolean plassholder = skjerm.endsWith("BestemorSkjermActivity");
+            if (plassholder) prover = true; else if (!kjenner || forrest.equals(hjemPakke(this))) prover = false;
+            if (!prover) { skjul(); return; }
+            if (plassholder) { vis(o.knappTekst, true); return; }
+        }
         // Egen skjerm er lukket, men Android har ikke meldt neste app ennå. Vent til neste runde.
         if (kjenner && forrest.equals(getPackageName())) { skjul(); return; }
         if (skjerm.toLowerCase(Locale.ROOT).contains("incoming")) { skjul(); return; }

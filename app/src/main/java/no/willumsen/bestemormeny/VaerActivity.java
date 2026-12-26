@@ -16,7 +16,7 @@ import java.util.concurrent.*;
 import org.json.*;
 
 /** Været ett sted, på én skjerm. Data og farevarsler fra Meteorologisk institutt (CC BY 4.0). */
-public class VaerActivity extends Activity {
+public class VaerActivity extends Skjerm {
     private static final Locale NB = new Locale("nb", "NO");
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newSingleThreadExecutor();

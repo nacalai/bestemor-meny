@@ -14,7 +14,7 @@ import org.json.*;
  * Viser én nettside med stor tilbakeknapp, uten adresselinje, faner eller reklame.
  * Med «les» vises artikler som ren tekst og bilder. Saker bak betalingsmur gir en vennlig beskjed.
  */
-public class NettActivity extends Activity {
+public class NettActivity extends Skjerm {
     private static final String[] REKLAME = {"doubleclick.net", "googlesyndication.com", "googletagservices.com", "googletagmanager.com", "google-analytics.com",
         "googleadservices.com", "adnxs.com", "adform.net", "criteo.com", "criteo.net", "pubmatic.com", "rubiconproject.com", "taboola.com", "outbrain.com",
         "amazon-adsystem.com", "scorecardresearch.com", "chartbeat.com", "chartbeat.net", "cxense.com", "cxpublic.com", "kilkaya.com", "smartadserver.com",

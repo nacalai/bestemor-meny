@@ -16,7 +16,7 @@ import org.json.*;
  * NRKs egen innebygde spiller (static.nrk.no/ludo) i fullskjerm, med store knapper som kommer når hun tar på skjermen.
  * Program som ikke kan bygges inn, åpnes i NRK-appen.
  */
-public class SpillerActivity extends Activity {
+public class SpillerActivity extends Skjerm {
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newSingleThreadExecutor();
     private Nrk.Program p; private boolean kanal, startet, pause, slutt, fram; private long pos, lengde, lagret, apnet;
