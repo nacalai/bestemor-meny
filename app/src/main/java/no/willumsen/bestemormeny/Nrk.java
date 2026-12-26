@@ -50,6 +50,7 @@ final class Nrk {
                 JSONObject m = x.optJSONObject(t); if (m == null || v == null) continue;
                 Program q = new Program();
                 if (t.equals("series")) { q.type = "serie"; q.id = q.serie = m.optString("seriesId"); q.under = "Serie"; }
+                else if (t.equals("episode") && !sett.add("serie:" + m.optString("seriesId"))) continue;
                 else if (t.equals("episode") || t.equals("standaloneProgram")) { q.id = m.optString("programId"); q.serie = m.optString("seriesId"); q.sek = sek(m.optString("duration")); q.under = q.sek > 0 ? minutter(q.sek) : ""; }
                 else continue;
                 q.tittel = v.optString("contentTitle");
@@ -87,13 +88,18 @@ final class Nrk {
         }
     }
 
+    /** NRK bruker både ISO og den gamle formen /Date(1798261200000+0100)/. */
+    private static OffsetDateTime tid(String s) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("/Date\\((\\d+)").matcher(s);
+        return m.find() ? Instant.ofEpochMilli(Long.parseLong(m.group(1))).atZone(ZoneId.of("Europe/Oslo")).toOffsetDateTime() : OffsetDateTime.parse(s).atZoneSameInstant(ZoneId.of("Europe/Oslo")).toOffsetDateTime();
+    }
     /** Kanalen med hva som går nå og etterpå. Virker også uten sendeplan. */
     static Program kanal(Context c, String id) {
         Program p = new Program(); p.type = "kanal"; p.id = id; p.tittel = id.startsWith("nrk1") ? "NRK1" : id.equals("nrk2") ? "NRK2" : id.equals("nrk3") ? "NRK3" : id.toUpperCase(Locale.ROOT);
         try {
             JSONArray a = new JSONArray(hent(c, "/epg/" + id, 10 * 60_000L)).getJSONObject(0).getJSONArray("entries"); OffsetDateTime na = OffsetDateTime.now(); String naa = "", neste = "";
             for (int i = 0; i < a.length(); i++) {
-                JSONObject x = a.getJSONObject(i); OffsetDateTime s = OffsetDateTime.parse(x.getString("plannedStart"));
+                JSONObject x = a.getJSONObject(i); OffsetDateTime s = tid(x.getString("plannedStart"));
                 if (!s.isAfter(na) && s.plus(Duration.parse(x.getString("duration"))).isAfter(na)) { naa = x.getString("title"); JSONObject b = x.optJSONObject("image"); if (b != null) p.bilde = bilde(b.optJSONArray("webImages"), "imageUrl", "pixelWidth"); }
                 else if (s.isAfter(na)) { neste = String.format(Locale.ROOT, "%02d.%02d ", s.getHour(), s.getMinute()) + x.getString("title"); break; }
             }
