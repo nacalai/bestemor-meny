@@ -123,8 +123,8 @@ public class KnappService extends Service {
     private void vis(String tekst, boolean hjemme) {
         if (knapp != null && tekst.equals(vistTekst)) return;
         skjul();
-        int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 34 : 42;
-        TextView k = MenyActivity.tydelig(this, tekst, str);
+        int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 32 : 40;
+        TextView k = MenyActivity.pille(this, tekst, str, hjemme ? R.drawable.rutenett : R.drawable.tilbake);
         k.setOnClickListener(v -> {
             skjul();
             if (hjemme) startActivity(new Intent(this, MenyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
@@ -136,7 +136,7 @@ public class KnappService extends Service {
             | (o.plassering.endsWith("venstre") ? Gravity.LEFT : o.plassering.endsWith("midten") ? Gravity.CENTER_HORIZONTAL : Gravity.RIGHT);
         p.x = p.y = MenyActivity.dp(this, 24);
         if (o.plassering.equals("oppe-klokka")) { // ledig felt mellom hilsenen og klokka i GrandmaCall
-            p.gravity = Gravity.TOP | Gravity.RIGHT; p.x = MenyActivity.dp(this, 268); p.y = MenyActivity.dp(this, 12);
+            p.gravity = Gravity.TOP | Gravity.RIGHT; p.x = MenyActivity.dp(this, 272); p.y = MenyActivity.dp(this, 27);
         }
         try { vindu.addView(k, p); knapp = k; vistTekst = tekst; }
         catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist knappen", e); return; }

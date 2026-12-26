@@ -42,7 +42,7 @@ public class MenyActivity extends Activity {
         for (Oppsett.Flis f : o.fliser)
             if (f.type.equals("nett") || getPackageManager().getLaunchIntentForPackage(f.pakke) != null) vis.add(f);
 
-        int luft = dp(this, 20);
+        int luft = dp(this, 32);
         LinearLayout rot = new LinearLayout(this);
         rot.setOrientation(LinearLayout.VERTICAL);
         rot.setPadding(luft, luft, luft, luft);
@@ -50,9 +50,9 @@ public class MenyActivity extends Activity {
         LinearLayout topp = new LinearLayout(this);
         topp.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = new TextView(this);
-        t.setText(o.tittel); t.setTextSize(44); t.setTextColor(0xFF10222E);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        t.setPadding(dp(this, 8), 0, luft, 0);
+        t.setText(o.tittel); t.setTextSize(46); t.setTextColor(PLOMME);
+        t.setTypeface(skrift(this));
+        t.setPadding(dp(this, 14), 0, luft, 0);
         // Fem sekunders trykk på overskriften åpner oppsettet. Vanskelig å gjøre ved et uhell.
         final Runnable apne = () -> startActivity(new Intent(this, OppsettActivity.class));
         t.setOnTouchListener((v, e) -> {
@@ -61,7 +61,7 @@ public class MenyActivity extends Activity {
             return true;
         });
         topp.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView tilbake = tydelig(this, o.hjemTekst, 34);
+        TextView tilbake = pille(this, o.hjemTekst, 32, R.drawable.tilbake);
         tilbake.setOnClickListener(v -> hjem(this));
         topp.addView(tilbake);
         rot.addView(topp);
@@ -77,7 +77,7 @@ public class MenyActivity extends Activity {
                 int i = r * kol + k;
                 View v = i < vis.size() ? flis(vis.get(i), rader <= 2 && kol <= 3) : new Space(this);
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
-                p.setMargins(dp(this, 8), dp(this, 8), dp(this, 8), dp(this, 8));
+                p.setMargins(dp(this, 12), dp(this, 12), dp(this, 12), dp(this, 12));
                 rad.addView(v, p);
             }
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 0, 1);
@@ -86,11 +86,11 @@ public class MenyActivity extends Activity {
         }
         if (vis.isEmpty()) {
             TextView tom = new TextView(this);
-            tom.setText("Her er det ikke lagt inn noe ennå."); tom.setTextSize(28); tom.setTextColor(0xFF10222E); tom.setGravity(Gravity.CENTER);
+            tom.setText("Her er det ikke lagt inn noe ennå."); tom.setTextSize(28); tom.setTextColor(PLOMME); tom.setTypeface(skrift(this)); tom.setGravity(Gravity.CENTER);
             rutenett.addView(tom, new LinearLayout.LayoutParams(-1, 0, 1));
         }
         ScrollView rull = new ScrollView(this);
-        rull.setFillViewport(true);
+        rull.setFillViewport(true); rull.setClipToPadding(false); rull.setClipChildren(false);
         rull.addView(rutenett, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, 0, 1);
         rp.topMargin = dp(this, 12);
@@ -105,18 +105,17 @@ public class MenyActivity extends Activity {
         k.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         k.hide(WindowInsets.Type.systemBars());
     }
-    /** Gul knapp med mørk tekst og hvit kant: synes både på lyse bilder, mørke bilder og film. */
-    static TextView tydelig(Context c, String tekst, int storrelse) {
-        TextView t = knapp(c, tekst, 0xFFFFD43B, storrelse);
-        t.setTextColor(0xFF10222E);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFFFFD43B); g.setCornerRadius(dp(c, 60)); g.setStroke(dp(c, 3), 0xFF10222E);
-        GradientDrawable ytre = new GradientDrawable();
-        ytre.setColor(Color.WHITE); ytre.setCornerRadius(dp(c, 60));
-        LayerDrawable l = new LayerDrawable(new Drawable[]{ytre, g});
-        int k = dp(c, 4); l.setLayerInset(1, k, k, k, k);
-        t.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x5510222E), l, null));
-        t.setPadding(dp(c, 34), dp(c, 20), dp(c, 34), dp(c, 20));
+    static final int PLOMME = 0xFF3C1F2D, KORALL = 0xFFFF6B57;
+    static Typeface skrift(Context c) { return c.getResources().getFont(R.font.nunito); }
+    /** Samme pille som GrandmaCall bruker, så alt ser ut som én skjerm. */
+    static TextView pille(Context c, String tekst, int storrelse, int symbol) {
+        TextView t = new TextView(c);
+        t.setText(tekst); t.setTextSize(storrelse); t.setTextColor(Color.WHITE); t.setTypeface(skrift(c));
+        t.setGravity(Gravity.CENTER); t.setIncludeFontPadding(false);
+        t.setMinHeight(dp(c, 72)); t.setPadding(dp(c, 28), 0, dp(c, 34), 0);
+        t.setCompoundDrawablesRelativeWithIntrinsicBounds(symbol, 0, 0, 0); t.setCompoundDrawablePadding(dp(c, 14));
+        t.setBackground(flate(c, KORALL, 36));
+        t.setClickable(true); t.setFocusable(true);
         return t;
     }
 
@@ -124,17 +123,22 @@ public class MenyActivity extends Activity {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         v.setGravity(Gravity.CENTER);
-        v.setPadding(dp(this, 12), dp(this, 12), dp(this, 12), dp(this, 12));
-        v.setBackground(flate(this, f.farge, 20));
+        v.setPadding(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
+        GradientDrawable kort = new GradientDrawable(); kort.setColor(Color.WHITE); kort.setCornerRadius(dp(this, 40));
+        v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FF6B57), kort, null));
+        v.setElevation(dp(this, 5)); v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060);
         if (!f.ikon.isEmpty()) {
             TextView i = new TextView(this);
-            i.setText(f.ikon); i.setTextSize(stort ? 88 : 60); i.setTextColor(Color.WHITE); i.setGravity(Gravity.CENTER);
+            i.setText(f.ikon); i.setTextSize(stort ? 72 : 46); i.setTextColor(Color.WHITE); i.setGravity(Gravity.CENTER); i.setIncludeFontPadding(false);
+            GradientDrawable sirkel = new GradientDrawable(); sirkel.setShape(GradientDrawable.OVAL); sirkel.setColor(f.farge);
+            i.setBackground(sirkel);
             i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            v.addView(i);
+            int d = dp(this, stort ? 140 : 88);
+            v.addView(i, new LinearLayout.LayoutParams(d, d));
         }
         TextView t = new TextView(this);
-        t.setText(f.tekst); t.setTextSize(stort ? 40 : 32); t.setTextColor(Color.WHITE); t.setGravity(Gravity.CENTER);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setText(f.tekst); t.setTextSize(stort ? 40 : 30); t.setTextColor(PLOMME); t.setGravity(Gravity.CENTER); t.setTypeface(skrift(this));
+        t.setPadding(0, dp(this, 12), 0, 0);
         v.addView(t);
         v.setContentDescription(f.tekst);
         v.setOnClickListener(x -> { if (SystemClock.elapsedRealtime() - sistApnet > 1500) { sistApnet = SystemClock.elapsedRealtime(); apne(f); } });

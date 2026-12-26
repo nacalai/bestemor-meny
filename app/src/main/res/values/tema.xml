@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Tema" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#E3EBEF</item>
-        <item name="android:navigationBarColor">#E3EBEF</item>
+        <item name="android:statusBarColor">#FFF4EA</item>
+        <item name="android:navigationBarColor">#FFF4EA</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowBackground">@color/bunn</item>
-        <item name="android:colorAccent">#1F5E8C</item>
+        <item name="android:colorAccent">#FF6B57</item>
     </style>
-    <color name="bunn">#E3EBEF</color>
+    <color name="bunn">#FFF4EA</color>
 </resources>

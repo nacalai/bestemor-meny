@@ -1,7 +1,6 @@
 package no.willumsen.bestemormeny;
 
 import android.app.Activity;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.*;
 import android.webkit.*;
@@ -20,12 +19,12 @@ public class NettActivity extends Activity {
         LinearLayout topp = new LinearLayout(this);
         int l = MenyActivity.dp(this, 14);
         topp.setPadding(l, l, l, l); topp.setGravity(Gravity.CENTER_VERTICAL);
-        TextView til = MenyActivity.tydelig(this, "Tilbake", 34);
+        TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake);
         til.setOnClickListener(v -> onBackPressed());
         topp.addView(til);
         TextView t = new TextView(this);
-        t.setText(getIntent().getStringExtra("tekst")); t.setTextSize(34); t.setTextColor(0xFF10222E); t.setPadding(l * 2, 0, 0, 0);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setText(getIntent().getStringExtra("tekst")); t.setTextSize(34); t.setTextColor(MenyActivity.PLOMME); t.setPadding(l * 2, 0, 0, 0);
+        t.setTypeface(MenyActivity.skrift(this));
         topp.addView(t);
         rot.addView(topp);
         nett = new WebView(this);
