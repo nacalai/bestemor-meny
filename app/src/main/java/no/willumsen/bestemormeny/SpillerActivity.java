@@ -108,7 +108,7 @@ public class SpillerActivity extends Skjerm {
                 if (gar && !startet) { startet = true; venter.setVisibility(View.GONE); hoved.postDelayed(skjuler, 5000); }
                 if (startet && !kanal && dd > 0) {
                     pos = t; lengde = dd; oppdater();
-                    boolean ferdig = o.getBoolean("e") || dd - t < Math.min(120, dd / 20);
+                    boolean ferdig = o.getBoolean("e") || iSlutten(t, dd);
                     if (t > 30 && (Math.abs(t - lagret) >= 10 || ferdig)) { lagret = t; Nrk.lagre(SpillerActivity.this, p, t, dd, ferdig); }
                     if (o.getBoolean("e") && !slutt) { slutt = true; ferdigSett(); return; }
                 }
@@ -120,6 +120,8 @@ public class SpillerActivity extends Skjerm {
             hoved.postDelayed(puls, 1000);
         });
     } };
+    /** Bare rulleteksten igjen: regnes som sett, også når hun går ut før den er ferdig. */
+    private static boolean iSlutten(long t, long dd) { return dd > 0 && dd - t < Math.min(120, dd / 20); }
     private void oppdater() {
         ((LinearLayout.LayoutParams) fylt.getLayoutParams()).weight = pos; ((LinearLayout.LayoutParams) rest.getLayoutParams()).weight = Math.max(1, lengde - pos); fylt.requestLayout();
         tid.setText(Nrk.minutter(Math.max(0, lengde - pos)) + " igjen");
@@ -161,7 +163,7 @@ public class SpillerActivity extends Skjerm {
     private int d(int v) { return MenyActivity.dp(this, v); }
 
     // Ringer noen, legges denne i bakgrunnen. Da stopper programmet, og fortsetter når hun er tilbake.
-    @Override protected void onPause() { if (nett != null) { js("var p=window.player;p&&p.pause()"); if (startet && !kanal && pos > 30 && !slutt) Nrk.lagre(this, p, pos, lengde, false); } KnappService.borte(this); super.onPause(); }
+    @Override protected void onPause() { if (nett != null) { js("var p=window.player;p&&p.pause()"); if (startet && !kanal && pos > 30 && !slutt) Nrk.lagre(this, p, pos, lengde, iSlutten(pos, lengde)); } KnappService.borte(this); super.onPause(); }
     @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (startet && !pause && !slutt) js("var p=window.player;p&&p.play()"); }
     @Override protected void onDestroy() { hoved.removeCallbacksAndMessages(null); bak.shutdownNow(); if (nett != null) nett.destroy(); super.onDestroy(); }
 }
