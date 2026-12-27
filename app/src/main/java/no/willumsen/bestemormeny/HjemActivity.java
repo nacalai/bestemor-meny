@@ -68,7 +68,7 @@ public class HjemActivity extends MenyActivity {
     }
     private View mer() {
         LinearLayout v = ark(LinearLayout.VERTICAL); v.setBackground(flate(this, PLOMME, 40)); ImageView i = new ImageView(this); i.setImageResource(R.drawable.rutenett); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); v.addView(i, new LinearLayout.LayoutParams(d(74), d(88)));
-        TextView t = tekst("Mer", 30); t.setTextColor(Color.WHITE); t.setPadding(0, d(12), 0, 0); v.addView(t); v.setOnClickListener(x -> startActivity(new Intent(this, MenyActivity.class))); return v;
+        TextView t = tekst("Mer", 30); t.setTextColor(Color.WHITE); t.setGravity(Gravity.CENTER); t.setPadding(0, d(12), 0, 0); v.addView(t); v.setOnClickListener(x -> startActivity(new Intent(this, MenyActivity.class))); return v;
     }
     private View fortsett(Nrk.Program p) {
         LinearLayout s = ark(LinearLayout.HORIZONTAL); s.setGravity(Gravity.CENTER_VERTICAL); ImageView i = new ImageView(this); i.setScaleType(ImageView.ScaleType.CENTER_CROP); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); s.addView(i, new LinearLayout.LayoutParams(d(190), -1));
