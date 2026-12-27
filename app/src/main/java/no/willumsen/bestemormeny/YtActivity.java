@@ -11,7 +11,7 @@ import org.json.*;
 /** Én video om gangen i YouTubes innebygde avspiller, med våre egne store knapper under. Ingen anbefalinger, søk eller meny. */
 public class YtActivity extends Side {
     private static final String BASE = "https://no.willumsen.bestemormeny";
-    private final List<Nrk.Program> liste = new ArrayList<>(); private int nr, feil; private boolean slutt, pause; private WebView nett; private TextView knapp; private long apnet;
+    private final List<Nrk.Program> liste = new ArrayList<>(); private int nr, feil; private boolean slutt, pause; private WebView nett; private TextView knapp; private long apnet, trykt;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); RadioService.stopp(this); setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
@@ -30,7 +30,7 @@ public class YtActivity extends Side {
             nett.setWebViewClient(new WebViewClient() { @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return r.isForMainFrame(); } @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail x) { finish(); return true; } }); nett.setWebChromeClient(new WebChromeClient()); }
         else { ((ViewGroup) nett.getParent()).removeView(nett); }
         FrameLayout f = new FrameLayout(this); android.util.DisplayMetrics m = getResources().getDisplayMetrics(); int b = Math.min(m.widthPixels - d(64), (m.heightPixels - d(250)) * 16 / 9); f.addView(nett, new FrameLayout.LayoutParams(b, b * 9 / 16, Gravity.CENTER)); rot.addView(f, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER); knapp = lys(pause ? "Spill av" : "Pause", 34, v -> { pause = !pause; js(pause ? "p.pauseVideo()" : "p.playVideo()"); knapp.setText(pause ? "Spill av" : "Pause"); }); r.addView(knapp); if (nr + 1 < liste.size()) { LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -2); q.leftMargin = d(24); r.addView(mork("Neste video", 34, v -> neste()), q); } rot.addView(r); vis(rot);
+        LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER); knapp = lys(pause ? "Spill av" : "Pause", 34, v -> { trykt = SystemClock.elapsedRealtime(); pause = !pause; js(pause ? "p.pauseVideo()" : "p.playVideo()"); knapp.setText(pause ? "Spill av" : "Pause"); }); r.addView(knapp); if (nr + 1 < liste.size()) { LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -2); q.leftMargin = d(24); r.addView(mork("Neste video", 34, v -> neste()), q); } rot.addView(r); vis(rot);
         if (ny) last(); else { nett.onResume(); if (!pause) js("window.p&&p.playVideo&&p.playVideo()"); } hoved.removeCallbacks(puls); hoved.postDelayed(puls, 1000);
     }
     private void last() {
@@ -41,6 +41,7 @@ public class YtActivity extends Side {
         if (nett == null) return; nett.evaluateJavascript("t+','+feil", v -> {
             if (nett == null) return; String[] x = v.replace("\"", "").split(",");
             if (x.length == 2 && !x[1].equals("0") || x[0].equals("-1") && SystemClock.elapsedRealtime() - apnet > 30_000) { android.util.Log.w("Meny", "Video vises ikke: " + v); if (++feil < 4 && nr + 1 < liste.size()) neste(); else { Toast.makeText(YtActivity.this, "Videoen kan ikke vises akkurat nå", Toast.LENGTH_LONG).show(); finish(); } return; }
+            if (SystemClock.elapsedRealtime() - trykt > 2000 && (x[0].equals("2") && !pause || x[0].equals("1") && pause)) { pause = !pause; knapp.setText(pause ? "Spill av" : "Pause"); } // hun trykket på selve bildet
             if (x[0].equals("1")) feil = 0; if (x[0].equals("0")) { slutt = true; lukk(); tegn(); return; } hoved.postDelayed(this, 700);
         });
     } };
