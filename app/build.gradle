@@ -35,4 +35,4 @@ android {
     lint { abortOnError true; disable "SetTextI18n", "ClickableViewAccessibility", "RtlHardcoded", "ApplySharedPref", "DataExtractionRules", "QueryAllPackagesPermission", "ProtectedPermissions", "BatteryLife", "OldTargetApi", "ExpiredTargetSdkVersion", "SetJavaScriptEnabled", "GradleDependency", "AndroidGradlePluginVersion" }
 }
 
-dependencies { implementation "io.github.webrtc-sdk:android:150.7871.10" }
+dependencies { implementation "io.github.webrtc-sdk:android:150.7871.10"; implementation "org.lsposed.hiddenapibypass:hiddenapibypass:6.1" }

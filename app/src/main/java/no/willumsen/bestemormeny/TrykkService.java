@@ -31,9 +31,9 @@ public class TrykkService extends AccessibilityService {
     static void vekkFra(String pakke) { TrykkService t = denne; if (t != null && KnappService.erForrest(pakke)) t.performGlobalAction(GLOBAL_ACTION_BACK); }
     static void peker(boolean ja) { hoved.post(() -> { TrykkService t = denne; if (t != null) t.visPeker(ja); }); }
     private void visPeker(boolean ja) {
-        if (ja == (peker != null)) return; WindowManager w = getSystemService(WindowManager.class);
-        if (!ja) { try { w.removeViewImmediate(peker); } catch (RuntimeException ignorert) { } peker = null; slipp(); return; }
-        try { Peker k = new Peker(this); w.addView(k, k.plass()); peker = k; } catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist pekeren", e); }
+        if (ja == (peker != null)) return; 
+        if (!ja) { peker.bort(); peker = null; slipp(); return; }
+        try { peker = new Peker(this); } catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist pekeren", e); }
     }
 
     /** Beskjeder fra den som hjelper til. Plass er andel av skjermen, 0 til 1. m flytter, d trykker ned, u slipper, w ruller. */
