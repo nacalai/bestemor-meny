@@ -16,25 +16,26 @@ public class TvActivity extends Skjerm {
     private static final int PER_SIDE = 6;
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newFixedThreadPool(4);
-    private String visning, tittel; private int side = -1; private boolean henter = true, erSerie, hjem, lyd, musikk, video;
+    private String visning, tittel; private int side = -1; private boolean henter = true, erSerie, hjem, lyd, musikk, video, igang;
     private List<Nrk.Program> liste = new ArrayList<>(); private final List<Nrk.Program> kanaler = new ArrayList<>(); private String nesteId = "";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         visning = getIntent().getStringExtra("visning"); if (visning == null) visning = "hjem";
         tittel = getIntent().getStringExtra("tittel"); if (tittel == null) tittel = "TV";
-        lyd = visning.equals("radio") || visning.startsWith("podkast:") || visning.startsWith("radiotema"); musikk = visning.equals("musikk"); video = visning.startsWith("videotema:");
+        igang = visning.startsWith("fortsett"); lyd = visning.equals("radio") || visning.equals("fortsettlyd") || visning.startsWith("podkast:") || visning.startsWith("radiotema"); musikk = visning.equals("musikk"); video = visning.startsWith("videotema:");
         erSerie = visning.startsWith("serie:") || visning.startsWith("podkast:"); hjem = visning.equals("hjem") || visning.equals("radio");
         if (b != null) side = b.getInt("side", -1);
         hent();
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("side", side); }
-    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (erSerie) finnNeste(); tegn(); }
+    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (erSerie) finnNeste(); if (igang) { liste = Nrk.fortsett(this, lyd); if (liste.isEmpty()) { finish(); return; } } tegn(); }
     @Override protected void onPause() { KnappService.borte(this); super.onPause(); }
     @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration k) { super.onConfigurationChanged(k); tegn(); }
 
     private void hent() {
+        if (igang) { henter = false; side = Math.max(0, side); return; } // leses på nytt hver gang siden vises
         if (musikk) {
             liste = new ArrayList<>(Oppsett.les(this).musikk); Nrk.Program alt = new Nrk.Program(); alt.type = "spotify"; alt.tittel = "Søk selv"; alt.under = "Åpne Spotify"; liste.add(alt); henter = false; side = Math.max(0, side);
             for (Nrk.Program p : liste) if (!p.id.isEmpty()) bak.execute(() -> { try {
@@ -76,7 +77,7 @@ public class TvActivity extends Skjerm {
     }
 
     private void tegn() {
-        LinearLayout rot = kol(); int l = d(32); rot.setPadding(l, l, l, d(18));
+        LinearLayout rot = kol(); int l = d(32); rot.setPadding(l, d(26), l, d(14));
         LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL);
         TextView navn = tekst(tittel, 44); navn.setPadding(d(14), 0, d(16), 0); navn.setMaxLines(1); navn.setEllipsize(TextUtils.TruncateAt.END);
         topp.addView(navn, new LinearLayout.LayoutParams(0, -2, 1));
@@ -90,11 +91,13 @@ public class TvActivity extends Skjerm {
             if (lyd && !f.isEmpty()) { visListe = new ArrayList<>(f); visListe.addAll(liste); }
             sider = 1 + (visListe.size() + PER_SIDE - 1) / PER_SIDE; s = Math.min(s, sider - 1);
             if (s == 0) {
+                if (!lyd && !f.isEmpty()) { // det hun holder på med, størst og øverst
+                    rot.addView(skille("Fortsett der du slapp")); LinearLayout r = new LinearLayout(this); r.setClipChildren(false);
+                    r.addView(stort(f.get(0)), marg(2)); r.addView(f.size() > 1 ? kort(f.get(1)) : liste.isEmpty() ? new Space(this) : kort(liste.get(0)), marg(1)); rot.addView(r, new LinearLayout.LayoutParams(-1, 0, 1.08f));
+                }
                 rot.addView(skille("Direkte nå")); rot.addView(rad(kanaler, 0, 3), new LinearLayout.LayoutParams(-1, 0, 1));
                 if (lyd) rot.addView(rad(kanaler, 3, 3), new LinearLayout.LayoutParams(-1, 0, 1));
-                else { boolean har = !f.isEmpty(); rot.addView(skille(har ? "Fortsett å se" : "Anbefalt"));
-                List<Nrk.Program> under = new ArrayList<>(har ? f : liste); if (har && under.size() < 3) under.addAll(liste.subList(0, Math.min(3 - under.size(), liste.size())));
-                rot.addView(rad(under, 0, 3), new LinearLayout.LayoutParams(-1, 0, 1)); }
+                else if (f.isEmpty()) { rot.addView(skille("Anbefalt")); rot.addView(rad(liste, 0, 3), new LinearLayout.LayoutParams(-1, 0, 1)); }
             } else rutenett(rot, visListe, (s - 1) * PER_SIDE);
         } else {
             sider = Math.max(1, (liste.size() + PER_SIDE - 1) / PER_SIDE); s = Math.min(s, sider - 1);
@@ -102,7 +105,7 @@ public class TvActivity extends Skjerm {
             else rutenett(rot, visListe, s * PER_SIDE);
         }
         final int naa = s;
-        FrameLayout bunn = new FrameLayout(this); bunn.setPadding(d(12), d(8), d(12), 0);
+        FrameLayout bunn = new FrameLayout(this); bunn.setPadding(d(12), d(4), d(12), 0);
         TextView forrige = MenyActivity.pille(this, "Forrige", 30, R.drawable.tilbake), neste = MenyActivity.pille(this, "Neste", 30, 0);
         neste.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.fram, 0); neste.setPadding(d(34), 0, d(28), 0);
         forrige.setOnClickListener(v -> { side = naa - 1; tegn(); }); neste.setOnClickListener(v -> { side = naa + 1; tegn(); });
@@ -111,44 +114,65 @@ public class TvActivity extends Skjerm {
         if (hjem) {
             TextView t = MenyActivity.pille(this, "Velg tema", 30, R.drawable.rutenett); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36));
             t.setOnClickListener(v -> startActivity(new Intent(this, TvActivity.class).putExtra("visning", lyd ? "radiotemaer" : "temaer").putExtra("tittel", "Velg tema")));
-            bunn.addView(t, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+            LinearLayout m = new LinearLayout(this); int antall = Nrk.fortsett(this, lyd).size();
+            if (antall > (lyd ? 0 : 1) && s == 0) { TextView x = MenyActivity.pille(this, (lyd ? "Fortsett å høre (" : "Fortsett å se (") + antall + ")", 30, 0); x.setOnClickListener(v -> startActivity(new Intent(this, TvActivity.class).putExtra("visning", lyd ? "fortsettlyd" : "fortsett").putExtra("tittel", lyd ? "Fortsett å høre" : "Fortsett å se"))); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -2); q.rightMargin = d(20); m.addView(x, q); }
+            m.addView(t); bunn.addView(m, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         } else if (sider > 1) bunn.addView(tekst("Side " + (s + 1) + " av " + sider, 26), new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        bunn.setMinimumHeight(d(80)); rot.addView(bunn);
+        bunn.setMinimumHeight(d(76)); rot.addView(bunn);
         setContentView(rot); MenyActivity.rent(this);
     }
     private void rutenett(LinearLayout rot, List<Nrk.Program> p, int fra) { for (int r = 0; r < 2; r++) rot.addView(rad(p, fra + r * 3, 3), new LinearLayout.LayoutParams(-1, 0, 1)); }
     private LinearLayout rad(List<Nrk.Program> p, int fra, int antall) {
         LinearLayout r = new LinearLayout(this); r.setClipChildren(false);
-        for (int i = fra; i < fra + antall; i++) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1); lp.setMargins(d(12), d(9), d(12), d(9)); r.addView(i < p.size() ? kort(p.get(i)) : new Space(this), lp); }
+        for (int i = fra; i < fra + antall; i++) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1); lp.setMargins(d(10), d(8), d(10), d(8)); r.addView(i < p.size() ? kort(p.get(i)) : new Space(this), lp); }
         return r;
     }
 
+    private LinearLayout.LayoutParams marg(float vekt) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, vekt); p.setMargins(d(10), d(8), d(10), d(8)); return p; }
+    private LinearLayout ark() { LinearLayout v = kol(); v.setBackground(MenyActivity.kort(this)); v.setElevation(d(5)); v.setClipToOutline(true); v.setClipChildren(true); v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060); return v; }
+    private ImageView bilde(String adr) {
+        ImageView i = new ImageView(this); i.setScaleType(ImageView.ScaleType.CENTER_CROP); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        if (!adr.isEmpty()) bak.execute(() -> { Bitmap b = Nyheter.bilde(adr); if (b != null) hoved.post(() -> i.setImageBitmap(b)); }); return i;
+    }
+    private LinearLayout strek(long sett, long sek) {
+        LinearLayout s = new LinearLayout(this); s.setBackgroundColor(0xFFE6D3C6); View f = new View(this); f.setBackgroundColor(MenyActivity.KORALL);
+        s.addView(f, new LinearLayout.LayoutParams(0, -1, Math.max(sett, sek / 40f))); s.addView(new Space(this), new LinearLayout.LayoutParams(0, -1, Math.max(0, sek - sett))); return s;
+    }
+    /** Kortet for det hun sist holdt på med: stort bilde, hvor langt hun er kommet, og en tydelig knapp. */
+    private View stort(Nrk.Program p) {
+        LinearLayout v = ark(); v.setOrientation(LinearLayout.HORIZONTAL); FrameLayout ramme = new FrameLayout(this); ramme.setBackgroundColor(0xFFF3E3D6); ramme.addView(bilde(p.bilde), new FrameLayout.LayoutParams(-1, -1)); v.addView(ramme, new LinearLayout.LayoutParams(0, -1, 1.15f));
+        LinearLayout h = kol(); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(d(26), d(12), d(26), d(14));
+        TextView t = tekst(p.tittel, 30); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); h.addView(t);
+        if (!p.under.isEmpty()) { TextView u = tekst(p.under.split("\n")[0], 21); u.setTextColor(0xFF6E5560); u.setMaxLines(1); u.setEllipsize(TextUtils.TruncateAt.END); h.addView(u); }
+        if (p.sek > 0) { LinearLayout s = strek(p.sett, p.sek); s.setBackground(MenyActivity.flate(this, 0xFFE6D3C6, 8)); s.setClipToOutline(true); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, d(16)); q.topMargin = d(12); h.addView(s, q); TextView m = tekst(Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen", 23); m.setPadding(0, d(4), 0, 0); h.addView(m); }
+        TextView k = MenyActivity.pille(this, "Se videre", 32, 0); k.setOnClickListener(x -> apne(p)); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -2); q.topMargin = d(12); h.addView(k, q);
+        v.addView(h, new LinearLayout.LayoutParams(0, -1, 1)); v.setContentDescription("Se videre: " + p.tittel); v.setOnClickListener(x -> apne(p)); return v;
+    }
+    private TextView merke(String s, int st, int farge) { TextView m = tekst(s, st); m.setTextColor(Color.WHITE); m.setPadding(d(18), d(6), d(20), d(6)); m.setBackground(MenyActivity.flate(this, farge, 26)); return m; }
+
     private View kort(Nrk.Program p) {
-        Nrk.Program sett = p.type.equals("program") || p.type.equals("episode") ? Nrk.sett(this, p.id) : null;
-        LinearLayout v = kol(); v.setBackground(MenyActivity.kort(this)); v.setElevation(d(5)); v.setClipToOutline(true); v.setClipChildren(true);
-        v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060);
-        FrameLayout ramme = new FrameLayout(this); ramme.setBackgroundColor(0xFFF3E3D6);
-        ImageView i = new ImageView(this); i.setScaleType(ImageView.ScaleType.CENTER_CROP); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); ramme.addView(i, new FrameLayout.LayoutParams(-1, -1));
-        if (!p.bilde.isEmpty()) bak.execute(() -> { Bitmap b = Nyheter.bilde(p.bilde); if (b != null) hoved.post(() -> i.setImageBitmap(b)); });
-        boolean kanal = p.type.equals("kanal") || p.type.equals("radio"), spilles = RadioService.naa != null && RadioService.naa.id.equals(p.id);
-        String merke = kanal ? p.tittel + (spilles ? " spiller" : "") : spilles ? "Spiller nå" : sett != null && sett.ferdig ? (lyd ? "✓ Hørt" : "✓ Sett") : erSerie && p.id.equals(nesteId) ? (sett != null && sett.sett > 0 ? "Fortsett her" : "Neste") : "";
-        if (!merke.isEmpty()) {
-            TextView m = tekst(merke, kanal ? 30 : 24); m.setTextColor(Color.WHITE); m.setPadding(d(18), d(6), d(20), d(6));
-            m.setBackground(MenyActivity.flate(this, merke.startsWith("✓") ? 0xFF2F6B45 : kanal && !spilles ? MenyActivity.PLOMME : MenyActivity.KORALL, 26));
-            FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START); mp.setMargins(d(16), d(14), 0, 0); ramme.addView(m, mp);
-        }
+        Nrk.Program sett = p.type.equals("program") || p.type.equals("episode") || p.type.equals("yt") ? Nrk.sett(this, p.id) : null;
+        boolean kanal = p.type.equals("kanal") || p.type.equals("radio"), spilles = RadioService.naa != null && RadioService.naa.id.equals(p.id), horer = p.type.equals("episode");
+        boolean ferdig = sett != null && sett.ferdig, startet = sett != null && !ferdig && sett.sett > 0 && sett.sek > 0;
+        LinearLayout v = ark(); FrameLayout ramme = new FrameLayout(this); ramme.setBackgroundColor(0xFFF3E3D6);
+        ImageView i = bilde(p.bilde); if (ferdig) { MenyActivity.ferdig(i); v.setBackground(MenyActivity.flate(this, 0xFFF6EADF, 32)); v.setElevation(0); } ramme.addView(i, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams oppe = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START); oppe.setMargins(d(14), d(12), 0, 0);
+        if (kanal) ramme.addView(merke(p.tittel + (spilles ? " spiller" : ""), 30, spilles ? MenyActivity.KORALL : MenyActivity.PLOMME), oppe);
+        else if (spilles) ramme.addView(merke("Spiller nå", 26, MenyActivity.KORALL), oppe);
+        else if (ferdig) { FrameLayout.LayoutParams midt = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER); ramme.addView(MenyActivity.ferdigMerke(this, horer ? "Hørt" : "Sett"), midt); }
+        else if (startet) ramme.addView(merke("Fortsett", 26, MenyActivity.KORALL), oppe);
+        else if (erSerie && p.id.equals(nesteId)) ramme.addView(merke("Neste", 26, MenyActivity.KORALL), oppe);
+        // Tida står på bildet, så hele feltet under kan brukes til tittelen.
+        String[] linjer = p.under.split("\n"); String tid = startet ? Nrk.minutter(Math.max(0, sett.sek - sett.sett)) + " igjen" : linjer[0].length() <= 26 ? linjer[0] : "";
+        if (!kanal && !tid.isEmpty()) { FrameLayout.LayoutParams nede = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END); nede.setMargins(0, 0, d(12), d(10)); ramme.addView(merke(tid, 21, 0xE63C1F2D), nede); }
         v.addView(ramme, new LinearLayout.LayoutParams(-1, 0, 1));
-        if (sett != null && !sett.ferdig && sett.sett > 0 && sett.sek > 0) {
-            LinearLayout strek = new LinearLayout(this); strek.setBackgroundColor(0xFFE6D3C6); View f = new View(this); f.setBackgroundColor(MenyActivity.KORALL);
-            strek.addView(f, new LinearLayout.LayoutParams(0, -1, sett.sett)); strek.addView(new Space(this), new LinearLayout.LayoutParams(0, -1, Math.max(0, sett.sek - sett.sett))); v.addView(strek, new LinearLayout.LayoutParams(-1, d(10)));
-        }
-        LinearLayout h = kol(); h.setPadding(d(20), d(8), d(20), d(10));
-        String[] linjer = p.under.split("\n");
-        TextView t = tekst(kanal ? (linjer[0].isEmpty() ? (lyd ? "Hør " : "Se ") + p.tittel : linjer[0]) : p.tittel, 25); t.setMaxLines(kanal || hjem ? 1 : 2); t.setEllipsize(TextUtils.TruncateAt.END); h.addView(t);
-        String u = kanal ? (linjer.length > 1 ? "Etterpå: " + linjer[1] : "") : sett != null && !sett.ferdig && sett.sett > 0 ? Nrk.minutter(sett.sek - sett.sett) + " igjen" : p.under;
-        if (!u.isEmpty()) { TextView k = tekst(u, 19); k.setTextColor(0xFF6E5560); k.setMaxLines(1); k.setEllipsize(TextUtils.TruncateAt.END); h.addView(k); }
-        v.addView(h);
-        v.setContentDescription((kanal ? p.tittel + ". " : "") + t.getText() + (u.isEmpty() ? "" : ". " + u));
+        if (startet) v.addView(strek(sett.sett, sett.sek), new LinearLayout.LayoutParams(-1, d(14)));
+        LinearLayout h = kol(); h.setPadding(d(18), d(6), d(18), d(8)); h.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = tekst(kanal ? (linjer[0].isEmpty() ? (lyd ? "Hør " : "Se ") + p.tittel : linjer[0]) : p.tittel, 26); t.setMaxLines(kanal ? 1 : 2); t.setEllipsize(TextUtils.TruncateAt.END); t.setLineSpacing(0, .92f); if (ferdig) t.setTextColor(0xFF7D6972); h.addView(t);
+        String u = kanal ? (linjer.length > 1 ? "Etterpå: " + linjer[1] : "") : "";
+        if (!u.isEmpty()) { TextView k = tekst(u, 20); k.setTextColor(0xFF6E5560); k.setMaxLines(1); k.setEllipsize(TextUtils.TruncateAt.END); h.addView(k); }
+        v.addView(h, new LinearLayout.LayoutParams(-1, d(82)));
+        v.setContentDescription((kanal ? p.tittel + ". " : "") + t.getText() + (ferdig ? (horer ? ". Hørt" : ". Sett") : "") + (tid.isEmpty() ? "" : ". " + tid) + (u.isEmpty() ? "" : ". " + u));
         v.setOnClickListener(x -> apne(p));
         return v;
     }
@@ -166,7 +190,7 @@ public class TvActivity extends Skjerm {
             else startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("spotify:" + p.id.replace('/', ':') + ":play")).setPackage("com.spotify.music").putExtra(Intent.EXTRA_REFERRER, android.net.Uri.parse("android-app://" + getPackageName())));
         } catch (RuntimeException e) { Toast.makeText(this, "Det gikk ikke å åpne musikken", Toast.LENGTH_LONG).show(); }
     }
-    private TextView skille(String s) { TextView t = tekst(s, 28); t.setPadding(d(16), d(6), 0, 0); return t; }
+    private TextView skille(String s) { TextView t = tekst(s, 28); t.setPadding(d(16), d(2), 0, 0); t.setIncludeFontPadding(false); return t; }
     private LinearLayout kol() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); v.setClipChildren(false); return v; }
     private TextView tekst(String s, int st) { TextView t = new TextView(this); t.setText(s); t.setTextSize(st); t.setTextColor(MenyActivity.PLOMME); t.setTypeface(MenyActivity.skrift(this)); return t; }
     private int d(int v) { return MenyActivity.dp(this, v); }

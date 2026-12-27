@@ -110,8 +110,14 @@ public class MenyActivity extends Skjerm {
         k.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         k.hide(WindowInsets.Type.systemBars());
     }
+    /** Ferdig sett eller lest: bildet blir grått og svakt, så det nye skiller seg tydelig ut. */
+    static void ferdig(android.widget.ImageView i) { ColorMatrix m = new ColorMatrix(); m.setSaturation(0); i.setColorFilter(new ColorMatrixColorFilter(m)); i.setAlpha(.4f); }
+    static TextView ferdigMerke(Context c, String s) {
+        TextView t = pille(c, "✓ " + s, 28, 0); t.setMinHeight(0); t.setPadding(dp(c, 20), dp(c, 9), dp(c, 24), dp(c, 9)); t.setBackground(flate(c, 0xFF2F6B45, 28)); t.setClickable(false); t.setFocusable(false); return t;
+    }
     static TextView stoppRadio(Context c, int storrelse, Runnable etter) {
-        TextView s = pille(c, "Stopp radio", storrelse, R.drawable.stopp); s.setBackground(flate(c, PLOMME, 36)); s.setMinHeight(dp(c, storrelse < 32 ? 60 : 72));
+        TextView s = pille(c, "Stopp radio", storrelse, 0); s.setBackground(flate(c, PLOMME, 36)); s.setPadding(dp(c, 30), 0, dp(c, 34), 0); s.setCompoundDrawablePadding(dp(c, 18));
+        s.setCompoundDrawablesRelativeWithIntrinsicBounds(new Bolge(dp(c, 38), KORALL), null, null, null);
         s.setOnClickListener(v -> { RadioService.stopp(c); etter.run(); }); return s;
     }
     static final int PLOMME = 0xFF3C1F2D, KORALL = 0xFFFF6B57;

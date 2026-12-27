@@ -28,6 +28,8 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         catch (RuntimeException e) { naa = null; feil = "Radioen ville ikke starte."; }
     }
     static void stopp(Context c) { RadioService t = tjeneste; naa = null; if (t != null) t.slutt(); else c.stopService(new Intent(c, RadioService.class)); }
+    /** Sant bare når det faktisk kommer lyd. */
+    static boolean lyder() { RadioService t = tjeneste; try { return t != null && t.klar && t.spiller != null && t.spiller.isPlaying(); } catch (IllegalStateException e) { return false; } }
     static boolean spiller() { return naa != null && !pause; }
     static void bytt() { RadioService t = tjeneste; if (t != null) t.settPause(!pause); }
     static void hopp(int sek) { RadioService t = tjeneste; if (t != null && t.klar && lengde > 0) { pos = Math.max(0, Math.min(lengde - 2, pos + sek)); t.spiller.seekTo(pos * 1000, MediaPlayer.SEEK_CLOSEST_SYNC); t.meld(); } }

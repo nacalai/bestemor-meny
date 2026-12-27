@@ -108,7 +108,7 @@ public class NyheterActivity extends Skjerm {
             ImageView i = new ImageView(this);
             i.setScaleType(ImageView.ScaleType.CENTER_CROP); i.setBackgroundColor(0xFFF3E3D6);
             i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            if (Nyheter.lest(this, s.lenke)) i.setAlpha(.55f);
+            if (Nyheter.lest(this, s.lenke)) MenyActivity.ferdig(i);
             v.addView(i, new LinearLayout.LayoutParams(0, -1, 2));
             bak.execute(() -> { String u = Nyheter.finnBilde(s); Bitmap b = u.isEmpty() ? null : Nyheter.bilde(u); hoved.post(() -> { if (b != null) i.setImageBitmap(b); else i.setVisibility(View.GONE); }); });
         }
@@ -131,7 +131,7 @@ public class NyheterActivity extends Skjerm {
         bunn.addView(hvem, new LinearLayout.LayoutParams(0, -2, 1));
         boolean lest = Nyheter.lest(this, s.lenke);
         if (lest) {
-            t.setTextColor(0xFF7D6972);
+            t.setTextColor(0xFF7D6972); v.setElevation(0); v.setBackground(MenyActivity.flate(this, 0xFFF6EADF, 32));
         }
         h.addView(bunn);
         v.addView(h, new LinearLayout.LayoutParams(0, -1, 3));
@@ -141,8 +141,7 @@ public class NyheterActivity extends Skjerm {
         // Merket ligger oppå bildet, så det ikke stjeler plass fra teksten.
         FrameLayout ramme = new FrameLayout(this); ramme.setClipChildren(false);
         ramme.addView(v, new FrameLayout.LayoutParams(-1, -1));
-        TextView m = tekst("✓ Lest", 25); m.setTextColor(Color.WHITE); m.setPadding(d(18), d(8), d(20), d(8));
-        m.setBackground(MenyActivity.flate(this, 0xFF2F6B45, 26)); m.setElevation(d(8)); m.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        TextView m = MenyActivity.ferdigMerke(this, "Lest"); m.setElevation(d(8)); m.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START); mp.setMargins(d(20), d(20), 0, 0);
         ramme.addView(m, mp);
         return ramme;

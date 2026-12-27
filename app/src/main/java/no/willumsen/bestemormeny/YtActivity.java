@@ -33,16 +33,19 @@ public class YtActivity extends Side {
         LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER); knapp = lys(pause ? "Spill av" : "Pause", 34, v -> { trykt = SystemClock.elapsedRealtime(); pause = !pause; js(pause ? "p.pauseVideo()" : "p.playVideo()"); knapp.setText(pause ? "Spill av" : "Pause"); }); r.addView(knapp); if (nr + 1 < liste.size()) { LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -2); q.leftMargin = d(24); r.addView(mork("Neste video", 34, v -> neste()), q); } rot.addView(r); vis(rot);
         if (ny) last(); else { nett.onResume(); if (!pause) js("window.p&&p.playVideo&&p.playVideo()"); } hoved.removeCallbacks(puls); hoved.postDelayed(puls, 1000);
     }
+    private long lagret;
+    /** Fortsetter der hun slapp. */
+    private long start() { Nrk.Program s = Nrk.sett(this, liste.get(nr).id); lagret = 0; return s == null || s.ferdig ? 0 : Math.max(0, s.sett - 4); }
     private void last() {
         String id = liste.get(nr).id; apnet = SystemClock.elapsedRealtime(); if (!id.matches("[A-Za-z0-9_-]{11}")) { neste(); return; }
-        nett.loadDataWithBaseURL(BASE, "<!doctype html><html lang=no><meta name=viewport content='width=device-width'><style>html,body,#s{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style><div id=s></div><script>var t=-1,feil=0,p;function onYouTubeIframeAPIReady(){p=new YT.Player('s',{width:'100%',height:'100%',videoId:'" + id + "',playerVars:{autoplay:1,playsinline:1,rel:0,controls:0,fs:0,disablekb:1,iv_load_policy:3,hl:'no',origin:'" + BASE + "'},events:{onReady:function(e){e.target.playVideo()},onStateChange:function(e){t=e.data},onError:function(e){feil=e.data}}})}</script><script src='https://www.youtube.com/iframe_api'></script></html>", "text/html", "utf-8", null);
+        nett.loadDataWithBaseURL(BASE, "<!doctype html><html lang=no><meta name=viewport content='width=device-width'><style>html,body,#s{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style><div id=s></div><script>var t=-1,feil=0,p;function onYouTubeIframeAPIReady(){p=new YT.Player('s',{width:'100%',height:'100%',videoId:'" + id + "',playerVars:{autoplay:1,start:" + start() + ",playsinline:1,rel:0,controls:0,fs:0,disablekb:1,iv_load_policy:3,hl:'no',origin:'" + BASE + "'},events:{onReady:function(e){e.target.playVideo()},onStateChange:function(e){t=e.data},onError:function(e){feil=e.data}}})}</script><script src='https://www.youtube.com/iframe_api'></script></html>", "text/html", "utf-8", null);
     }
     private final Runnable puls = new Runnable() { @Override public void run() {
-        if (nett == null) return; nett.evaluateJavascript("t+','+feil", v -> {
+        if (nett == null) return; nett.evaluateJavascript("t+','+feil+','+Math.floor(p&&p.getCurrentTime?p.getCurrentTime():0)+','+Math.floor(p&&p.getDuration?p.getDuration():0)", v -> {
             if (nett == null) return; String[] x = v.replace("\"", "").split(",");
-            if (x.length == 2 && !x[1].equals("0") || x[0].equals("-1") && SystemClock.elapsedRealtime() - apnet > 30_000) { android.util.Log.w("Meny", "Video vises ikke: " + v); if (++feil < 4 && nr + 1 < liste.size()) neste(); else { Toast.makeText(YtActivity.this, "Videoen kan ikke vises akkurat nå", Toast.LENGTH_LONG).show(); finish(); } return; }
+            if (x.length == 4 && !x[1].equals("0") || x[0].equals("-1") && SystemClock.elapsedRealtime() - apnet > 30_000) { android.util.Log.w("Meny", "Video vises ikke: " + v); if (++feil < 4 && nr + 1 < liste.size()) neste(); else { Toast.makeText(YtActivity.this, "Videoen kan ikke vises akkurat nå", Toast.LENGTH_LONG).show(); finish(); } return; }
             if (SystemClock.elapsedRealtime() - trykt > 2000 && (x[0].equals("2") && !pause || x[0].equals("1") && pause)) { pause = !pause; knapp.setText(pause ? "Spill av" : "Pause"); } // hun trykket på selve bildet
-            if (x[0].equals("1")) feil = 0; if (x[0].equals("0")) { slutt = true; lukk(); tegn(); return; } hoved.postDelayed(this, 700);
+            if (x[0].equals("1")) { feil = 0; try { long s = Long.parseLong(x[2]), l = Long.parseLong(x[3]); if (s > 15 && l > 0 && Math.abs(s - lagret) >= 5) { lagret = s; Nrk.lagre(YtActivity.this, liste.get(nr), s, l, l - s < 12); } } catch (NumberFormatException ignorert) { } } if (x[0].equals("0")) { Nrk.Program f = liste.get(nr); Nrk.lagre(YtActivity.this, f, f.sek, f.sek, true); slutt = true; lukk(); tegn(); return; } hoved.postDelayed(this, 700);
         });
     } };
     private void neste() { if (nr + 1 >= liste.size()) { finish(); return; } lukk(); nr++; slutt = pause = false; tegn(); }

@@ -164,9 +164,10 @@ final class Nrk {
 
     // --- framdrift
     static SharedPreferences lager(Context c, boolean lyd) { return c.getSharedPreferences(lyd ? "radio" : "tv", Context.MODE_PRIVATE); }
-    static Program sett(Context c, String id) { try { String s = lager(c, false).getString(id, null); if (s == null) s = lager(c, true).getString(id, null); return s == null ? null : Program.av(new JSONObject(s)); } catch (JSONException e) { return null; } }
+    static SharedPreferences videoer(Context c) { return c.getSharedPreferences("video", Context.MODE_PRIVATE); }
+    static Program sett(Context c, String id) { try { String s = lager(c, false).getString(id, null); if (s == null) s = lager(c, true).getString(id, null); if (s == null) s = videoer(c).getString(id, null); return s == null ? null : Program.av(new JSONObject(s)); } catch (JSONException e) { return null; } }
     static void lagre(Context c, Program p, long posisjon, long lengde, boolean ferdig) {
-        try { p.sett = posisjon; if (lengde > 0) p.sek = lengde; p.ferdig = ferdig; lager(c, p.type.equals("episode")).edit().putString(p.id, p.json().put("tid", System.currentTimeMillis()).toString()).apply(); } catch (JSONException ignorert) { }
+        try { p.sett = posisjon; if (lengde > 0) p.sek = lengde; p.ferdig = ferdig; (p.type.equals("yt") ? videoer(c) : lager(c, p.type.equals("episode"))).edit().putString(p.id, p.json().put("tid", System.currentTimeMillis()).toString()).apply(); } catch (JSONException ignorert) { }
     }
     /** Ett kort per serie, det hun så på sist først. */
     static List<Program> fortsett(Context c, boolean lyd) {

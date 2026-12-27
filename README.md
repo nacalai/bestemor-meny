@@ -41,6 +41,10 @@ Avtaler, bursdager, adresse, mobilnummer og bilder ligger bare på nettbrettet. 
 
 Appen fyller ut nettskjemaet til Nordland Taxi (07550.no), og bestemor trykker selv på «Bestill taxi nå». På prøvenettbrettet er bestillingen sperret. Virker ikke skjemaet, får hun beskjed om å ringe 07550.
 
+## Status og styring
+
+`http://<navnet i Tailscale>:8080`, for eksempel `http://bestemortablet:8080`. Virker bare med Tailscale på. (8765 virker også og brukes av skriptene.)
+
 ## Når det ringer
 
 `RingerService` ser etter anropsvarsel fra GrandmaCall og åpner GrandmaCalls egen ringeskjerm over det hun holder på med. Radio, TV og video tier. Den svarer aldri selv og leser ikke varsler fra andre apper. Slås på én gang per nettbrett:

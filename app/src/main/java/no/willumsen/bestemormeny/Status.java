@@ -19,7 +19,8 @@ final class Status extends Thread {
     private final Context c; private final Runnable hent;
     private volatile boolean gar = true; private volatile ServerSocket tjener;
 
-    Status(Context c, Runnable hent) { super("status"); this.c = c; this.hent = hent; setDaemon(true); }
+    private final int port;
+    Status(Context c, Runnable hent, int port) { super("status"); this.port = port; this.c = c; this.hent = hent; setDaemon(true); }
     void stopp() { gar = false; try { if (tjener != null) tjener.close(); } catch (IOException ignorert) { } interrupt(); }
 
     static boolean erTailscale(InetAddress a) {
@@ -37,7 +38,7 @@ final class Status extends Thread {
     @Override public void run() {
         while (gar) {
             try (ServerSocket s = new ServerSocket()) {
-                tjener = s; s.setReuseAddress(true); s.bind(new InetSocketAddress(PORT), 8);
+                tjener = s; s.setReuseAddress(true); s.bind(new InetSocketAddress(port), 8);
                 while (gar) try (Socket k = s.accept()) { svar(k); } catch (IOException | RuntimeException e) { if (s.isClosed()) break; }
             } catch (IOException e) { SystemClock.sleep(5000); }
         }
@@ -57,7 +58,8 @@ final class Status extends Thread {
         }
         byte[] b; int kode = 200;
         // Andre nettsider skal ikke kunne lese eller endre noe gjennom nettleseren til den som er logget på Tailscale.
-        boolean egen = vert.equals(k.getLocalAddress().getHostAddress() + ":" + PORT) && (fra.isEmpty() || fra.equals("http://" + vert));
+        // Navn uten punktum og *.ts.net deles bare ut av Tailscale, så ingen nettside kan late som den er her.
+        boolean egen = (vert.equals(k.getLocalAddress().getHostAddress() + ":" + port) || vert.toLowerCase(Locale.ROOT).matches("[a-z0-9-]{1,63}(\\.[a-z0-9-]{1,63}\\.ts\\.net)?:" + port)) && (fra.isEmpty() || fra.equals("http://" + vert));
         try {
             if (!egen || lengde < 0 || lengde > 4_000_000) { kode = 403; b = tekst("{\"feil\":\"avvist\"}"); }
             else if (metode.equals("GET") && sti.equals("/status")) b = tekst(status().toString(2));
@@ -98,13 +100,16 @@ final class Status extends Thread {
         long m = (System.currentTimeMillis() - t) / 60_000;
         return "Sist tatt på skjermen: " + (m < 1 ? "nå nettopp" : m < 60 ? "for " + m + " min siden" : "for " + m / 60 + " t " + m % 60 + " min siden");
     }
+    private static String tailscaleTekst() { try { InetAddress a = tailscale(); return a == null ? "?" : a.getHostAddress(); } catch (SocketException e) { return "?"; } }
     private String side() throws JSONException {
         JSONObject j = status(); String t = j.getString("tilstand");
         String tekst = t.equals("samtale") ? "Hun er i en samtale" : t.equals("i bruk") ? "I bruk nå" : t.equals("kanskje") ? "Ser eller hører kanskje på noe" : "Ledig";
         String farge = t.equals("ledig") ? "#2E7D4F" : t.equals("kanskje") ? "#A86400" : "#B3261E";
         return "<!doctype html><html lang=no><meta charset=utf-8><meta name=viewport content='width=device-width'><meta http-equiv=refresh content=10><title>" + (Dev.pa(c) ? "Prøvenettbrettet" : "Bestemors nettbrett") + "</title>"
             + "<body style='margin:0;padding:32px 24px;font:20px/1.5 system-ui;background:#FFF4EA;color:#3C1F2D'><h1 style='font-size:40px;line-height:1.15;color:" + farge + "'>" + tekst + "</h1><p>" + siden(KnappService.sistTatt)
-            + "</p><p>Skjermen er " + (j.getBoolean("skjermPa") ? "på" : "av") + ".<br>Batteri: " + j.getInt("batteriProsent") + " %, " + (j.getBoolean("lader") ? "lader" : "lader ikke") + ".</p><p><a style='color:#A0301F' href=/styr>Avtaler, taxi og bilder</a></p></body></html>";
+            + "</p><p>Skjermen er " + (j.getBoolean("skjermPa") ? "på" : "av") + ".<br>Batteri: " + j.getInt("batteriProsent") + " %, " + (j.getBoolean("lader") ? "lader" : "<b>lader ikke</b>") + ".<br>Versjon " + j.getInt("versjonskode") + (j.getString("oppsettFeil").isEmpty() ? "" : ", <b>oppsettet har en feil</b>") + ".</p>"
+            + "<p><a style='display:block;max-width:420px;padding:16px 22px;border-radius:32px;background:#A0301F;color:#fff;font-weight:700;text-align:center;text-decoration:none' href=/styr>Styr: avtaler, taxi og bilder</a></p>"
+            + "<p>Se og styre skjermen: åpne RustDesk og koble til <b>" + (tailscaleTekst()) + "</b></p></body></html>";
     }
 
     private JSONObject status() throws JSONException {

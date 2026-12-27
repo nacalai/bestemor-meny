@@ -25,7 +25,7 @@ public class KnappService extends Service {
     private final Set<String> kameraIBruk = new HashSet<>();
     private WindowManager vindu; private AudioManager lyd; private CameraManager kamera; private UsageStatsManager bruk;
     private FrameLayout knapp; private TextView pille; private boolean overAnnen; private long sistBerort; private Oppsett o; private String vistTekst = "", forrest = "", skjerm = ""; private long sistHentet, sistSpurt;
-    private Status status; private View foler; private boolean prover;
+    private Status status, lett; private View foler; private boolean prover;
     /** Når noen sist tok på skjermen (klokkeslett). Bare tidspunktet, aldri hvor eller i hvilken app. */
     static volatile long sistTatt; static volatile boolean samtale, hosGrandmaCall;
 
@@ -66,7 +66,7 @@ public class KnappService extends Service {
         kamera = getSystemService(CameraManager.class); bruk = getSystemService(UsageStatsManager.class);
         o = Oppsett.les(this);
         kamera.registerAvailabilityCallback(kameraLytter, hoved);
-        status = new Status(this, this::hent); status.start();
+        status = new Status(this, this::hent, Status.PORT); status.start(); lett = new Status(this, this::hent, 8080); lett.start(); // 8080 er lettere å huske
         OppdaterJobb.planlegg(this);
         registerReceiver(skjermPa, new IntentFilter(Intent.ACTION_SCREEN_ON));
         hoved.post(puls);
@@ -93,7 +93,7 @@ public class KnappService extends Service {
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public void onDestroy() {
         denne = null; hoved.removeCallbacksAndMessages(null); kamera.unregisterAvailabilityCallback(kameraLytter); unregisterReceiver(skjermPa);
-        status.stopp(); bak.shutdownNow(); skjul(); if (foler != null) try { vindu.removeView(foler); } catch (RuntimeException ignorert) { } super.onDestroy();
+        status.stopp(); lett.stopp(); bak.shutdownNow(); skjul(); if (foler != null) try { vindu.removeView(foler); } catch (RuntimeException ignorert) { } super.onDestroy();
     }
 
     void hent() {
@@ -178,17 +178,28 @@ public class KnappService extends Service {
         vis(hjemme ? o.knappTekst : o.hjemTekst, hjemme);
     }
 
-    /** Underholdning står alltid på sin plass. Spiller radioen, ligger en egen Stopp radio rett under. */
+    /** Spiller radioen, ligger Stopp radio for seg selv nederst i midten, med levende lydbølge. Den blir stående over bildene. */
+    private View radioKnapp;
+    private void visRadio(boolean ja) {
+        if (radioKnapp != null && ja && !radioKnapp.isAttachedToWindow() && SystemClock.elapsedRealtime() - radioLagtTil > 2000) visRadio(false);
+        if (ja == (radioKnapp != null)) return;
+        if (!ja) { try { vindu.removeView(radioKnapp); } catch (RuntimeException ignorert) { } radioKnapp = null; return; }
+        TextView s = MenyActivity.stoppRadio(this, 34, () -> { sistTatt = System.currentTimeMillis(); visRadio(false); hoved.postDelayed(this::vurder, 200); });
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL; p.y = MenyActivity.dp(this, 28);
+        try { vindu.addView(s, p); radioKnapp = s; radioLagtTil = SystemClock.elapsedRealtime(); } catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist Stopp radio", e); }
+    }
+    private long radioLagtTil;
     private void vis(String tekst, boolean hjemme) {
-        boolean radio = hjemme && RadioService.spiller(); String merke = tekst + (radio ? " + Stopp radio" : "");
-        if (knapp != null && !knapp.isAttachedToWindow() && SystemClock.elapsedRealtime() - lagtTil > 2000) skjul(); // Android har fjernet den: legg den til på nytt
-        if (knapp != null && merke.equals(vistTekst)) { fullskjerm(); hvil(); knappStatus = "vises: " + merke + (hviler ? " (borte mens bildene vises, kommer når hun tar på skjermen)" : pille.getVisibility() == View.VISIBLE ? "" : " (skjult over film til hun tar på skjermen)"); return; }
-        skjul();
+        boolean radio = hjemme && RadioService.spiller(); String merke = tekst + (radio ? " + Stopp radio" : ""); visRadio(radio);
+        if (knapp != null && !knapp.isAttachedToWindow() && SystemClock.elapsedRealtime() - lagtTil > 2000) skjulKnapp(); // Android har fjernet den: legg den til på nytt
+        if (knapp != null && tekst.equals(vistTekst)) { fullskjerm(); hvil(); knappStatus = "vises: " + merke + (hviler ? " (borte mens bildene vises, kommer når hun tar på skjermen)" : pille.getVisibility() == View.VISIBLE ? "" : " (skjult over film til hun tar på skjermen)"); return; }
+        skjulKnapp();
         int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 32 : 40;
         TextView k = MenyActivity.pille(this, tekst, str, hjemme ? R.drawable.rutenett : R.drawable.hjem);
         k.setOnClickListener(v -> {
             sistTatt = System.currentTimeMillis();
-            skjul();
+            skjulKnapp();
             if (hjemme) startActivity(new Intent(this, MenyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
             else MenyActivity.hjem(this);
         });
@@ -201,15 +212,10 @@ public class KnappService extends Service {
             p.gravity = Gravity.TOP | Gravity.RIGHT; p.x = MenyActivity.dp(this, 272); p.y = MenyActivity.dp(this, 27);
         }
         FrameLayout ramme = new FrameLayout(this); ramme.setMinimumWidth(1); ramme.setMinimumHeight(1); 
-        android.widget.LinearLayout rader = new android.widget.LinearLayout(this); rader.setOrientation(android.widget.LinearLayout.VERTICAL); rader.setGravity(Gravity.RIGHT); rader.addView(k, new android.widget.LinearLayout.LayoutParams(-2, -2));
-        if (radio) {
-            TextView st = MenyActivity.stoppRadio(this, str - 4, () -> { sistTatt = System.currentTimeMillis(); hoved.postDelayed(this::vurder, 200); });
-            android.widget.LinearLayout.LayoutParams sp = new android.widget.LinearLayout.LayoutParams(-2, -2); sp.topMargin = MenyActivity.dp(this, 10); rader.addView(st, sp);
-        }
-        ramme.addView(rader);
+        ramme.addView(k);
         ramme.setOnTouchListener((v, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { sistBerort = SystemClock.elapsedRealtime(); fullskjerm(); } return false; });
         overAnnen = !hjemme; sistBerort = SystemClock.elapsedRealtime();
-        try { vindu.addView(ramme, p); knapp = ramme; pille = k; vistTekst = merke; lagtTil = SystemClock.elapsedRealtime(); knappStatus = "vises: " + merke; hvil(); }
+        try { vindu.addView(ramme, p); knapp = ramme; pille = k; vistTekst = tekst; lagtTil = SystemClock.elapsedRealtime(); knappStatus = "vises: " + merke; hvil(); }
         catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist knappen", e); return; }
         // Over film og TV blir knappen svakere etter litt, men den virker fortsatt.
         if (!hjemme && o.dempEtterSek > 0) hoved.postDelayed(demp, o.dempEtterSek * 1000L);
@@ -240,7 +246,8 @@ public class KnappService extends Service {
         else if (h) k.animate().alpha(0).setDuration(500).withEndAction(() -> { if (hviler) k.setVisibility(View.GONE); });
         else { k.setAlpha(1); k.setVisibility(View.VISIBLE); }
     }
-    private void skjul() {
+    private void skjul() { visRadio(false); skjulKnapp(); }
+    private void skjulKnapp() {
         hviler = false;
         hoved.removeCallbacks(demp);
         if (knapp != null) { try { vindu.removeView(knapp); } catch (RuntimeException ignorert) { } knapp = null; pille = null; vistTekst = ""; }
