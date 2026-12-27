@@ -22,6 +22,7 @@ final class Oppsett {
     String sted = "Sortland"; double lat = 68.6934, lon = 15.413;
     final List<Kilde> kilder = new ArrayList<>();
     boolean knappVis; String knappTekst, hjemTekst, plassering, storrelse; int dempEtterSek, bilderEtterSek;
+    boolean egetHjem; int hjemSek = 60; final List<String> hjemFliser = new ArrayList<>();
     String tittel; int kolonner, tilbakeEtterMin; String oppdatering;
     final List<Flis> fliser = new ArrayList<>();
 
@@ -47,6 +48,7 @@ final class Oppsett {
         r.plassering = k.optString("plassering", "nede-hoyre");
         r.storrelse = k.optString("storrelse", "stor");
         r.dempEtterSek = Math.max(0, k.optInt("dempEtterSek", 0)); r.bilderEtterSek = Math.max(0, k.optInt("bilderEtterSek", 30));
+        JSONObject hj = o.optJSONObject("hjem"); if (hj != null) { r.egetHjem = hj.optBoolean("eget", false); r.hjemSek = Math.max(20, hj.optInt("bilderEtterSek", 60)); JSONArray hf = hj.optJSONArray("fliser"); for (int i = 0; hf != null && i < hf.length(); i++) r.hjemFliser.add(hf.optString(i)); }
         r.tittel = m.optString("tittel", "Hva har du lyst til?");
         r.kolonner = Math.max(1, Math.min(5, m.optInt("kolonner", 3)));
         r.tilbakeEtterMin = Math.max(0, m.optInt("tilbakeEtterMin", 3));

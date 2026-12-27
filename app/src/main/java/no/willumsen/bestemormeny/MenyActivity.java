@@ -11,12 +11,17 @@ import android.widget.*;
 import java.util.*;
 
 public class MenyActivity extends Skjerm {
-    private final Handler hoved = new Handler(Looper.getMainLooper());
-    private final Runnable hjem = () -> hjem(this);
+    final Handler hoved = new Handler(Looper.getMainLooper());
+    private final Runnable hjem = () -> bilder(this);
     private final BroadcastReceiver nytt = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { tegn(); } };
     private int minutter; private long sistApnet;
 
+    /** Hjem er vår egen hjemskjerm når den er slått på i oppsettet, ellers GrandmaCall. */
     static void hjem(Context c) {
+        if (Oppsett.les(c).egetHjem) c.startActivity(new Intent(c, HjemActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); else bilder(c);
+    }
+    /** GrandmaCall: familiebildene, eller ansiktene hvis det er kort tid siden hun trykket der. */
+    static void bilder(Context c) {
         if (Dev.plassholder(c)) { c.startActivity(new Intent(c, BestemorSkjermActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)); return; }
         c.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
@@ -31,12 +36,13 @@ public class MenyActivity extends Skjerm {
     @Override public void onBackPressed() { hjem(this); }
 
     /** Bare menyen går tilbake av seg selv. Radio, TV og samtaler blir aldri avbrutt. */
+    long ventMs() { return minutter * 60_000L; }
     private void vent() {
-        hoved.removeCallbacks(hjem);
-        if (minutter > 0) hoved.postDelayed(hjem, minutter * 60_000L);
+        hoved.removeCallbacks(hjem); long ms = ventMs();
+        if (ms > 0) hoved.postDelayed(hjem, ms);
     }
 
-    private void tegn() {
+    void tegn() {
         Oppsett o = Oppsett.les(this);
         minutter = o.tilbakeEtterMin;
         List<Oppsett.Flis> vis = new ArrayList<>();
@@ -138,7 +144,7 @@ public class MenyActivity extends Skjerm {
         GradientDrawable k = new GradientDrawable(); k.setColor(Color.WHITE); k.setCornerRadius(dp(c, 40));
         return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FF6B57), k, null);
     }
-    private View flis(Oppsett.Flis f, boolean stort) {
+    View flis(Oppsett.Flis f, boolean stort) {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         v.setGravity(Gravity.CENTER);

@@ -128,7 +128,7 @@ final class Status extends Thread {
             .put("oppsettHentet", new Date(p.getLong("hentet", 0)).toString()).put("oppsettFeil", p.getString("hentFeil", ""))
             .put("oppdatering", OppdaterJobb.status(c))
             .put("manglerApper", new JSONArray(Oppsett.manglendeApper(c)))
-            .put("knapp", KnappService.knappStatus).put("ringevakt", RingerService.koblet).put("ringer", RingerService.ringer).put("sisteAnrop", RingerService.siste)
+            .put("knapp", KnappService.knappStatus).put("trykkhjelp", TrykkService.paa()).put("ringevakt", RingerService.koblet).put("ringer", RingerService.ringer).put("sisteAnrop", RingerService.siste)
             .put("knappTillatt", Settings.canDrawOverlays(c)).put("hjemskjerm", KnappService.hjemPakke(c));
     }
 

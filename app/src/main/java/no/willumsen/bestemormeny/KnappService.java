@@ -84,7 +84,7 @@ public class KnappService extends Service {
     private void folg() {
         if (foler != null || !Settings.canDrawOverlays(this)) return;
         View v = new View(this);
-        v.setOnTouchListener((w, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { sistTatt = System.currentTimeMillis(); if (hosGrandmaCall && egenSkjerm == null) sistHosBildene = sistTatt; hvil(); } return false; });
+        v.setOnTouchListener((w, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { boolean fraBildene = hosGrandmaCall && egenSkjerm == null && iBildene(); sistTatt = System.currentTimeMillis(); if (hosGrandmaCall && egenSkjerm == null) sistHosBildene = sistTatt; hvil(); if (fraBildene) taOver(); } return false; });
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.BOTTOM | Gravity.LEFT;
@@ -175,7 +175,7 @@ public class KnappService extends Service {
         if (egen && t - egenFra < 4000) { knappStatus = "venter på neste app"; skjul(); return; }
         if (skjerm.toLowerCase(Locale.ROOT).contains("incoming")) { skjul(); return; }
         boolean hjemme = !kjenner || egen || forrest.isEmpty() || forrest.equals(hjemPakke(this));
-        vis(hjemme ? o.knappTekst : o.hjemTekst, hjemme);
+        vis(hjemme && !o.egetHjem ? o.knappTekst : o.hjemTekst, hjemme);
     }
 
     /** Spiller radioen, ligger Stopp radio for seg selv nederst i midten, med levende lydbølge. Den blir stående over bildene. */
@@ -196,11 +196,11 @@ public class KnappService extends Service {
         if (knapp != null && tekst.equals(vistTekst)) { fullskjerm(); hvil(); knappStatus = "vises: " + merke + (hviler ? " (borte mens bildene vises, kommer når hun tar på skjermen)" : pille.getVisibility() == View.VISIBLE ? "" : " (skjult over film til hun tar på skjermen)"); return; }
         skjulKnapp();
         int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 32 : 40;
-        TextView k = MenyActivity.pille(this, tekst, str, hjemme ? R.drawable.rutenett : R.drawable.hjem);
+        TextView k = MenyActivity.pille(this, tekst, str, hjemme && !o.egetHjem ? R.drawable.rutenett : R.drawable.hjem);
         k.setOnClickListener(v -> {
             sistTatt = System.currentTimeMillis();
             skjulKnapp();
-            if (hjemme) startActivity(new Intent(this, MenyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            if (hjemme && !o.egetHjem) startActivity(new Intent(this, MenyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
             else MenyActivity.hjem(this);
         });
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -234,6 +234,26 @@ public class KnappService extends Service {
      * trykket som henter fram ansiktene. Klokka til GrandmaCall går også mens hun er i menyen, så bare trykk i GrandmaCall teller. Etter en samtale begynner tiden på nytt.
      * "Stopp radio" blir stående så lenge radioen spiller.
      */
+    private boolean iBildene() { return o.bilderEtterSek > 0 && System.currentTimeMillis() - Math.max(sistHosBildene, hjemSiden) >= o.bilderEtterSek * 1000L; }
+    /** Annen lyd enn vår egen radio. Ringetonen til GrandmaCall er vanlig medialyd. */
+    private boolean annenLyd() { int n = 0; for (android.media.AudioPlaybackConfiguration a : lyd.getActivePlaybackConfigurations()) if (a.getAudioAttributes().getUsage() == android.media.AudioAttributes.USAGE_MEDIA) n++; return n > (RadioService.lyder() ? 1 : 0); }
+    /**
+     * Hun tok på familiebildene: vis hjemskjermen vår. Ringer det, holder vi oss unna, så trykket går til GrandmaCall.
+     * De første sekundene følger vi med, og viker straks hvis et anrop kom samtidig.
+     */
+    private static volatile long ringerSelv;
+    private void taOver() {
+        if (!o.egetHjem || SystemClock.elapsedRealtime() - ringerSelv < 20_000 || iSamtale() || annenLyd()) return;
+        hoved.postDelayed(() -> {
+            if (iSamtale() || annenLyd() || egenSkjerm != null) return; MenyActivity.hjem(this);
+            for (int ms = 400; ms <= 6000; ms += 400) hoved.postDelayed(() -> { if (egenSkjerm instanceof HjemActivity && (iSamtale() || annenLyd())) MenyActivity.bilder(this); }, ms);
+        }, 120);
+    }
+    /** Viser ansiktene i GrandmaCall. Hun velger selv hvem hun vil ringe. */
+    static void ringFamilien(Context c) {
+        ringerSelv = SystemClock.elapsedRealtime(); MenyActivity.bilder(c); KnappService k = denne; if (k == null) return;
+        k.hoved.postDelayed(() -> { if (egenSkjerm == null && !k.iSamtale() && !k.annenLyd()) TrykkService.hentAnsiktene(); }, 450);
+    }
     private long hjemSiden = System.currentTimeMillis(), sistHosBildene; private boolean hviler;
     private void hvil() {
         if (knapp == null || overAnnen) return;

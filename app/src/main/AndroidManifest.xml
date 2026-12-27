@@ -82,6 +82,13 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
         <activity android:name=".PuslespillActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
+        <activity android:name=".HjemActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity=".meny" android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <!-- Kan bare trykke, ikke lese skjermen. Brukes til å hente fram ansiktene når hun velger Ring familien. -->
+        <service android:name=".TrykkService" android:exported="false" android:label="Ring familien" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/trykk"/>
+        </service>
         <activity android:name=".YtActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".TvActivity" android:exported="false" android:taskAffinity=".meny"
