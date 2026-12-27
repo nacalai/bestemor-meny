@@ -7,11 +7,14 @@ import android.provider.Settings;
 
 /**
  * Prøvenettbrett. Slås på med: adb shell settings put global bestemor_dev 1
- * Alt er likt bestemors nettbrett, bortsett fra at GrandmaCall er en plassholder og at knappen bare vises mens man prøver.
+ * Alt er likt bestemors nettbrett, bortsett fra at taxi er sperret, og at GrandmaCall er en plassholder når den ikke er hjemskjerm.
  */
 final class Dev {
     private Dev() { }
     static boolean pa(Context c) { return Settings.Global.getInt(c.getContentResolver(), "bestemor_dev", 0) == 1; }
+
+    /** Uten GrandmaCall som hjemskjerm brukes en etterligning av den. Med GrandmaCall er alt som hos bestemor. */
+    static boolean plassholder(Context c) { return pa(c) && !KnappService.hjemPakke(c).equals(RingerService.GRANDMACALL); }
 
     /** Samme plass å tegne på som bestemors skjerm (800 dp bred), uten å endre resten av nettbrettet. */
     static Configuration skala(Context c) {

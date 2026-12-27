@@ -132,7 +132,7 @@ public class KnappService extends Service {
         if (!Settings.canDrawOverlays(this) || !o.knappVis || egenSkjerm != null || iSamtale()) { skjul(); return; }
         boolean kjenner = harBruk(this);
         if (kjenner) finnForrest();
-        if (Dev.pa(this)) { // Knappen følger bare med fra plassholderen til man går til nettbrettets egen startskjerm.
+        if (Dev.plassholder(this)) { // Knappen følger bare med fra plassholderen til man går til nettbrettets egen startskjerm.
             boolean plassholder = skjerm.endsWith("BestemorSkjermActivity");
             if (plassholder) prover = true; else if (!kjenner || forrest.equals(hjemPakke(this))) prover = false;
             if (!prover) { skjul(); return; }
