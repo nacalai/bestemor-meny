@@ -35,7 +35,8 @@ public class HoroskopActivity extends Side {
     }
     private void velg() {
         LinearLayout rot = ramme("Velg stjernetegn", null); int kol = staende() ? 3 : 4;
-        for (int r = 0; r < 12 / kol; r++) { LinearLayout rad = new LinearLayout(this); rad.setClipChildren(false); for (int k = 0; k < kol; k++) { final int n = r * kol + k; LinearLayout v = kort(); v.setGravity(Gravity.CENTER); TextView a = tekst(TEGN[n][0], 46); a.setGravity(Gravity.CENTER); a.setIncludeFontPadding(false); v.addView(a); TextView b = tekst(TEGN[n][1], 32); b.setGravity(Gravity.CENTER); v.addView(b); TextView c = dus(TEGN[n][2], 19); c.setGravity(Gravity.CENTER); v.addView(c); v.setOnClickListener(x -> { if (valgt < 0) getSharedPreferences("horoskop", MODE_PRIVATE).edit().putInt("tegn", n).apply(); valgt = n; liste = false; tegn(); }); rad.addView(v, lp(0, -1, 1, 10)); } rot.addView(rad, new LinearLayout.LayoutParams(-1, 0, 1)); }
+        for (int r = 0; r < 12 / kol; r++) { LinearLayout rad = new LinearLayout(this); rad.setClipChildren(false); for (int k = 0; k < kol; k++) { final int n = r * kol + k; LinearLayout v = kort(); v.setGravity(Gravity.CENTER); TextView a = tekst(TEGN[n][0], 46); a.setGravity(Gravity.CENTER); a.setIncludeFontPadding(false); v.addView(a); TextView b = tekst(TEGN[n][1], 32); b.setGravity(Gravity.CENTER); v.addView(b); TextView c = dus(TEGN[n][2], 19); c.setGravity(Gravity.CENTER); v.addView(c); v.setOnClickListener(x -> { getSharedPreferences("horoskop", MODE_PRIVATE).edit().putInt("tegn", n).apply(); valgt = n; liste = false; // siste valg huskes
+                 tegn(); }); rad.addView(v, lp(0, -1, 1, 10)); } rot.addView(rad, new LinearLayout.LayoutParams(-1, 0, 1)); }
         vis(rot);
     }
     /** Månefase regnet fra nymånen 6. januar 2000 kl. 18.14 UTC. Kan bomme med et halvt døgn. */

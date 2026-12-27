@@ -39,3 +39,9 @@ Avtaler, bursdager, adresse, mobilnummer og bilder ligger bare på nettbrettet. 
 ## Taxi
 
 Appen fyller ut nettskjemaet til Nordland Taxi (07550.no), og bestemor trykker selv på «Bestill taxi nå». På prøvenettbrettet er bestillingen sperret. Virker ikke skjemaet, får hun beskjed om å ringe 07550.
+
+## Kamera og mikrofon
+
+Speilet, forstørrelsesglasset og «Morsom stemme» bruker kamera eller mikrofon bare mens siden vises. Ingenting lagres eller sendes. Siden lukkes når lydmodusen viser ringing eller samtale, eller når en annen app tar kameraet, slik at GrandmaCall går foran.
+
+Nye sidetyper legges i oppsettet med `"type": "app", "pakke": "no.willumsen.ny.<navn>"`. Eldre versjoner av appen hopper da over flisen i stedet for å avvise hele oppsettet.
