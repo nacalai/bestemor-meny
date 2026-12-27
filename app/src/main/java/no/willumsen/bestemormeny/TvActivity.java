@@ -166,7 +166,7 @@ public class TvActivity extends Skjerm {
             android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(prikk, View.ALPHA, 1f, .2f); a.setDuration(900); a.setRepeatCount(android.animation.ValueAnimator.INFINITE); a.setRepeatMode(android.animation.ValueAnimator.REVERSE); a.start(); prikk.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() { @Override public void onViewAttachedToWindow(View w) { } @Override public void onViewDetachedFromWindow(View w) { a.cancel(); } }); }
         TextView n = tekst(p.tittel, 34); n.setTextColor(Color.WHITE); n.setIncludeFontPadding(false); m.addView(n); FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START); mp.setMargins(d(14), d(14), 0, 0); ramme.addView(m, mp);
         v.addView(ramme, new LinearLayout.LayoutParams(-1, 0, 1));
-        String[] l = p.under.split("\n"); LinearLayout h = kol(); h.setPadding(d(20), d(8), d(20), d(14)); TextView t = tekst(sender ? l[0] : l[0].replaceFirst("^Klokka [0-9.]+: ", ""), 29); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); h.addView(t);
+        String[] l = p.under.split("\n"); LinearLayout h = kol(); h.setPadding(d(20), d(8), d(20), d(14)); TextView t = tekst(sender ? l[0] : l[0].replaceFirst("^Klokka [0-9.]+: ", ""), 29); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); t.setGravity(Gravity.CENTER_VERTICAL); t.setAutoSizeTextTypeUniformWithConfiguration(21, 29, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(t, new LinearLayout.LayoutParams(-1, d(42)));
         TextView u = tekst(sender ? klokka(p.start) + "–" + klokka(p.slutt) : l[0].matches("^Klokka [0-9.]+: .*") ? "Begynner klokka " + l[0].substring(7, l[0].indexOf(':')) : "", 24); u.setTextColor(DUS_); h.addView(u);
         if (sender) {
             LinearLayout s = new LinearLayout(this); s.setBackground(MenyActivity.flate(this, 0xFFE6D3C6, 7)); s.setClipToOutline(true); View fylt = new View(this), rest = new View(this); fylt.setBackgroundColor(0xFFC8202F); s.addView(fylt, new LinearLayout.LayoutParams(0, -1, 1)); s.addView(rest, new LinearLayout.LayoutParams(0, -1, 1)); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, d(14)); q.topMargin = d(6); h.addView(s, q);
@@ -188,11 +188,11 @@ public class TvActivity extends Skjerm {
     private View lite(Nrk.Program p, boolean egen) {
         if (egen) finnNavn(p); boolean startet = egen && p.sett > 0 && p.sek > 0; LinearLayout v = ark(); v.addView(bilde(p.bilde), new LinearLayout.LayoutParams(-1, 0, 1));
         if (startet) v.addView(strek(p.sett, p.sek), new LinearLayout.LayoutParams(-1, d(14)));
-        LinearLayout b = new LinearLayout(this); b.setGravity(Gravity.CENTER_VERTICAL); b.setPadding(d(18), d(8), d(14), d(10)); LinearLayout h = kol();
+        LinearLayout h = kol(), b = new LinearLayout(this); h.setPadding(d(18), d(6), d(14), d(8)); b.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = tekst(p.navn.isEmpty() ? p.tittel : p.navn, 27); t.setMaxLines(1); t.setGravity(Gravity.CENTER_VERTICAL); t.setEllipsize(TextUtils.TruncateAt.END); t.setAutoSizeTextTypeUniformWithConfiguration(20, 27, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(t, new LinearLayout.LayoutParams(-1, d(38)));
-        TextView u = tekst(startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : egen ? "Neste episode" : "Anbefalt", 23); u.setTextColor(DUS_); h.addView(u); b.addView(h, new LinearLayout.LayoutParams(0, -2, 1));
-        if (egen) { ImageView s = new ImageView(this); s.setImageResource(R.drawable.spill); s.setPadding(d(14), d(14), d(14), d(14)); s.setBackground(MenyActivity.flate(this, MenyActivity.KORALL, 34)); s.setClickable(false); s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); b.addView(s, new LinearLayout.LayoutParams(d(64), d(64))); }
-        v.addView(b); v.setContentDescription(t.getText() + ". " + u.getText()); v.setOnClickListener(x -> apne(p)); return v;
+        TextView u = tekst(startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : egen ? "Neste episode" : "Anbefalt", 23); u.setTextColor(DUS_); b.addView(u, new LinearLayout.LayoutParams(0, -2, 1));
+        if (egen) { ImageView s = new ImageView(this); s.setImageResource(R.drawable.spill); s.setPadding(d(11), d(11), d(11), d(11)); s.setBackground(MenyActivity.flate(this, MenyActivity.KORALL, 30)); s.setClickable(false); s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); b.addView(s, new LinearLayout.LayoutParams(d(54), d(54))); }
+        h.addView(b); v.addView(h); v.setContentDescription(t.getText() + ". " + u.getText()); v.setOnClickListener(x -> apne(p)); return v;
     }
     /** Det hun holder på med: stort bilde, og under det avspillingssymbol, navn, tid igjen og tydelig framdrift. Ett trykk fortsetter. */
     private View stort(Nrk.Program p) {
