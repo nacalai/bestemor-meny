@@ -76,7 +76,7 @@ final class Nyheter {
             JSONArray a = new JSONArray(new String(Files.readAllBytes(fil(c).toPath()), StandardCharsets.UTF_8));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i); Sak s = new Sak();
-                s.tittel = o.getString("t"); s.lenke = o.getString("l"); s.kilde = o.getString("k"); s.bilde = o.getString("b"); s.tid = o.getLong("d"); s.abonnement = o.optBoolean("a"); s.logo = o.optString("g"); s.gruppe = o.optString("r");
+                s.tittel = o.getString("t"); s.lenke = o.getString("l"); s.kilde = o.getString("k"); s.bilde = ekte(o.getString("b")); s.tid = o.getLong("d"); s.abonnement = o.optBoolean("a"); s.logo = o.optString("g"); s.gruppe = o.optString("r");
                 if (!s.abonnement && c.getSharedPreferences("laste", Context.MODE_PRIVATE).getBoolean(s.lenke, false)) continue;
                 r.add(s);
             }
@@ -157,6 +157,8 @@ final class Nyheter {
 
     private static final java.util.regex.Pattern OG = java.util.regex.Pattern.compile(
         "<meta(?=[^>]*property=\"og:image\")[^>]*content=\"(https://[^\"]+)\"");
+    /** Avislogoer og plakater med bare tittelen er ikke bilder til saken. */
+    static String ekte(String u) { return u.startsWith("https://") && !u.matches("(?i).*(logo|favicon|/gfx/|/api/og/|\\.svg).*") ? u : ""; }
     /** Saker uten bilde i RSS får bildet fra selve artikkelen, men først når kortet vises. */
     static String finnBilde(Sak s) {
         if (!s.bilde.isEmpty() || s.sjekketBilde) return s.bilde;
@@ -168,7 +170,7 @@ final class Nyheter {
                 StringBuilder t = new StringBuilder(); char[] b = new char[8192];
                 for (int n; (n = i.read(b)) > 0 && t.length() < 200_000; ) {
                     t.append(b, 0, n); java.util.regex.Matcher m = OG.matcher(t);
-                    if (m.find()) { s.bilde = m.group(1).replace("&amp;", "&"); break; }
+                    if (m.find()) { s.bilde = ekte(m.group(1).replace("&amp;", "&")); break; }
                 }
             } finally { h.disconnect(); }
         } catch (IOException ignorert) { }
