@@ -19,8 +19,12 @@ abstract class Skjerm extends Activity {
         MenyActivity.bilder(this);
     };
     private void vent() { ro.removeCallbacks(tilBildene); if (ROLIGE.contains(getClass())) ro.postDelayed(tilBildene, RO); }
-    @Override protected void onResume() { super.onResume(); vent(); }
-    @Override protected void onPause() { ro.removeCallbacks(tilBildene); super.onPause(); }
+    /** Sidene som selv går tilbake til bildene. */
+    private boolean gaarTilbake() { return ROLIGE.contains(getClass()) || this instanceof MenyActivity; }
+    // Skjermen skal ikke rekke å slukke før bildene kommer. Bildene holder den på selv.
+    @Override protected void onResume() { super.onResume(); if (gaarTilbake()) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); vent(); }
+    // Slås skjermen av med knappen, står bildene framme når den slås på igjen.
+    @Override protected void onPause() { ro.removeCallbacks(tilBildene); super.onPause(); if (gaarTilbake() && !KnappService.samtale && !getSystemService(PowerManager.class).isInteractive()) MenyActivity.bilder(this); }
     @Override public void onUserInteraction() { super.onUserInteraction(); vent(); }
 
     @Override protected void attachBaseContext(Context c) {
