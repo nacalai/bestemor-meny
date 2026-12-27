@@ -35,7 +35,7 @@ final class Leser {
         });
         nett.loadDataWithBaseURL("https://leser.invalid/", "<!doctype html><title>x</title>", "text/html", "utf-8", null);
     }
-    private File fil(String adr) { File m = new File(c.getCacheDir(), "saker"); m.mkdirs(); return new File(m, Integer.toHexString(adr.hashCode()) + "-" + adr.length() + ".json"); }
+    private File fil(String adr) { File m = new File(c.getCacheDir(), "saker2"); m.mkdirs(); return new File(m, Integer.toHexString(adr.hashCode()) + "-" + adr.length() + ".json"); }
     private JSONObject lagret(String adr, long alder) { File f = fil(adr); if (!f.exists() || System.currentTimeMillis() - f.lastModified() > alder) return null; try { return new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)); } catch (IOException | JSONException e) { return null; } }
 
     /** Gjør en sak klar i det stille. */
@@ -70,5 +70,5 @@ final class Leser {
         } finally { h.disconnect(); }
     }
     /** Rydder bort saker eldre enn tre døgn. */
-    static void rydd(Context c) { File[] f = new File(c.getCacheDir(), "saker").listFiles(); if (f != null) for (File x : f) if (System.currentTimeMillis() - x.lastModified() > HOLDBAR) x.delete(); }
+    static void rydd(Context c) { File[] f = new File(c.getCacheDir(), "saker2").listFiles(); if (f != null) for (File x : f) if (System.currentTimeMillis() - x.lastModified() > HOLDBAR) x.delete(); }
 }

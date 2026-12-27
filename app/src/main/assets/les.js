@@ -17,6 +17,12 @@ function lesArtikkel(dokument) {
     if (!/^https:/.test(u) || (b > 1 && b < 300) || (w > 0 && w < 300) || /\.svg|logo|favicon|icon|ikon|avatar|byline|profil|teasers|gfx\//i.test(u)) k.remove();
     else { k.setAttribute('src', u); ['srcset', 'data-srcset', 'data-src', 'sizes', 'loading'].forEach(function (a) { k.removeAttribute(a); }); var p = k.closest('picture'); if (p) p.replaceWith(k); }
   });
+  // Navnet på den som siteres ligger i bunnen av sitatet, og må merkes for ikke å bli ryddet bort.
+  doc.querySelectorAll('blockquote').forEach(function (x) {
+    var n = []; x.querySelectorAll('footer,cite,figcaption').forEach(function (y) { if (!y.isConnected || y.parentElement.closest('footer,cite')) return; var b = Array.from(y.querySelectorAll('p,span,div')).filter(function (z) { return !z.children.length && ren(z.textContent); }).map(function (z) { return ren(z.textContent); }); var t = b.length > 1 ? b.join(', ') : ren(y.textContent); if (t) n.push(t); y.remove(); });
+    if (n.length) { var p = doc.createElement('p'); p.textContent = '¤¤' + n.join(', ').replace(/^[–—-]\s*/, ''); x.appendChild(p); }
+    var o = x.closest('aside'); if (o && ren(o.textContent).length < 600) { var h = doc.createElement('div'); while (o.firstChild) h.appendChild(o.firstChild); o.replaceWith(h); }
+  });
   doc.querySelectorAll('nav,footer,aside,form,button,dialog,[role=navigation],[role=banner],[role=dialog],a[href^="#"],[class*="related" i],[class*="teaser" i],[class*="advert" i],[class*="share" i],amedia-placeholder').forEach(function (x) { x.remove(); });
   // Klokkeslett vises for seg selv over saken. Her klistres de ellers sammen til «Publisert:15:01Oppdatert:15:07».
   doc.querySelectorAll('time').forEach(function (x) { var y = x; while (y.parentElement && y.parentElement !== doc.body && ren(y.parentElement.textContent).length < 90 && !y.parentElement.querySelector('h1,img,article')) y = y.parentElement; y.remove(); });
@@ -60,7 +66,7 @@ function lesArtikkel(dokument) {
   for (var q = 0; q < 3; q++) { var z = ytterst(true); if (!z) break; if (/^[UO]L$/.test(z.tagName) ? Array.from(z.children).every(function (y) { return ren(y.textContent).length < 26 && !/[.!?]$/.test(ren(y.textContent)); }) : /^H\d$/.test(z.tagName) || (z.tagName === 'P' && /:$/.test(ren(z.textContent)))) z.remove(); else break; }
   var y1 = ytterst(false); if (y1 && y1.tagName === 'P' && /:$/.test(ren(y1.textContent)) && ren(y1.textContent).length < 30) y1.remove();
   // Ingressen: den avisen selv oppgir, eller første avsnitt. Vises større.
-  var lik = function (s) { return ren(s).toLowerCase().replace(/[^a-zæøå0-9]/g, '').slice(0, 45); }, ing = meta('og:description') || meta('description'), avsnitt = Array.from(d.querySelectorAll('p')).filter(function (x) { return ren(x.textContent).length > 25; }), forste = avsnitt[0];
+  var lik = function (s) { return ren(s).toLowerCase().replace(/[^a-zæøå0-9]/g, '').slice(0, 45); }, ing = meta('og:description') || meta('description'), avsnitt = Array.from(d.querySelectorAll('p')).filter(function (x) { return ren(x.textContent).length > 25 && !x.closest('blockquote'); }), forste = avsnitt[0];
   if (ing.length < 30 || ing.length > 340 || /…$|\.\.\.$/.test(ing)) ing = '';
   var finnes = ing ? avsnitt.slice(0, 4).filter(function (x) { return lik(x.textContent) === lik(ing); })[0] : null, ingress = '';
   if (finnes) { ingress = ren(finnes.textContent); finnes.remove(); } else if (ing && lik(d.body.textContent).indexOf(lik(ing).slice(0, 30)) < 0 && lik(ing) !== lik(tittel)) ingress = ing;
@@ -76,6 +82,24 @@ function lesArtikkel(dokument) {
     // Bildeteksten kan ligge utenfor bildet. Er det første i saken en bildetekst, hører den til her.
     var ff = ytterst(false); if (!bildetekst && ff && ff.tagName === 'FIGCAPTION') { bildetekst = ren(ff.textContent); ff.remove(); }
   } else if (/logo|favicon|gfx\/|\/api\/og\/|\.svg/i.test(bilde)) bilde = '';
+  // Sitater blir egne kort. Står bildet rett foran sitatet, eller inni det, hører de sammen og vises side om side.
+  Array.from(d.querySelectorAll('blockquote')).forEach(function (x) {
+    var hvem = '', sagt = []; if (!x.querySelector('p')) { var pp = d.createElement('p'); pp.textContent = ren(x.textContent); if (!x.querySelector('img')) x.textContent = ''; x.appendChild(pp); }
+    x.querySelectorAll('p').forEach(function (p) { var t = ren(p.textContent); if (/^¤¤/.test(t)) hvem = t.slice(2); else if (t) sagt.push(t); });
+    var hel = sagt.join(' ').replace(/^[«"“”]\s*|\s*[»"“”]$/g, '').replace(/^[–—-]\s*/, ''); if (!hel) { x.remove(); return; }
+    var enkelt = function (e) { if (!e || e.querySelectorAll('img').length !== 1 && e.tagName !== 'IMG' || e.querySelector('blockquote,.q')) return false; var c = e.querySelector('figcaption'); return ren(e.textContent) === (c ? ren(c.textContent) : ''); };
+    var nabo = function (foran) { var y = x; while (y.parentElement && y !== d.body && !(foran ? y.previousElementSibling : y.nextElementSibling)) y = y.parentElement; return y === d.body ? null : foran ? y.previousElementSibling : y.nextElementSibling; };
+    var kort = d.createElement('div'), b = null, etter = nabo(false), tekst = null; kort.className = 'q';
+    if (x.querySelector('img')) b = x.querySelector('img'); else {
+      var fo = nabo(true); if (fo && fo.tagName === 'FIGCAPTION' && enkelt(fo.previousElementSibling) && !fo.previousElementSibling.querySelector('figcaption')) { tekst = fo; fo = fo.previousElementSibling; }
+      // Et bilde etter sitatet brukes bare når bildeteksten har navnet på den som siteres.
+      if (enkelt(fo)) b = fo; else { tekst = null; var et = hvem.split(',')[0].split(' ').pop(); if (enkelt(etter) && et.length > 2 && ren(etter.textContent).indexOf(et) >= 0) b = etter; }
+    }
+    x.replaceWith(kort);
+    if (b) { var bi = b.tagName === 'IMG' ? b : b.querySelector('img'), bt = tekst || (b.querySelector && b.querySelector('figcaption')), fi = d.createElement('figure'); fi.appendChild(bi); if (bt) { var fc = d.createElement('figcaption'); fc.textContent = ren(bt.textContent); fi.appendChild(fc); if (tekst) tekst.remove(); } if (b !== bi) b.remove(); kort.appendChild(fi); }
+    var bq = d.createElement('blockquote'), p1 = d.createElement('p'); p1.textContent = '«' + hel + '»'; bq.appendChild(p1); if (hvem) { var na = d.createElement('footer'); na.textContent = hvem; bq.appendChild(na); } kort.appendChild(bq);
+  });
+  d.querySelectorAll('figcaption').forEach(function (x) { if (/foto:\s*foto:/i.test(x.textContent)) x.textContent = x.textContent.replace(/foto:\s*foto:/i, 'Foto:'); });
   var navn = ren(a.byline || '').replace(/^(av|tekst|foto|journalist):?\s+/i, ''); if (/^(TV 2 AS|NRK|VG|VOL)$/i.test(navn)) navn = '';
   return { ok: true, tittel: tittel, ingress: ingress, forfatter: navn.slice(0, 120), html: d.body.innerHTML, ord: ord.split(/\s+/).length,
     bilde: bilde, bildetekst: bildetekst };
