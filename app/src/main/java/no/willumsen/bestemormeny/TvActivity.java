@@ -148,7 +148,7 @@ public class TvActivity extends Skjerm {
     private LinearLayout ark() { LinearLayout v = kol(); v.setBackground(MenyActivity.kort(this)); v.setElevation(d(5)); v.setClipToOutline(true); v.setClipChildren(true); v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060); return v; }
     private ImageView bilde(String adr) {
         ImageView i = new ImageView(this); i.setScaleType(ImageView.ScaleType.CENTER_CROP); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        if (!adr.isEmpty()) bak.execute(() -> { Bitmap b = Nyheter.bilde(adr); if (b != null) hoved.post(() -> i.setImageBitmap(b)); }); return i;
+        Bitmap alt = Nyheter.stortIMinnet(adr); if (alt != null) i.setImageBitmap(alt); else if (!adr.isEmpty()) bak.execute(() -> { Bitmap b = Nyheter.bilde(adr); if (b != null) hoved.post(() -> { i.setImageBitmap(b); i.setAlpha(0f); i.animate().alpha(1).setDuration(200); }); }); return i;
     }
     private LinearLayout strek(long sett, long sek) {
         LinearLayout s = new LinearLayout(this); s.setBackgroundColor(0xFFE6D3C6); View f = new View(this); f.setBackgroundColor(MenyActivity.KORALL);

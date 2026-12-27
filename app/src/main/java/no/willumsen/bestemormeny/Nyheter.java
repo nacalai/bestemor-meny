@@ -216,9 +216,10 @@ final class Nyheter {
         } finally { h.disconnect(); }
     }
 
-    private static final LruCache<String, Bitmap> bilder = new LruCache<String, Bitmap>(24_000_000) {
+    private static final LruCache<String, Bitmap> bilder = new LruCache<String, Bitmap>(48_000_000) {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
+    static Bitmap stortIMinnet(String adr) { return bilder.get(adr); }
     static Bitmap bilde(String adr) {
         Bitmap b = bilder.get(adr);
         if (b != null) return b;
