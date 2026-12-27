@@ -3,9 +3,26 @@ package no.willumsen.bestemormeny;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.media.AudioManager;
+import android.os.*;
+import java.util.*;
 
 /** Felles for alle skjermene bestemor ser. */
 abstract class Skjerm extends Activity {
+    /** Sider der ingenting går tapt om hun forlater dem. Spill, film, video, kamera og taxi er med vilje ikke med. */
+    private static final Set<Class<?>> ROLIGE = new HashSet<>(Arrays.asList(TvActivity.class, NyheterActivity.class, NettActivity.class, VaerActivity.class, SoppelActivity.class, HoroskopActivity.class,
+        ApentActivity.class, IDagActivity.class, SpillActivity.class, VideoActivity.class, LydActivity.class));
+    private static final long RO = 4 * 60_000L; // før skjermen slukker etter fem minutter
+    private final Handler ro = new Handler(Looper.getMainLooper());
+    private final Runnable tilBildene = () -> {
+        if (KnappService.samtale || getSystemService(AudioManager.class).isMusicActive() && !RadioService.lyder()) { vent(); return; } // noe spilles eller noen ringer
+        MenyActivity.bilder(this);
+    };
+    private void vent() { ro.removeCallbacks(tilBildene); if (ROLIGE.contains(getClass())) ro.postDelayed(tilBildene, RO); }
+    @Override protected void onResume() { super.onResume(); vent(); }
+    @Override protected void onPause() { ro.removeCallbacks(tilBildene); super.onPause(); }
+    @Override public void onUserInteraction() { super.onUserInteraction(); vent(); }
+
     @Override protected void attachBaseContext(Context c) {
         super.attachBaseContext(c);
         Configuration k = Dev.skala(c);

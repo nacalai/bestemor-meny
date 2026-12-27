@@ -29,8 +29,8 @@ public class TvActivity extends Skjerm {
         hent();
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("side", side); }
-    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (!lyd && !video && !musikk) bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(() -> { if (isDestroyed()) return; if (igang) liste = Nrk.fortsett(this, false); if (erSerie) finnNeste(); tegn(); }); }); if (erSerie) finnNeste(); if (igang) { liste = Nrk.fortsett(this, lyd); if (liste.isEmpty()) { finish(); return; } } tegn(); }
-    @Override protected void onPause() { KnappService.borte(this); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (SystemClock.elapsedRealtime() - hentet > 30 * 60_000L) { recreate(); return; } if (hjem) hoved.postDelayed(frisk, 5 * 60_000L); if (!lyd && !video && !musikk) bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(() -> { if (isDestroyed()) return; if (igang) liste = Nrk.fortsett(this, false); if (erSerie) finnNeste(); tegn(); }); }); if (erSerie) finnNeste(); if (igang) { liste = Nrk.fortsett(this, lyd); if (liste.isEmpty()) { finish(); return; } } tegn(); }
+    @Override protected void onPause() { hoved.removeCallbacks(frisk); KnappService.borte(this); super.onPause(); }
     @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration k) { super.onConfigurationChanged(k); tegn(); }
 
@@ -45,13 +45,13 @@ public class TvActivity extends Skjerm {
             return;
         }
         if (visning.equals("temaer") || visning.equals("radiotemaer")) {
-            if (!lyd) { Nrk.Program p = new Nrk.Program(); p.type = "tema"; p.id = "frontpage"; p.tittel = "Anbefalt nå"; liste.add(p); }
+            if (!lyd) bak.execute(() -> { try { List<Nrk.Program> a = Nrk.aktuelt(this); hoved.post(() -> { if (isDestroyed()) return; liste.addAll(0, a); tegn(); }); } catch (Exception e) { android.util.Log.w("Meny", "Aktuelt: " + e.getMessage()); } });
             for (String[] t : lyd ? Nrk.RADIOTEMAER : Nrk.TEMAER) { Nrk.Program p = new Nrk.Program(); p.type = lyd ? "radiotema" : "tema"; p.id = t[0]; p.tittel = t[1]; liste.add(p); }
             henter = false; side = Math.max(0, side);
-            for (Nrk.Program p : liste) bak.execute(() -> { try { List<Nrk.Program> l = lyd ? Nrk.podkaster(this, p.id) : Nrk.side(this, p.id); if (!l.isEmpty()) { p.bilde = l.get(0).bilde; hoved.post(this::tegn); } } catch (Exception ignorert) { } });
+            for (Nrk.Program p : new ArrayList<>(liste)) bak.execute(() -> { try { List<Nrk.Program> l = lyd ? Nrk.podkaster(this, p.id) : Nrk.side(this, p.id); if (!l.isEmpty()) { p.bilde = l.get(0).bilde; hoved.post(this::tegn); } } catch (Exception ignorert) { } });
             return;
         }
-        if (hjem) bak.execute(() -> { List<Nrk.Program> k = new ArrayList<>(); for (String id : lyd ? Oppsett.les(this).radiokanaler : Oppsett.les(this).kanaler) k.add(lyd ? Nrk.radio(this, id) : Nrk.kanal(this, id)); hoved.post(() -> { kanaler.clear(); kanaler.addAll(k); tegn(); }); });
+        if (hjem) hentKanaler();
         bak.execute(() -> {
             List<Nrk.Program> r = new ArrayList<>(); String navn = tittel; int start = 0;
             try {
@@ -65,6 +65,10 @@ public class TvActivity extends Skjerm {
             hoved.post(() -> { if (isDestroyed()) return; henter = false; liste = ferdig; tittel = n; int m = erSerie ? finnNeste() : -1; if (side < 0) side = (m >= 0 ? m : st) / perSide; tegn(); });
         });
     }
+    private void hentKanaler() { bak.execute(() -> { List<Nrk.Program> k = new ArrayList<>(); for (String id : lyd ? Oppsett.les(this).radiokanaler : Oppsett.les(this).kanaler) k.add(lyd ? Nrk.radio(this, id) : Nrk.kanal(this, id)); hoved.post(() -> { kanaler.clear(); kanaler.addAll(k); tegn(); }); });}
+    /** Direkte nå holdes ferskt mens siden står framme. Er hele siden gammel når hun kommer tilbake, hentes alt på nytt. */
+    private long hentet = SystemClock.elapsedRealtime();
+    private final Runnable frisk = new Runnable() { @Override public void run() { hentKanaler(); hoved.postDelayed(this, 5 * 60_000L); } };
     /** Episoden hun skal se nå: den hun er midt i, eller den etter siste ferdige. */
     private int finnNeste() {
         nesteId = ""; long sist = 0; int r = -1;

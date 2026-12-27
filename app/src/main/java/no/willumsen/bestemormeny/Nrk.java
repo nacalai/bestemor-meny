@@ -42,11 +42,22 @@ final class Nrk {
     private static long sek(String iso) { try { return Duration.parse(iso).getSeconds(); } catch (RuntimeException e) { return 0; } }
     static String minutter(long s) { long m = Math.max(1, Math.round(s / 60.0)); return m < 60 ? m + " min" : m / 60 + " t" + (m % 60 == 0 ? "" : " " + m % 60 + " min"); }
 
+    /** Det NRK selv løfter fram på forsiden akkurat nå. Navnene er NRKs egne og skifter gjennom året. */
+    static List<Program> aktuelt(Context c) throws IOException, JSONException {
+        JSONArray s = new JSONObject(hent(c, "/tv/pages/frontpage", 30 * 60_000L)).getJSONArray("sections"); List<Program> r = new ArrayList<>();
+        for (int i = 0; i < s.length() && r.size() < 4; i++) {
+            JSONObject inn = s.getJSONObject(i).optJSONObject("included"); String t = inn == null ? "" : inn.optString("title").trim(); if (t.isEmpty() || t.toLowerCase(Locale.ROOT).contains("logg deg")) continue;
+            List<Program> l = side(c, "frontpage#" + inn.optString("title")); if (l.size() < 6) continue;
+            Program p = new Program(); p.type = "tema"; p.id = "frontpage#" + inn.optString("title"); p.tittel = t.equals("Anbefalt") ? "Anbefalt nå" : t; p.bilde = l.get(0).bilde; r.add(p);
+        }
+        return r;
+    }
     static List<Program> side(Context c, String id) throws IOException, JSONException {
-        JSONArray s = new JSONObject(hent(c, "/tv/pages/" + id, 60 * 60_000L)).getJSONArray("sections");
+        int skille = id.indexOf('#'); String bare = skille < 0 ? null : id.substring(skille + 1); if (skille >= 0) id = id.substring(0, skille); // "frontpage#Gledelig jul": bare den delen av siden
+        JSONArray s = new JSONObject(hent(c, "/tv/pages/" + id, 30 * 60_000L)).getJSONArray("sections");
         List<Program> r = new ArrayList<>(); Set<String> sett = new HashSet<>();
         for (int i = 0; i < s.length(); i++) {
-            JSONObject inn = s.getJSONObject(i).optJSONObject("included"); JSONArray p = inn == null ? null : inn.optJSONArray("plugs");
+            JSONObject inn = s.getJSONObject(i).optJSONObject("included"); JSONArray p = inn == null || bare != null && !bare.equals(inn.optString("title")) ? null : inn.optJSONArray("plugs");
             for (int k = 0; p != null && k < p.length(); k++) {
                 JSONObject x = p.getJSONObject(k), v = x.optJSONObject("displayContractContent"); String t = x.optString("targetType");
                 JSONObject m = x.optJSONObject(t); if (m == null || v == null) continue;
