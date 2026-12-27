@@ -8,7 +8,7 @@ import android.provider.Settings;
 import android.view.*;
 
 /**
- * En stor ring som viser hvor den som fjernstyrer peker. Slås på fra kontrollsiden.
+ * En liten ring som viser hvor den som fjernstyrer peker. Slås på fra kontrollsiden.
  * Et usynlig lag tar imot trykkene fra RustDesk, så ingenting på skjermen blir trykket på mens det pekes.
  * Tar hun selv på skjermen, eller ringer det, forsvinner laget straks. Ellers går det bort etter tre minutter uten peking.
  */
@@ -22,7 +22,7 @@ final class Peker extends View {
     private final Context c; private final int r; private float x = -1, y; private long sist = SystemClock.elapsedRealtime(), trykket; private boolean nede;
 
     private Peker(Context c) {
-        super(c); this.c = c; r = MenyActivity.dp(c, 46);
+        super(c); this.c = c; r = MenyActivity.dp(c, 19);
         puls.setDuration(1400); puls.setRepeatCount(ValueAnimator.INFINITE); puls.addUpdateListener(a -> { if (x >= 0) invalidate(); });
         setContentDescription("Familien peker");
     }
@@ -64,7 +64,7 @@ final class Peker extends View {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * .12f); p.setColor(MenyActivity.KORALL); p.setAlpha((int) (170 * (1 - f))); k.drawCircle(x, y, r * (1 + f * .9f), p);
         float g = r * (1.35f - .35f * t); // lander der det pekes
         p.setStyle(Paint.Style.FILL); p.setColor(MenyActivity.KORALL); p.setAlpha(nede ? 110 : 60); k.drawCircle(x, y, g, p);
-        p.setStyle(Paint.Style.STROKE); p.setColor(Color.WHITE); p.setAlpha(255); p.setStrokeWidth(r * .30f); k.drawCircle(x, y, g, p);
-        p.setColor(MenyActivity.KORALL); p.setStrokeWidth(r * .18f); k.drawCircle(x, y, g, p);
+        p.setStyle(Paint.Style.STROKE); p.setColor(Color.WHITE); p.setAlpha(255); p.setStrokeWidth(r * .42f); k.drawCircle(x, y, g, p);
+        p.setColor(MenyActivity.KORALL); p.setStrokeWidth(r * .24f); k.drawCircle(x, y, g, p);
     }
 }
