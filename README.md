@@ -40,6 +40,12 @@ Avtaler, bursdager, adresse, mobilnummer og bilder ligger bare på nettbrettet. 
 
 Appen fyller ut nettskjemaet til Nordland Taxi (07550.no), og bestemor trykker selv på «Bestill taxi nå». På prøvenettbrettet er bestillingen sperret. Virker ikke skjemaet, får hun beskjed om å ringe 07550.
 
+## Når det ringer
+
+`RingerService` ser etter anropsvarsel fra GrandmaCall og åpner GrandmaCalls egen ringeskjerm over det hun holder på med. Radio, TV og video tier. Den svarer aldri selv og leser ikke varsler fra andre apper. Slås på én gang per nettbrett:
+
+`adb -s <nettbrett> shell cmd notification allow_listener no.willumsen.bestemormeny/no.willumsen.bestemormeny.RingerService`
+
 ## Kamera
 
 Forstørrelsesglasset bruker kameraet bare mens siden vises. Ingenting lagres eller sendes. Siden lukkes når det ringer eller en annen app tar kameraet, slik at GrandmaCall går foran. Appen har ikke tilgang til mikrofonen.

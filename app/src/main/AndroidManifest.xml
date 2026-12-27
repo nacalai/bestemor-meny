@@ -46,6 +46,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Leser bare varsler fra GrandmaCall, for å vise ringeskjermen i full størrelse. Må slås på av den som setter opp nettbrettet. -->
+        <service android:name=".RingerService" android:exported="false" android:label="Vis anrop i full størrelse"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+        </service>
         <service android:name=".RadioService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
         <activity android:name=".LydActivity" android:exported="false" android:taskAffinity=".meny" android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>

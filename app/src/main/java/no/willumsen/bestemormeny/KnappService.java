@@ -17,7 +17,7 @@ import java.util.concurrent.*;
 
 /** Den flytende knappen. Skjules under samtaler. Holder også oppsettet ferskt og statussiden i gang. */
 public class KnappService extends Service {
-    static final String NYTT_OPPSETT = "no.willumsen.bestemormeny.NYTT", HENT = "hent", OPPSTART = "oppstart";
+    static final String NYTT_OPPSETT = "no.willumsen.bestemormeny.NYTT", HENT = "hent", OPPSTART = "oppstart", RINGER = "ringer";
     private static final long HENT_HVERT = 10 * 60_000L;
 
     private final Handler hoved = new Handler(Looper.getMainLooper());
@@ -74,6 +74,7 @@ public class KnappService extends Service {
         String hva = i == null ? null : i.getAction();
         if (HENT.equals(hva)) { if (SystemClock.elapsedRealtime() - sistHentet > 30_000) hent(); }
         if (OPPSTART.equals(hva)) { hent(); hoved.postDelayed(() -> bak.execute(() -> Status.sikreAdb(this)), 20_000); }
+        if (RINGER.equals(hva)) { hoved.removeCallbacks(puls); hoved.post(puls); return START_STICKY; }
         vurder();
         return START_STICKY;
     }
@@ -103,6 +104,7 @@ public class KnappService extends Service {
 
     /** Samtale, ringing eller kamera i bruk: da skal ingenting ligge i veien. */
     boolean iSamtale() {
+        if (RingerService.ringer) return true;
         if (!kameraIBruk.isEmpty() && !KameraActivity.egetKamera || lyd.getMode() != AudioManager.MODE_NORMAL) return true;
         for (android.media.AudioPlaybackConfiguration a : lyd.getActivePlaybackConfigurations()) {
             int u = a.getAudioAttributes().getUsage();
