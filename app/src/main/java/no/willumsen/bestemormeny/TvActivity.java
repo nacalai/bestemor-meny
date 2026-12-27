@@ -95,7 +95,7 @@ public class TvActivity extends Skjerm {
         if (nede) { utsatt = true; return; }
         LinearLayout rot = kol(); int l = d(32); rot.setPadding(l, d(26), l, d(14));
         LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL);
-        live.clear(); TextView navn = tekst(hjem && !lyd ? "Se på TV" : tittel, 46); navn.setPadding(d(14), 0, d(16), 0); navn.setMaxLines(1); navn.setEllipsize(TextUtils.TruncateAt.END);
+        live.clear(); TextView navn = tekst(hjem && !lyd ? "Se på TV" : hyller.size() > 1 && hylle < hyller.size() ? tittel + ": " + new ArrayList<>(hyller.keySet()).get(hylle) : tittel, 46); navn.setPadding(d(14), 0, d(16), 0); navn.setMaxLines(1); navn.setEllipsize(TextUtils.TruncateAt.END);
         topp.addView(navn, new LinearLayout.LayoutParams(0, -2, 1));
         TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setOnClickListener(v -> finish());
         topp.addView(til);
