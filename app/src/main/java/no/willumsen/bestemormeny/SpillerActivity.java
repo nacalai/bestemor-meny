@@ -108,7 +108,7 @@ public class SpillerActivity extends Skjerm {
                 if (gar && !startet) { startet = true; venter.setVisibility(View.GONE); hoved.postDelayed(skjuler, 5000); }
                 if (startet && !kanal && dd > 0) {
                     pos = t; lengde = dd; oppdater();
-                    boolean ferdig = o.getBoolean("e") || dd - t < Math.min(60, dd / 20);
+                    boolean ferdig = o.getBoolean("e") || dd - t < Math.min(120, dd / 20);
                     if (t > 30 && (Math.abs(t - lagret) >= 10 || ferdig)) { lagret = t; Nrk.lagre(SpillerActivity.this, p, t, dd, ferdig); }
                     if (o.getBoolean("e") && !slutt) { slutt = true; ferdigSett(); return; }
                 }

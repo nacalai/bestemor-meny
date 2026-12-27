@@ -11,9 +11,9 @@ import org.json.*;
 /** Program, sendeplan og framdrift. Framdriften lagres bare på nettbrettet. */
 final class Nrk {
     static final class Program {
-        String type = "program", id = "", serie = "", navn = "", tittel = "", under = "", bilde = ""; long sek, sett; boolean ferdig;
-        JSONObject json() throws JSONException { return new JSONObject().put("type", type).put("id", id).put("serie", serie).put("navn", navn).put("tittel", tittel).put("under", under).put("bilde", bilde).put("sek", sek).put("sett", sett).put("ferdig", ferdig); }
-        static Program av(JSONObject o) { Program p = new Program(); p.type = o.optString("type"); p.id = o.optString("id"); p.serie = o.optString("serie"); p.navn = o.optString("navn"); p.tittel = o.optString("tittel"); p.under = o.optString("under"); p.bilde = o.optString("bilde"); p.sek = o.optLong("sek"); p.sett = o.optLong("sett"); p.ferdig = o.optBoolean("ferdig"); return p; }
+        String type = "program", id = "", serie = "", navn = "", tittel = "", under = "", bilde = ""; long sek, sett; boolean ferdig, neste;
+        JSONObject json() throws JSONException { return new JSONObject().put("type", type).put("id", id).put("serie", serie).put("navn", navn).put("tittel", tittel).put("under", under).put("bilde", bilde).put("sek", sek).put("sett", sett).put("ferdig", ferdig).put("neste", neste); }
+        static Program av(JSONObject o) { Program p = new Program(); p.type = o.optString("type"); p.id = o.optString("id"); p.serie = o.optString("serie"); p.navn = o.optString("navn"); p.neste = o.optBoolean("neste"); p.tittel = o.optString("tittel"); p.under = o.optString("under"); p.bilde = o.optString("bilde"); p.sek = o.optLong("sek"); p.sett = o.optLong("sett"); p.ferdig = o.optBoolean("ferdig"); return p; }
     }
     static final class Serie { String tittel = ""; boolean nyestForst; List<Program> episoder = new ArrayList<>(); int forsteSiste; }
     static final String[][] TEMAER = {{"natur", "Natur"}, {"dokumentar", "Dokumentar"}, {"drama-serier", "Serier"}, {"film", "Film"}, {"reise", "Reise"}, {"nrk-arkivet", "Gamle skatter"},
@@ -167,7 +167,38 @@ final class Nrk {
     static SharedPreferences videoer(Context c) { return c.getSharedPreferences("video", Context.MODE_PRIVATE); }
     static Program sett(Context c, String id) { try { String s = lager(c, false).getString(id, null); if (s == null) s = lager(c, true).getString(id, null); if (s == null) s = videoer(c).getString(id, null); return s == null ? null : Program.av(new JSONObject(s)); } catch (JSONException e) { return null; } }
     static void lagre(Context c, Program p, long posisjon, long lengde, boolean ferdig) {
-        try { p.sett = posisjon; if (lengde > 0) p.sek = lengde; p.ferdig = ferdig; (p.type.equals("yt") ? videoer(c) : lager(c, p.type.equals("episode"))).edit().putString(p.id, p.json().put("tid", System.currentTimeMillis()).toString()).apply(); } catch (JSONException ignorert) { }
+        try { p.sett = posisjon; if (lengde > 0) p.sek = lengde; p.ferdig = ferdig; p.neste = false; (p.type.equals("yt") ? videoer(c) : lager(c, p.type.equals("episode"))).edit().putString(p.id, p.json().put("tid", System.currentTimeMillis()).toString()).apply(); } catch (JSONException ignorert) { }
+    }
+    private static void legg(Context c, Program p, long tid) throws JSONException { lager(c, false).edit().putString(p.id, p.json().put("tid", tid).toString()).apply(); }
+    /**
+     * Er hun ferdig med en episode, står neste episode klar under "Fortsett å se". Gjelder serier som går i rekkefølge, også over i neste sesong.
+     * Finnes det ingen neste ennå, sjekkes det igjen etter tolv timer. Fra bakgrunnstråd. Sant hvis noe ble lagt til.
+     */
+    static synchronized boolean finnNeste(Context c) {
+        List<JSONObject> alle = new ArrayList<>(); Set<String> serier = new HashSet<>(); boolean nytt = false; long na = System.currentTimeMillis();
+        for (Object v : lager(c, false).getAll().values()) try { alle.add(new JSONObject((String) v)); } catch (JSONException | ClassCastException ignorert) { }
+        alle.sort((a, b) -> Long.compare(b.optLong("tid"), a.optLong("tid")));
+        for (JSONObject o : alle) {
+            Program p = Program.av(o); if (p.serie.isEmpty() || !serier.add(p.serie) || !p.ferdig || na - o.optLong("tid") > 60 * 86_400_000L || na - o.optLong("sjekket") < 12 * 3600_000L) continue;
+            try {
+                Serie s = serie(c, p.serie); Program n = null; int i = 0; while (i < s.episoder.size() && !s.episoder.get(i).id.equals(p.id)) i++;
+                if (!s.nyestForst) for (i++; i < s.episoder.size() && n == null; i++) { Program x = sett(c, s.episoder.get(i).id); if (x == null || !x.ferdig) n = s.episoder.get(i); }
+                if (n == null) { lager(c, false).edit().putString(p.id, o.put("sjekket", na).toString()).apply(); continue; }
+                n.navn = s.tittel; n.neste = true; legg(c, n, o.optLong("tid") + 1); nytt = true;
+            } catch (IOException | JSONException | RuntimeException e) { android.util.Log.w("Meny", "Fant ikke neste episode: " + e.getMessage()); }
+        }
+        return nytt;
+    }
+    /** Legger en serie inn under "Fortsett å se" fra en NRK-lenke, for eksempel tv.nrk.no/serie/blue-lights/sesong/1/episode/2. De tidligere episodene regnes som sett. */
+    static String leggInn(Context c, String lenke) throws IOException, JSONException {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("tv\\.nrk\\.no/serie/([a-z0-9-]{1,80})(?:/sesong/(\\d{1,3})/episode/(\\d{1,4}))?").matcher(lenke); if (!m.find()) return null;
+        Serie s = serie(c, m.group(1)); int nr = m.group(2) == null ? 1 : Integer.parseInt(m.group(3)), sesong = m.group(2) == null ? 1 : Integer.parseInt(m.group(2)), teller = 0; long na = System.currentTimeMillis();
+        for (int i = 0; i < s.episoder.size(); i++) {
+            Program p = s.episoder.get(i); boolean rett = !p.under.startsWith("Sesong ") ? sesong == 1 : p.under.startsWith("Sesong " + sesong + ","); if (!rett || ++teller != nr) continue;
+            for (int k = 0; k < i; k++) { Program f = s.episoder.get(k); f.navn = s.tittel; f.sett = f.sek; f.ferdig = true; legg(c, f, na - 1000L * (i - k)); }
+            p.navn = s.tittel; p.neste = true; legg(c, p, na); return s.tittel + ": " + p.tittel;
+        }
+        return null;
     }
     /** Finner navnet på serien for det hun holder på med, og husker det. Fra bakgrunnstråd. */
     static boolean finnNavn(Context c, Program p, boolean lyd) {

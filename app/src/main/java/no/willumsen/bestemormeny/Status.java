@@ -75,6 +75,7 @@ final class Status extends Thread {
                 else { java.nio.file.Files.write(new File(Lokalt.bildemappe(c), System.currentTimeMillis() + ".jpg").toPath(), x); b = tekst("{\"ok\":true}"); }
             }
             else if (metode.equals("POST") && sti.matches("/slettbilde/\\d+\\.jpg")) { new File(Lokalt.bildemappe(c), sti.substring(12)).delete(); b = tekst("{\"ok\":true}"); }
+            else if (metode.equals("POST") && sti.equals("/serie")) { String n = null; try { n = Nrk.leggInn(c, new String(kropp(inn, lengde), StandardCharsets.UTF_8)); } catch (IOException e) { android.util.Log.w("Meny", "Serie: " + e.getMessage()); } if (n == null) kode = 400; b = tekst(new JSONObject().put("lagtInn", n == null ? "" : n).toString()); if (n != null) c.sendBroadcast(new android.content.Intent(KnappService.NYTT_OPPSETT).setPackage(c.getPackageName())); }
             else if (metode.equals("POST") && sti.equals("/hent")) { hent.run(); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/oppdater")) { OppdaterJobb.na(c); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/adb")) b = tekst(new JSONObject().put("slattPa", sikreAdb(c)).put("porter", new JSONArray(apnePorter())).toString());

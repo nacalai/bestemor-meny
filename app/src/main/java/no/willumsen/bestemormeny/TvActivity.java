@@ -29,7 +29,7 @@ public class TvActivity extends Skjerm {
         hent();
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("side", side); }
-    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (erSerie) finnNeste(); if (igang) { liste = Nrk.fortsett(this, lyd); if (liste.isEmpty()) { finish(); return; } } tegn(); }
+    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (!lyd && !video && !musikk) bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(() -> { if (isDestroyed()) return; if (igang) liste = Nrk.fortsett(this, false); if (erSerie) finnNeste(); tegn(); }); }); if (erSerie) finnNeste(); if (igang) { liste = Nrk.fortsett(this, lyd); if (liste.isEmpty()) { finish(); return; } } tegn(); }
     @Override protected void onPause() { KnappService.borte(this); super.onPause(); }
     @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration k) { super.onConfigurationChanged(k); tegn(); }
@@ -168,7 +168,7 @@ public class TvActivity extends Skjerm {
         ImageView s = new ImageView(this); s.setImageResource(R.drawable.spill); s.setScaleType(ImageView.ScaleType.CENTER); s.setBackground(MenyActivity.flate(this, MenyActivity.KORALL, 50)); s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); f.addView(s, new LinearLayout.LayoutParams(d(92), d(92)));
         LinearLayout h = kol(); h.setPadding(d(20), 0, 0, 0);
         TextView t = tekst(serie ? p.navn : p.tittel, 31); t.setTextColor(Color.WHITE); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false); t.setGravity(Gravity.CENTER_VERTICAL); t.setAutoSizeTextTypeUniformWithConfiguration(23, 31, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(t, new LinearLayout.LayoutParams(-1, d(40)));
-        LinearLayout r = new LinearLayout(this); TextView u = tekst(serie ? p.tittel : "Anbefalt for deg", 22), m = tekst(startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : "", 24); u.setTextColor(0xFFF3E3D6); u.setMaxLines(1); u.setEllipsize(TextUtils.TruncateAt.END); m.setTextColor(Color.WHITE);
+        LinearLayout r = new LinearLayout(this); TextView u = tekst(serie ? p.tittel : "Anbefalt for deg", 22), m = tekst(startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : p.neste ? "Neste episode" : "", 24); u.setTextColor(0xFFF3E3D6); u.setMaxLines(1); u.setEllipsize(TextUtils.TruncateAt.END); m.setTextColor(Color.WHITE);
         if (serie || !startet) r.addView(u, new LinearLayout.LayoutParams(0, -2, 1)); r.addView(m); h.addView(r);
         if (startet) { LinearLayout l = strek(p.sett, p.sek); l.setBackground(MenyActivity.flate(this, 0x66FFFFFF, 9)); l.setClipToOutline(true); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, d(18)); q.topMargin = d(4); h.addView(l, q); }
         f.addView(h, new LinearLayout.LayoutParams(0, -2, 1)); v.addView(f);
