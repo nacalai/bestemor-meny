@@ -65,7 +65,7 @@ final class Status extends Thread {
             else if (metode.equals("GET") && sti.equals("/status")) b = tekst(status().toString(2));
             else if (metode.equals("GET") && sti.equals("/")) { try (InputStream f = c.getAssets().open("panel.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
             else if (metode.equals("GET") && sti.equals("/logg")) b = tekst(Logg.les(c).toString());
-            else if (metode.equals("GET") && (sti.equals("/andre/status") || sti.equals("/andre/logg")) || metode.equals("POST") && sti.equals("/andre/hent")) try { b = andre(metode, sti.substring(6)); } catch (IOException e) { kode = 502; b = tekst("{\"feil\":\"ingen kontakt\"}"); }
+            else if (metode.equals("GET") && (sti.equals("/andre/status") || sti.equals("/andre/logg")) || metode.equals("POST") && sti.matches("/andre/(hent|pek/pa|pek/av)")) try { b = andre(metode, sti.substring(6)); } catch (IOException e) { kode = 502; b = tekst("{\"feil\":\"ingen kontakt\"}"); }
             else if (metode.equals("GET") && sti.equals("/styr")) { try (InputStream f = c.getAssets().open("styr.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
             else if (metode.equals("GET") && sti.equals("/lokalt")) b = tekst(Lokalt.les(c).put("prove", Dev.pa(c)).toString());
             else if (metode.equals("GET") && sti.equals("/bilder")) { JSONArray a = new JSONArray(); for (File f : Lokalt.bilder(c)) a.put(f.getName()); b = tekst(a.toString()); }
@@ -78,6 +78,7 @@ final class Status extends Thread {
             }
             else if (metode.equals("POST") && sti.matches("/slettbilde/\\d+\\.jpg")) { new File(Lokalt.bildemappe(c), sti.substring(12)).delete(); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/serie")) { String n = null; try { n = Nrk.leggInn(c, new String(kropp(inn, lengde), StandardCharsets.UTF_8)); } catch (IOException e) { android.util.Log.w("Meny", "Serie: " + e.getMessage()); } if (n == null) kode = 400; b = tekst(new JSONObject().put("lagtInn", n == null ? "" : n).toString()); if (n != null) Logg.skriv(c, "fjern", "TV-program lagt inn"); if (n != null) c.sendBroadcast(new android.content.Intent(KnappService.NYTT_OPPSETT).setPackage(c.getPackageName())); }
+            else if (metode.equals("POST") && sti.matches("/pek/(pa|av)")) b = tekst(new JSONObject().put("ok", Peker.vis(c.getApplicationContext(), sti.endsWith("pa"))).toString());
             else if (metode.equals("POST") && sti.equals("/hent")) { hent.run(); Logg.skriv(c, "fjern", "Oppsettet hentet på nytt"); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/oppdater")) { OppdaterJobb.na(c); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/adb")) b = tekst(new JSONObject().put("slattPa", sikreAdb(c)).put("porter", new JSONArray(apnePorter())).toString());
@@ -119,7 +120,7 @@ final class Status extends Thread {
         Intent b = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         SharedPreferences p = Oppsett.lager(c);
         return new JSONObject()
-            .put("tilstand", tilstand()).put("gjor", gjor()).put("ferdigOm", SpillerActivity.slutter > System.currentTimeMillis() ? (SpillerActivity.slutter - System.currentTimeMillis()) / 60_000 + 1 : 0).put("adresse", adresse()).put("skjermPa", c.getSystemService(PowerManager.class).isInteractive())
+            .put("tilstand", tilstand()).put("peker", Peker.paa()).put("gjor", gjor()).put("ferdigOm", SpillerActivity.slutter > System.currentTimeMillis() ? (SpillerActivity.slutter - System.currentTimeMillis()) / 60_000 + 1 : 0).put("adresse", adresse()).put("skjermPa", c.getSystemService(PowerManager.class).isInteractive())
             .put("sistTatt", KnappService.sistTatt == 0 ? "" : new Date(KnappService.sistTatt).toString())
             .put("prove", Dev.pa(c))
             .put("versjon", BuildConfig.VERSION_NAME).put("versjonskode", BuildConfig.VERSION_CODE)

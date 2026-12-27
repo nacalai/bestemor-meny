@@ -85,7 +85,7 @@ public class KnappService extends Service {
     private void folg() {
         if (foler != null || !Settings.canDrawOverlays(this)) return;
         View v = new View(this);
-        v.setOnTouchListener((w, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { boolean fraBildene = hosGrandmaCall && egenSkjerm == null && iBildene(); sistTatt = System.currentTimeMillis(); if (hosGrandmaCall && egenSkjerm == null) sistHosBildene = sistTatt; hvil(); if (fraBildene) taOver(); } return false; });
+        v.setOnTouchListener((w, e) -> { if (Peker.paa()) return false; if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { boolean fraBildene = hosGrandmaCall && egenSkjerm == null && iBildene(); sistTatt = System.currentTimeMillis(); if (hosGrandmaCall && egenSkjerm == null) sistHosBildene = sistTatt; hvil(); if (fraBildene) taOver(); } return false; });
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.BOTTOM | Gravity.LEFT;
@@ -160,6 +160,7 @@ public class KnappService extends Service {
 
     private long egenFra, lagtTil;
     private void vurder() {
+        if (Peker.paa()) return; // nye knapper skal ikke legge seg over pekeren og bli trykket på
         if (!Settings.canDrawOverlays(this) || !o.knappVis || egenSkjerm != null || skalVike()) { knappStatus = egenSkjerm != null ? "egen skjerm" : !o.knappVis ? "av i oppsettet" : !Settings.canDrawOverlays(this) ? "mangler tillatelse" : "samtale"; skjul(); return; }
         boolean kjenner = harBruk(this);
         if (kjenner) finnForrest();
