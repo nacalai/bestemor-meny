@@ -55,8 +55,8 @@ public class SpillerActivity extends Skjerm {
         bunn = new LinearLayout(this); bunn.setOrientation(LinearLayout.VERTICAL); bunn.setPadding(d(36), d(4), d(36), d(10));
         if (!kanal) {
             spoler = new Spoler(this, new Spoler.Lytter() {
-                @Override public void drar(long t) { visKnapper(); hoved.removeCallbacks(skjuler); stor.setText(tidspunkt(t) + " av " + tidspunkt(lengde)); stor.setVisibility(View.VISIBLE); midt.setVisibility(View.GONE); angre.setVisibility(View.GONE); }
-                @Override public void slapp(long fra, long til) { stor.setVisibility(View.GONE); midt.setVisibility(View.VISIBLE); visKnapper(); if (fra == til) return; hoppTil(til); if (Math.abs(til - fra) > 45) tilbyAngre(fra); }
+                @Override public void drar(long t, float x) { visKnapper(); hoved.removeCallbacks(skjuler); stor.setText(tidspunkt(t)); stor.setVisibility(View.VISIBLE); stor.measure(0, 0); float w = stor.getMeasuredWidth(); stor.setTranslationX(Math.max(d(16), Math.min(rot.getWidth() - w - d(16), bunn.getPaddingLeft() + x - w / 2))); stor.setTranslationY(-bunn.getHeight() + d(8)); angre.setVisibility(View.GONE); }
+                @Override public void slapp(long fra, long til) { stor.setVisibility(View.GONE); visKnapper(); if (fra == til) return; hoppTil(til); if (Math.abs(til - fra) > 45) tilbyAngre(fra); }
             }); bunn.addView(spoler, new LinearLayout.LayoutParams(-1, d(74)));
         }
         // Under streken: hvor hun er, og hvor mye som er igjen. I midten kommer «Tilbake dit du var» når hun har spolt.
@@ -69,7 +69,8 @@ public class SpillerActivity extends Skjerm {
         if (!kanal) midt.addView(hopp(-30), new LinearLayout.LayoutParams(d(108), d(108))); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(d(148), d(148)); sp.setMargins(d(54), 0, d(54), 0); midt.addView(spill, sp); if (!kanal) midt.addView(hopp(30), new LinearLayout.LayoutParams(d(108), d(108)));
         rot.addView(midt, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         rot.addView(bunn, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        stor = tekst("", 64); stor.setPadding(d(44), d(18), d(44), d(18)); stor.setBackground(MenyActivity.flate(this, 0xCC24121C, 40)); stor.setClickable(false); stor.setVisibility(View.GONE); rot.addView(stor, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        // Tida følger fingeren, rett over håndtaket.
+        stor = tekst("", 44); stor.setTextColor(MenyActivity.PLOMME); stor.setIncludeFontPadding(false); stor.setPadding(d(26), d(10), d(26), d(12)); stor.setBackground(MenyActivity.flate(this, Color.WHITE, 30)); stor.setClickable(false); stor.setVisibility(View.GONE); rot.addView(stor, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
         volum = new Volum(this, true); FrameLayout.LayoutParams vp = new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL); vp.rightMargin = d(28); rot.addView(volum, vp); hold(volum);
         setContentView(rot); MenyActivity.rent(this);
         Nrk.Program for_ = kanal ? null : Nrk.sett(this, p.id); if (for_ != null && !for_.ferdig) pos = for_.sett;
@@ -84,7 +85,7 @@ public class SpillerActivity extends Skjerm {
         TextView t = tekst("30", 21); t.setIncludeFontPadding(false); t.setPadding(0, d(6), 0, 0); f.addView(t, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); f.setContentDescription(sek < 0 ? "30 sekunder tilbake" : "30 sekunder fram");
         f.setOnClickListener(v -> { js("var p=window.player;p&&p.seekTo(Math.max(0,p.currentTime()+(" + sek + ")))"); visKnapper(); }); return f;
     }
-    private void visSymbol() { spill.setImageResource(pause ? R.drawable.spill : R.drawable.pause); spill.setScaleX(pause ? 1.7f : 1); spill.setScaleY(pause ? 1.7f : 1); spill.setContentDescription(pause ? "Spill av" : "Pause"); }
+    private void visSymbol() { spill.setImageResource(pause ? R.drawable.spillstor : R.drawable.pause); spill.setContentDescription(pause ? "Spill av" : "Pause"); }
     /**
      * NRKs spiller stopper på direktesendinger fordi den ikke godtar sendeplan-lenken NRK selv oppgir (desember 2026).
      * Uten lenken lager den adressen selv, og da virker det. Svarer vi null, hentes alt som vanlig.
@@ -139,19 +140,19 @@ public class SpillerActivity extends Skjerm {
         tid.setText(Nrk.minutter(Math.max(0, lengde - pos)) + " igjen");
     }
     private static String tidspunkt(long s) { return s >= 3600 ? String.format(Locale.ROOT, "%d.%02d.%02d", s / 3600, s / 60 % 60, s % 60) : String.format(Locale.ROOT, "%d.%02d", s / 60, s % 60); }
-    private void hoppTil(long t) { hoppet = SystemClock.elapsedRealtime(); spoler.sett(t, lengde); js("var p=window.player;p&&p.seekTo(" + t + ")"); }
+    private void hoppTil(long t) { hoppet = SystemClock.elapsedRealtime(); spoler.sett(t, lengde); naa.setText(tidspunkt(t)); tid.setText(Nrk.minutter(Math.max(0, lengde - t)) + " igjen"); js("var p=window.player;p&&p.seekTo(" + t + ")"); }
     /** Kom hun borti streken, er ett trykk nok til å komme tilbake. */
     private void tilbyAngre(long fra) { angre.setVisibility(View.VISIBLE); angre.setOnClickListener(v -> { angre.setVisibility(View.GONE); hoppTil(fra); visKnapper(); }); hoved.removeCallbacks(angreBort); hoved.postDelayed(angreBort, 9000); }
     private final Runnable angreBort = () -> angre.setVisibility(View.GONE);
     private void settPause(boolean paa) { pause = paa; js("var p=window.player;p&&p." + (paa ? "pause" : "play") + "()"); visSymbol(); visKnapper(); }
     private final Runnable skjuler = () -> { if (!pause && startet) skjul(); };
-    private void visKnapper() { boolean ny = !fram; fram = true; topp.setVisibility(View.VISIBLE); bunn.setVisibility(View.VISIBLE); volum.setVisibility(View.VISIBLE); if (startet && stor.getVisibility() != View.VISIBLE) midt.setVisibility(View.VISIBLE); if (ny) { for (View v : new View[]{topp, bunn, volum, midt}) { v.setAlpha(0f); v.animate().alpha(1).setDuration(200); } } rot.post(() -> plasser(true)); hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
+    private void visKnapper() { boolean ny = !fram; fram = true; topp.setVisibility(View.VISIBLE); bunn.setVisibility(View.VISIBLE); volum.setVisibility(View.VISIBLE); if (startet) midt.setVisibility(View.VISIBLE); if (ny) { for (View v : new View[]{topp, bunn, volum, midt}) { v.setAlpha(0f); v.animate().alpha(1).setDuration(200); } } rot.post(() -> plasser(true)); hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
     private void skjul() { fram = false; topp.setVisibility(View.GONE); bunn.setVisibility(View.GONE); volum.setVisibility(View.GONE); midt.setVisibility(View.GONE); plasser(false); }
     /** Når knappene er framme, krymper bildet så de ligger rundt det. Da dekkes verken bildet eller teksten til det som blir sagt. */
     private void plasser(boolean lite) {
         int h = rot.getHeight(), v = nett.getHeight(); if (h == 0 || v == 0) return; float skala = 1, y = 0;
         if (lite && fram) { int a = topp.getHeight(), b = h - bunn.getHeight(); if (a == 0 || b == h) return; skala = Math.min(.76f, (b - a) / (float) v); y = (a + b) / 2f - h / 2f; }
-        nett.animate().scaleX(skala).scaleY(skala).translationY(y).setDuration(220); volum.setTranslationY(y); stor.setTranslationY(y); midt.setTranslationY(y); venter.setTranslationY(y);
+        nett.animate().scaleX(skala).scaleY(skala).translationY(y).setDuration(220); volum.setTranslationY(y); midt.setTranslationY(y); venter.setTranslationY(y);
     }
 
     /** Ingen automatisk start av neste: hun velger selv. */

@@ -6,7 +6,7 @@ import android.view.*;
 
 /** Stor strek med håndtak som er lett å treffe. Bildet flytter seg først når hun slipper. */
 final class Spoler extends View {
-    interface Lytter { void drar(long sek); void slapp(long fra, long til); }
+    interface Lytter { void drar(long sek, float x); void slapp(long fra, long til); }
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final Lytter l; private long pos, lengde, mens, fra; private boolean drar;
     Spoler(Context c, Lytter l) { super(c); this.l = l; setContentDescription("Dra for å spole"); }
     boolean drar() { return drar; }
@@ -23,7 +23,7 @@ final class Spoler extends View {
         if (lengde <= 0) return false;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: drar = true; fra = pos; getParent().requestDisallowInterceptTouchEvent(true); // videre som flytting
-            case MotionEvent.ACTION_MOVE: mens = ved(e.getX()); l.drar(mens); break;
+            case MotionEvent.ACTION_MOVE: mens = ved(e.getX()); l.drar(mens, kant() + (getWidth() - 2 * kant()) * mens / lengde); break;
             case MotionEvent.ACTION_UP: drar = false; pos = mens; l.slapp(fra, mens); break;
             default: drar = false; l.slapp(fra, fra);
         }
