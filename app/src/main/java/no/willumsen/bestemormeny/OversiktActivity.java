@@ -11,7 +11,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /**
- * Hele TV-delen: For deg, Serier og Filmer. Alle tre er like: én ting stort øverst med én knapp, og rader med bilder under.
+ * Hele TV-delen: For deg, Serier og Filmer. For deg begynner med programmene hun holder på med, tre i bredden. Serier og Filmer har ett forslag stort øverst. Under er det rader med bilder.
  * Hun drar opp for flere rader og sidelengs for flere programmer. Ingen andre knapper.
  */
 public class OversiktActivity extends Skjerm {
@@ -20,7 +20,7 @@ public class OversiktActivity extends Skjerm {
     private final Handler hoved = new Handler(Looper.getMainLooper()); private final ExecutorService bak = Executors.newFixedThreadPool(5);
     private static final String[] NAVN = {"For deg", "Serier", "Filmer"}, TEMA = {"", "drama-serier", "film"}; private static final int[] SYMBOL = {R.drawable.hjerte, R.drawable.serie, R.drawable.film};
     private int valgt, runde, start = -1; private boolean feilet;
-    private FrameLayout rot, scene; private View toppflate; private ScrollView rull; private LinearLayout innhold; private ImageView bakgrunn; private String vistBilde = ""; private LinearLayout helt; private Rad direkte, mine, tips; private TextView melding;
+    private FrameLayout rot, scene, teppe; private View toppflate; private ScrollView rull; private LinearLayout innhold; private ImageView bakgrunn; private String vistBilde = ""; private LinearLayout helt; private Rad direkte, mine, tips; private TextView melding;
     private final List<Nrk.Program> kanaler = new ArrayList<>(); private final List<Runnable> venter = new ArrayList<>(); private List<Forslag> forslag = new ArrayList<>();
 
     @Override protected void onCreate(Bundle b) { super.onCreate(b); valgt = b != null ? b.getInt("valgt") : getIntent().getIntExtra("valgt", 0); if (b != null) start = b.getInt("rull"); bygg(); }
@@ -34,7 +34,7 @@ public class OversiktActivity extends Skjerm {
     private void bygg() {
         runde++; vistBilde = ""; venter.clear(); forslag = new ArrayList<>(); direkte = mine = tips = null; rot = new FrameLayout(this); rot.setBackgroundColor(NATT);
         rull = new ScrollView(this); rull.setVerticalScrollBarEnabled(false); rull.setOverScrollMode(View.OVER_SCROLL_NEVER); scene = new FrameLayout(this); rull.addView(scene, new FrameLayout.LayoutParams(-1, -2)); rot.addView(rull, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout teppe = new FrameLayout(this); scene.addView(teppe, new FrameLayout.LayoutParams(-1, d(470))); bakgrunn = new ImageView(this); bakgrunn.setScaleType(ImageView.ScaleType.CENTER_CROP); bakgrunn.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, -1); p.leftMargin = d(420); teppe.addView(bakgrunn, p);
+        teppe = new FrameLayout(this); scene.addView(teppe, new FrameLayout.LayoutParams(-1, d(470))); bakgrunn = new ImageView(this); bakgrunn.setScaleType(ImageView.ScaleType.CENTER_CROP); bakgrunn.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, -1); p.leftMargin = d(420); teppe.addView(bakgrunn, p);
         View v = new View(this); GradientDrawable a = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, null), b = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, null), c = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, null);
         a.setColors(new int[]{NATT, NATT, 0xB824121C, 0x0024121C}, new float[]{0, .34f, .53f, .80f}); b.setColors(new int[]{NATT, 0xE024121C, 0x0024121C}, new float[]{0, .14f, .42f}); c.setColors(new int[]{0xB024121C, 0x0024121C}, new float[]{0, .34f}); v.setBackground(new LayerDrawable(new Drawable[]{a, b, c})); teppe.addView(v, new FrameLayout.LayoutParams(-1, -1));
         innhold = new LinearLayout(this); innhold.setOrientation(LinearLayout.VERTICAL); innhold.setPadding(0, d(120), 0, d(40)); scene.addView(innhold, new FrameLayout.LayoutParams(-1, -2));
@@ -61,7 +61,7 @@ public class OversiktActivity extends Skjerm {
 
     // --- For deg
     private void forDeg() {
-        int r = runde; direkte = rad("Direkte nå", 389, 200); mine = rad("Programmene dine", BREDDE, HOYDE); tips = rad("Forslag til deg", BREDDE, HOYDE); fyllMine(); if (!kanaler.isEmpty()) fyllDirekte();
+        int r = runde; mine = rad("Fortsett å se", 389, 212); direkte = rad("Direkte nå", 389, 200); tips = rad("Forslag til deg", BREDDE, HOYDE); fyllMine(); if (!kanaler.isEmpty()) fyllDirekte();
         bak.execute(() -> { try { List<Nrk.Program> a = Nrk.aktuelt(this); List<Runnable> v = new ArrayList<>(); for (Nrk.Program p : a) v.add(() -> hentRad(r, p.tittel, p.id)); hoved.post(() -> { if (r != runde || isDestroyed()) return; venter.addAll(0, v); naer(); }); } catch (Exception e) { android.util.Log.w("Meny", "Aktuelt: " + e.getMessage()); } });
         bak.execute(() -> { try { Map<String, List<Nrk.Program>> h = new LinkedHashMap<>(); for (String t : new String[]{"drama-serier", "film", "dokumentar"}) for (Map.Entry<String, List<Nrk.Program>> e : Nrk.hyller(this, t).entrySet()) h.put(t + e.getKey(), e.getValue()); List<Forslag> f = finnForslag(h); hoved.post(() -> { if (r != runde || isDestroyed()) return; forslag = f; fyllTips(f); if (Nrk.fortsett(this, false).isEmpty()) fyllMine(); }); } catch (Exception e) { android.util.Log.w("Meny", "Forslag: " + e.getMessage()); } });
         for (String[] t : Nrk.TEMAER) if (!t[0].equals("drama-serier") && !t[0].equals("film")) venter.add(() -> hentRad(r, t[1], t[0]));
@@ -72,10 +72,11 @@ public class OversiktActivity extends Skjerm {
     private void fyllTips(List<Forslag> f) { List<Nrk.Program> l = new ArrayList<>(); for (Forslag x : f) l.add(x.p); tips.sett(l.size() > 3 ? kort(l) : new ArrayList<>()); }
     private void fyllMine() {
         if (mine == null) return; List<Nrk.Program> f = Nrk.fortsett(this, false); List<Rad.Kort> l = new ArrayList<>();
-        for (int i = 1; i < f.size(); i++) { Nrk.Program p = f.get(i); finnNavn(p); boolean startet = p.sett > 0 && p.sek > 0; Rad.Kort k = new Rad.Kort(p.navn.isEmpty() ? p.tittel : p.navn, p.bilde, () -> KinoActivity.spill(this, p)); k.under = startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : "Neste episode"; if (startet) k.del = p.sett / (float) p.sek; l.add(k); }
+        for (Nrk.Program p : f) { finnNavn(p); boolean startet = p.sett > 0 && p.sek > 0; Rad.Kort k = new Rad.Kort(p.navn.isEmpty() ? p.tittel : p.navn, p.bilde, () -> KinoActivity.spill(this, p)); k.spill = true; k.under = startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : "Neste episode"; if (startet) k.del = p.sett / (float) p.sek; l.add(k); }
         mine.sett(l);
-        if (!f.isEmpty()) { Nrk.Program p = f.get(0); finnNavn(p); boolean startet = p.sett > 0 && p.sek > 0, serie = !p.navn.isEmpty() && !p.tittel.startsWith(p.navn); visHelt("Fortsett å se", serie ? p.navn : p.tittel, serie ? p.tittel : "", startet ? p : null, startet ? "Fortsett der du slapp" : p.serie.isEmpty() ? "Se nå" : "Se neste episode", () -> KinoActivity.spill(this, p), p); }
-        else if (!forslag.isEmpty()) foreslaa(dag(forslag.size()));
+        // Har hun ikke begynt på noe ennå, står det et forslag stort øverst i stedet.
+        helt.setVisibility(f.isEmpty() ? View.VISIBLE : View.GONE); teppe.setVisibility(f.isEmpty() ? View.VISIBLE : View.GONE);
+        if (f.isEmpty() && !forslag.isEmpty()) foreslaa(dag(forslag.size()));
     }
     private final Set<String> spurt = new HashSet<>();
     private void finnNavn(Nrk.Program p) { if (!p.serie.isEmpty() && p.navn.isEmpty() && spurt.add(p.id)) bak.execute(() -> { if (Nrk.finnNavn(this, p, false)) hoved.post(() -> { if (!isDestroyed() && valgt == 0) fyllMine(); }); }); }
