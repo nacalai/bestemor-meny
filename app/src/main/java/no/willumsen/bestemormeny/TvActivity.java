@@ -175,13 +175,16 @@ public class TvActivity extends Skjerm {
     }
     private View storst(Nrk.Program p) {
         boolean direkte = p.type.equals("kanal"), startet = !direkte && p.sett > 0 && p.sek > 0; if (!direkte) finnNavn(p);
-        LinearLayout v = ark(); FrameLayout ramme = new FrameLayout(this); ramme.setBackgroundColor(0xFFF3E3D6); ramme.addView(bilde(p.bilde), new FrameLayout.LayoutParams(-1, -1)); v.addView(ramme, new LinearLayout.LayoutParams(-1, 0, 1));
-        if (startet) v.addView(strek(p.sett, p.sek), new LinearLayout.LayoutParams(-1, d(16)));
-        LinearLayout b = kol(), h = kol(); b.setPadding(d(26), d(16), d(26), d(22));
-        TextView o = tekst(direkte ? p.tittel + " direkte" : startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : "Neste episode", 28); o.setTextColor(direkte ? ROD : 0xFFB23A28); o.setIncludeFontPadding(false); h.addView(o);
-        TextView t = tekst(direkte ? sendes(p) : p.navn.isEmpty() ? p.tittel : p.navn, 34); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false); t.setLineSpacing(0, .95f); t.setGravity(Gravity.CENTER_VERTICAL); t.setAutoSizeTextTypeUniformWithConfiguration(25, 34, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(t, new LinearLayout.LayoutParams(-1, d(82)));
+        LinearLayout v = ark();
+        // Stripa øverst sier hva kortet er, knappen nederst hva som skjer når hun trykker.
+        TextView stripe = tekst(direkte ? "Direkte nå" : "Fortsett å se", 34); stripe.setTextColor(Color.WHITE); stripe.setGravity(Gravity.CENTER_VERTICAL); stripe.setIncludeFontPadding(false); stripe.setPadding(d(28), 0, d(20), 0); stripe.setBackgroundColor(direkte ? ROD : MenyActivity.PLOMME); v.addView(stripe, new LinearLayout.LayoutParams(-1, d(66)));
+        FrameLayout ramme = new FrameLayout(this); ramme.setBackgroundColor(0xFFF3E3D6); ramme.addView(bilde(p.bilde), new FrameLayout.LayoutParams(-1, -1)); v.addView(ramme, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (startet) v.addView(strek(p.sett, p.sek), new LinearLayout.LayoutParams(-1, d(20)));
+        LinearLayout b = kol(), h = kol(); b.setPadding(d(26), d(14), d(26), d(20));
+        boolean del = !direkte && !p.navn.isEmpty() && !p.tittel.startsWith(p.navn); String igjen = startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : "";
+        TextView o = tekst(direkte ? p.tittel : startet ? igjen : del ? p.tittel : "", 26); o.setMaxLines(1); o.setEllipsize(TextUtils.TruncateAt.END); o.setTextColor(direkte ? ROD : 0xFFB23A28); o.setIncludeFontPadding(false); TextView t = tekst(direkte ? sendes(p) : p.navn.isEmpty() ? p.tittel : p.navn, 34); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false); t.setLineSpacing(0, .95f); t.setGravity(Gravity.CENTER_VERTICAL); t.setAutoSizeTextTypeUniformWithConfiguration(25, 34, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(t, new LinearLayout.LayoutParams(-1, d(76))); if (o.length() > 0) h.addView(o);
         b.addView(h, new LinearLayout.LayoutParams(-1, -2));
-        TextView s = MenyActivity.pille(this, startet ? "Fortsett" : "Se nå", 36, R.drawable.spill); s.setClickable(false); s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, d(80)); q.topMargin = d(12); b.addView(s, q); v.addView(b);
+        TextView s = MenyActivity.pille(this, direkte ? "Se " + p.tittel : startet ? "Fortsett der du slapp" : p.serie.isEmpty() ? "Se nå" : "Se neste episode", 33, R.drawable.spill); s.setGravity(Gravity.CENTER); s.setClickable(false); s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, d(80)); q.topMargin = d(12); b.addView(s, q); v.addView(b);
         v.setContentDescription((startet ? "Fortsett å se " : "Se ") + t.getText() + ". " + o.getText()); v.setOnClickListener(x -> apne(p)); return v;
     }
     private static String sendes(Nrk.Program p) { return p.under.split("\n")[0].replaceFirst("^Klokka [0-9.]+: ", ""); }
