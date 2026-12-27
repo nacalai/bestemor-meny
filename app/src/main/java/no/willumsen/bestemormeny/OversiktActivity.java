@@ -38,7 +38,7 @@ public class OversiktActivity extends Skjerm {
         View v = new View(this); GradientDrawable a = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, null), b = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, null), c = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, null);
         a.setColors(new int[]{NATT, NATT, 0xB824121C, 0x0024121C}, new float[]{0, .34f, .53f, .80f}); b.setColors(new int[]{NATT, 0xE024121C, 0x0024121C}, new float[]{0, .14f, .42f}); c.setColors(new int[]{0xB024121C, 0x0024121C}, new float[]{0, .34f}); v.setBackground(new LayerDrawable(new Drawable[]{a, b, c})); teppe.addView(v, new FrameLayout.LayoutParams(-1, -1));
         innhold = new LinearLayout(this); innhold.setOrientation(LinearLayout.VERTICAL); innhold.setPadding(0, d(120), 0, d(40)); scene.addView(innhold, new FrameLayout.LayoutParams(-1, -2));
-        helt = new LinearLayout(this); helt.setOrientation(LinearLayout.VERTICAL); helt.setPadding(d(KANT), 0, d(KANT), 0); innhold.addView(helt, new LinearLayout.LayoutParams(-1, d(296)));
+        helt = new LinearLayout(this); helt.setOrientation(LinearLayout.VERTICAL); helt.setPadding(d(KANT), 0, d(KANT), 0); innhold.addView(helt, new LinearLayout.LayoutParams(-1, d(318)));
         melding = tekst("", 32); melding.setGravity(Gravity.CENTER); melding.setVisibility(View.GONE); innhold.addView(melding, new LinearLayout.LayoutParams(-1, d(200)));
         toppflate = new View(this); toppflate.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{NATT, NATT, NATT, 0x0024121C})); toppflate.setAlpha(0); rot.addView(toppflate, new FrameLayout.LayoutParams(-1, d(136)));
         LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(KANT), d(22), d(KANT), 0); for (int i = 0; i < 3; i++) topp.addView(fane(i), fp()); topp.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
@@ -75,7 +75,7 @@ public class OversiktActivity extends Skjerm {
         for (int i = 1; i < f.size(); i++) { Nrk.Program p = f.get(i); finnNavn(p); boolean startet = p.sett > 0 && p.sek > 0; Rad.Kort k = new Rad.Kort(p.navn.isEmpty() ? p.tittel : p.navn, p.bilde, () -> KinoActivity.spill(this, p)); k.under = startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : "Neste episode"; if (startet) k.del = p.sett / (float) p.sek; l.add(k); }
         mine.sett(l);
         if (!f.isEmpty()) { Nrk.Program p = f.get(0); finnNavn(p); boolean startet = p.sett > 0 && p.sek > 0, serie = !p.navn.isEmpty() && !p.tittel.startsWith(p.navn); visHelt("Fortsett å se", serie ? p.navn : p.tittel, serie ? p.tittel : "", startet ? p : null, startet ? "Fortsett der du slapp" : p.serie.isEmpty() ? "Se nå" : "Se neste episode", () -> KinoActivity.spill(this, p), p); }
-        else if (!forslag.isEmpty()) foreslaa(forslag.get(dag(forslag.size())));
+        else if (!forslag.isEmpty()) foreslaa(dag(forslag.size()));
     }
     private final Set<String> spurt = new HashSet<>();
     private void finnNavn(Nrk.Program p) { if (!p.serie.isEmpty() && p.navn.isEmpty() && spurt.add(p.id)) bak.execute(() -> { if (Nrk.finnNavn(this, p, false)) hoved.post(() -> { if (!isDestroyed() && valgt == 0) fyllMine(); }); }); }
@@ -94,7 +94,7 @@ public class OversiktActivity extends Skjerm {
         bak.execute(() -> {
             LinkedHashMap<String, List<Nrk.Program>> h = null; try { h = Nrk.hyller(this, t); } catch (Exception e) { android.util.Log.w("Meny", "NRK svarte ikke: " + e.getMessage()); } final LinkedHashMap<String, List<Nrk.Program>> x = h;
             hoved.post(() -> { if (r != runde || isDestroyed()) return; feilet = x == null || x.isEmpty(); si(feilet ? "Fikk ikke kontakt med NRK akkurat nå. Prøv igjen litt senere." : ""); if (feilet) return; for (Map.Entry<String, List<Nrk.Program>> e : x.entrySet()) venter.add(() -> { rad(e.getKey(), BREDDE, HOYDE).sett(kort(e.getValue())); hoved.post(this::naer); }); naer(); });
-            if (h == null || h.isEmpty()) return; List<Forslag> f = finnForslag(h); if (f.isEmpty()) return; hoved.post(() -> { if (r != runde || isDestroyed()) return; forslag = f; int n = dag(f.size()); foreslaa(f.get(n)); List<Forslag> resten = new ArrayList<>(f); resten.remove(n); fyllTips(resten); });
+            if (h == null || h.isEmpty()) return; List<Forslag> f = finnForslag(h); if (f.isEmpty()) return; hoved.post(() -> { if (r != runde || isDestroyed()) return; forslag = f; foreslaa(dag(f.size())); });
         });
     }
     private void si(String s) { melding.setText(s); melding.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE); }
@@ -123,16 +123,19 @@ public class OversiktActivity extends Skjerm {
     // --- det store øverst
     private void visHelt(String over, String tittel, String om, Nrk.Program framdrift, String knapp, Runnable gjor, Nrk.Program p) {
         helt.removeAllViews(); TextView o = tekst(over, 27), t = tekst(tittel, 52), b = tekst(om, 27); o.setTextColor(KinoActivity.ROSA); o.setMaxLines(1); o.setEllipsize(TextUtils.TruncateAt.END); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false); t.setGravity(Gravity.CENTER_VERTICAL); t.setAutoSizeTextTypeUniformWithConfiguration(34, 52, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        b.setMaxLines(4); b.setEllipsize(TextUtils.TruncateAt.END); b.setAutoSizeTextTypeUniformWithConfiguration(19, 27, 1, android.util.TypedValue.COMPLEX_UNIT_SP); helt.addView(o); helt.addView(t, new LinearLayout.LayoutParams(d(800), d(64))); LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(d(660), 0, 1); helt.addView(b, bp);
+        b.setMaxLines(4); b.setEllipsize(TextUtils.TruncateAt.END); b.setAutoSizeTextTypeUniformWithConfiguration(18, 27, 1, android.util.TypedValue.COMPLEX_UNIT_SP); helt.addView(o); helt.addView(t, new LinearLayout.LayoutParams(d(800), d(64))); LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(d(660), 0, 1); helt.addView(b, bp);
         if (framdrift != null) { LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL); r.addView(KinoActivity.framdrift(this, framdrift.sett, framdrift.sek, 0x55FFFFFF), new LinearLayout.LayoutParams(d(300), d(12))); TextView m = tekst(Nrk.minutter(Math.max(0, framdrift.sek - framdrift.sett)) + " igjen", 26); m.setPadding(d(18), 0, 0, 0); r.addView(m); helt.addView(r, new LinearLayout.LayoutParams(-1, d(42))); }
         LinearLayout k = KinoActivity.knapp(this, knapp, R.drawable.spill, MenyActivity.KORALL); k.setMinimumHeight(0); k.setOnClickListener(v -> gjor.run()); LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-2, d(82)); kp.topMargin = d(8); kp.bottomMargin = d(24); helt.addView(k, kp); helt.setOnClickListener(v -> KinoActivity.apne(this, p)); helt.setContentDescription(over + ": " + tittel); visBilde(p.bilde); rent(p);
     }
-    private void foreslaa(Forslag f) {
-        int r = runde; visHelt(f.fordi, f.p.tittel, "", null, "Se nå", () -> KinoActivity.apne(this, f.p), f.p);
-        bak.execute(() -> { try {
+    /** Det store forslaget skal passe å få servert uten å ha bedt om det. Alt er fortsatt å finne i radene. */
+    private static boolean passer(Nrk.Info i) { for (String x : i.fakta) if (x.matches("Fra (1[5-9]|[2-9]\\d) år")) return false; return !java.util.regex.Pattern.compile("(?i)\\b(sex|dop|narko|porno|voldt|overgrep|selvmord|rus(en)?\\b|fuck)").matcher(i.tittel + " " + i.om).find(); }
+    private void foreslaa(int fra) {
+        int r = runde; List<Forslag> l = forslag;
+        bak.execute(() -> { for (int k = 0; k < Math.min(6, l.size()); k++) { Forslag f = l.get((fra + k) % l.size()); try {
             Nrk.Info i; Nrk.Program s = null; if (f.p.serie.isEmpty()) { i = Nrk.film(this, f.p.id); if (i.tilgjengelig) s = f.p; } else { Nrk.Serie x = Nrk.serie(this, f.p.serie); i = x.info; if (!x.episoder.isEmpty()) { int n = Nrk.nesteAv(this, x); s = x.episoder.get(Math.max(0, n < 0 ? x.forsteSiste : n)); s.navn = x.tittel; } }
-            final Nrk.Program sp = s; hoved.post(() -> { if (r == runde && !isDestroyed()) visHelt(f.fordi, i.tittel.isEmpty() ? f.p.tittel : i.tittel, i.om, null, "Se nå", () -> { if (sp != null) KinoActivity.spill(this, sp); else KinoActivity.apne(this, f.p); }, f.p); });
-        } catch (Exception e) { android.util.Log.w("Meny", "Forslag: " + e.getMessage()); } });
+            if (s == null || !passer(i)) continue;
+            final Nrk.Program sp = s; hoved.post(() -> { if (r != runde || isDestroyed()) return; visHelt(f.fordi, i.tittel.isEmpty() ? f.p.tittel : i.tittel, i.om, null, "Se nå", () -> KinoActivity.spill(this, sp), f.p); if (valgt != 0) { List<Forslag> resten = new ArrayList<>(l); resten.remove(f); fyllTips(resten); } }); return;
+        } catch (Exception e) { android.util.Log.w("Meny", "Forslag: " + e.getMessage()); } } });
     }
     /** Bytter til bildet uten tittelen skrevet i, når NRK har det. */
     private void rent(Nrk.Program p) { int r = runde; bak.execute(() -> { try { String u = p.serie.isEmpty() ? Nrk.film(this, p.id).bakgrunn : Nrk.serie(this, p.serie).info.bakgrunn; if (!u.isEmpty()) hoved.post(() -> { if (r == runde && !isDestroyed()) visBilde(u); }); } catch (Exception ignorert) { } }); }
