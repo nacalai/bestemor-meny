@@ -19,7 +19,7 @@ final class Nytt {
             else if (n++ < 3) { Nytt x = new Nytt(t.ikon, t.tekst, Kalender.naar(t.dato, idag) + (t.tid.isEmpty() ? "" : " klokka " + t.tid.replace(':', '.')), dager); x.haster = om == 0; r.add(x); }
         }
         Nytt s = sol(c, idag, bredde); if (s != null) r.add(s);
-        if (!sjakk.isEmpty()) { Nytt x = new Nytt("♟", sjakk.get(sjakkNr % sjakk.size()), "", nesteSjakk); x.lang = true; r.add(x); }
+        if (!sjakk.isEmpty()) { Nytt x = new Nytt("♟", sjakk.get(Math.floorMod(sjakkNr, sjakk.size())), "", nesteSjakk); x.lang = true; r.add(x); }
         return r;
     }
 

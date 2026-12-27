@@ -38,14 +38,14 @@ final class Sjakk {
             if (s < 0 && trekk > 1 && trekk < kortest) { kortest = trekk; tapDag = nar; } if (trekk > lengst) { lengst = trekk; lang = nar; }
         }
         int alle = v + t + u;
-        if (alle == 1) r.add(n + " spilte ett parti det siste døgnet. " + (v == 1 ? "Han vant!" : t == 1 ? "Han tapte." : "Det ble uavgjort."));
-        else if (alle > 1) r.add(n + (v == alle ? " vant alle de " + tall(alle) + " partiene sine det siste døgnet!" : t == alle ? " tapte alle de " + tall(alle) + " partiene sine det siste døgnet." : " spilte " + tall(alle) + " partier det siste døgnet. " + (t == 0 ? "Ingen tap." : "Han tapte " + tall(t) + (v > 0 ? " og vant " + tall(v) : "") + ".")));
-        else if (siste > 0) r.add(n + " har ikke spilt siden " + dag(siste) + ". Han hviler nok hodet.");
-        if (rekke >= 3) r.add(tall(rekke, true) + " seire på rad for " + n + "!"); else if (rekke <= -3) r.add(n + " har tapt " + tall(-rekke) + " partier på rad. Han trenger kanskje en telefon.");
-        if (kortest <= 25) mer.add("Raskeste tapet denne uka tok bare " + tall(kortest) + " trekk. Det var " + dag(tapDag) + "."); if (lengst >= 60) mer.add("Det lengste partiet hans denne uka var på " + lengst + " trekk, " + dag(lang) + ".");
+        if (alle == 1) r.add(n + " spilte sjakk det siste døgnet" + (v == 1 ? " og vant!" : t == 1 ? " og tapte." : ". Det ble uavgjort."));
+        else if (alle > 1) r.add(n + (v == alle ? " vant alle " + tall(alle) + " sjakkpartiene sine det siste døgnet!" : t == alle ? " tapte alle " + tall(alle) + " sjakkpartiene sine det siste døgnet." : " spilte sjakk " + tall(alle) + " ganger det siste døgnet. " + (t == 0 ? "Ingen tap." : "Han tapte " + tall(t) + (v > 0 ? " og vant " + tall(v) : "") + ".")));
+        else if (siste > 0) r.add(n + " har ikke spilt sjakk siden " + dag(siste) + ".");
+        if (rekke >= 3) r.add(tall(rekke, true) + " seire på rad i sjakk for " + n + "!"); else if (rekke <= -3) r.add(n + " har tapt " + tall(-rekke) + " sjakkpartier på rad. Kanskje han trenger en telefon?");
+        if (kortest <= 25) mer.add(n + " tapte i sjakk på bare " + tall(kortest) + " trekk " + dag(tapDag) + "."); if (lengst >= 60) mer.add(n + " spilte et sjakkparti på hele " + lengst + " trekk " + dag(lang) + ".");
         if (Math.abs(diff) >= 5) mer.add(n + " har " + (diff > 0 ? "gått opp " : "gått ned ") + tall(Math.abs(diff)) + " poeng på sjakklista denne uka.");
-        int a = o.getInt("alle"), w = o.getInt("vant"), x = o.getInt("tapte"); if (a > 200) { mer.add(n + " har spilt " + stort(a) + " partier på nettet. Han har tapt " + stort(x) + " av dem."); if (w != x) mer.add("Etter " + stort(a) + " partier har " + n + " " + stort(Math.abs(w - x)) + (w > x ? " flere seire enn tap." : " flere tap enn seire.")); }
-        long dogn = o.optLong("tid") / 86_400; if (dogn >= 3) mer.add("Til sammen har " + n + " sittet " + dogn + " hele døgn med sjakk på nettet.");
+        int a = o.getInt("alle"), w = o.getInt("vant"), x = o.getInt("tapte"); if (a > 200) { mer.add(n + " har tapt " + stort(x) + " sjakkpartier på nettet."); if (w != x) mer.add(n + " har spilt sjakk " + stort(a) + " ganger. Han har vunnet " + stort(Math.abs(w - x)) + (w > x ? " flere enn han har tapt." : " færre enn han har tapt.")); }
+        long dogn = o.optLong("tid") / 86_400; if (dogn >= 3) mer.add(n + " har sittet " + dogn + " hele døgn med sjakk på nettet.");
         if (!mer.isEmpty()) Collections.rotate(mer, -(int) (LocalDate.now(Kalender.NORGE).toEpochDay() % mer.size())); r.addAll(mer); return r;
     }
     private static final String[] TALL = {"null", "ett", "to", "tre", "fire", "fem", "seks", "sju", "åtte", "ni", "ti", "elleve", "tolv"};

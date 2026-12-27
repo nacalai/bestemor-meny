@@ -81,7 +81,7 @@ public class HjemActivity extends MenyActivity {
         s.setOnClickListener(v -> startActivity(new Intent(this, LydActivity.class))); return s;
     }
     /** Feltet under Ring familien. Bytter rolig mellom det som er nytt. Er det ingenting, er feltet borte. */
-    private static List<String> sjakk = new ArrayList<>(); private static long sjakkHentet; private static int nr, sjakkNr; private static final long BYTT = 14_000; private FrameLayout felt; private List<Nytt> nytt = new ArrayList<>();
+    private static List<String> sjakk = new ArrayList<>(); private static long sjakkHentet; private static int nr, sjakkNr = -1; private static final long BYTT = 14_000; private FrameLayout felt; private List<Nytt> nytt = new ArrayList<>();
     private final Runnable bytt = new Runnable() { @Override public void run() { if (felt != null && nytt.size() > 1 && !trykker) { nr++; if (nytt.get(nr % nytt.size()).lang) sjakkNr++; finnNytt(); visNytt(true); } hoved.removeCallbacks(this); hoved.postDelayed(this, BYTT); } };
     private void hentSjakk() { if (sjakkHentet == 0 || SystemClock.elapsedRealtime() - sjakkHentet > 3600_000) bak.execute(() -> { List<String> s = Sjakk.nytt(this); hoved.post(() -> { sjakkHentet = SystemClock.elapsedRealtime(); boolean ny = !s.equals(sjakk); sjakk = s; if (ny) tegn(); }); }); }
     private void finnNytt() { Oppsett o = Oppsett.les(this); nytt = Nytt.finn(this, LocalDate.now(Kalender.NORGE), tomming, o.soppelDager, o.steder.isEmpty() ? 68.7 : o.steder.get(0).lat, sjakk, sjakkNr, () -> { sjakkNr++; finnNytt(); visNytt(true); hoved.removeCallbacks(bytt); hoved.postDelayed(bytt, BYTT); }); }
