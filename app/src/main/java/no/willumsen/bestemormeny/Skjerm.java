@@ -15,7 +15,7 @@ abstract class Skjerm extends Activity {
     private static final long RO = 4 * 60_000L; // før skjermen slukker etter fem minutter
     private final Handler ro = new Handler(Looper.getMainLooper());
     private final Runnable tilBildene = () -> {
-        if (Peker.paa() || KnappService.samtale || getSystemService(AudioManager.class).isMusicActive() && !RadioService.lyder()) { vent(); return; } // noe spilles eller noen ringer
+        if (KnappService.samtale || getSystemService(AudioManager.class).isMusicActive() && !RadioService.lyder()) { vent(); return; } // noe spilles eller noen ringer
         MenyActivity.bilder(this);
     };
     private void vent() { ro.removeCallbacks(tilBildene); if (ROLIGE.contains(getClass())) ro.postDelayed(tilBildene, RO); }

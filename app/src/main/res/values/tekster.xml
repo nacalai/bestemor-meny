@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="trykk_forklaring">Henter fram ansiktene i GrandmaCall når «Ring familien» velges. Kan ikke lese det som står på skjermen.</string>
+    <string name="trykk_forklaring">Henter fram ansiktene i GrandmaCall når «Ring familien» velges. Viser også pekeren og utfører trykkene når noen i familien hjelper til på skjermen. Kan ikke lese det som står på skjermen.</string>
 </resources>

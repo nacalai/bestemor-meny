@@ -12,7 +12,8 @@ import org.json.*;
 
 /**
  * Liten statusside for familien, bare på Tailscale-adressen (100.64.0.0/10 på et tun-grensesnitt).
- * Viser teknisk drift: batteri, versjon, manglende apper og adb-port. Viser også om nettbrettet er i bruk og hva slags side som er oppe, men aldri skjerm, kamera, lyd, eller hva hun ser og leser. Det står på nettbrettet at familien kan se dette.
+ * Viser teknisk drift: batteri, versjon, manglende apper og adb-port. Viser også om nettbrettet er i bruk og hva slags side som er oppe, men aldri kamera, lyd, eller hva hun ser og leser. Det står på nettbrettet at familien kan se dette.
+ * Selve skjermen vises bare for den som har logget inn med passord (Inngang), og da står pekeren merket «Familien» framme hele tiden.
  */
 final class Status extends Thread {
     static final int PORT = 8765;
@@ -51,10 +52,10 @@ final class Status extends Thread {
         if (!erTailscale(k.getInetAddress()) || !k.getLocalAddress().equals(tailscale())) return;
         k.setSoTimeout(8000);
         InputStream inn = new BufferedInputStream(k.getInputStream()); String[] d = linje(inn).split(" ");
-        String metode = d.length > 0 ? d[0] : "", sti = d.length > 1 ? d[1] : "", type = "application/json", vert = "", fra = ""; int lengde = 0;
+        String metode = d.length > 0 ? d[0] : "", sti = d.length > 1 ? d[1] : "", type = "application/json", vert = "", fra = "", kaker = "", ekstra = ""; int lengde = 0;
         for (int n = 0; n < 60; n++) {
             String h = linje(inn); if (h.isEmpty()) break; int p = h.indexOf(':'); if (p < 0) continue; String navn = h.substring(0, p).toLowerCase(Locale.ROOT), v = h.substring(p + 1).trim();
-            if (navn.equals("host")) vert = v; else if (navn.equals("origin")) fra = v; else if (navn.equals("content-length")) try { lengde = Integer.parseInt(v); } catch (NumberFormatException e) { lengde = -1; }
+            if (navn.equals("host")) vert = v; else if (navn.equals("origin")) fra = v; else if (navn.equals("cookie")) kaker = v; else if (navn.equals("content-length")) try { lengde = Integer.parseInt(v); } catch (NumberFormatException e) { lengde = -1; }
         }
         byte[] b; int kode = 200;
         // Andre nettsider skal ikke kunne lese eller endre noe gjennom nettleseren til den som er logget på Tailscale.
@@ -65,8 +66,12 @@ final class Status extends Thread {
             else if (metode.equals("GET") && sti.equals("/status")) b = tekst(status().toString(2));
             else if (metode.equals("GET") && sti.equals("/")) { try (InputStream f = c.getAssets().open("panel.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
             else if (metode.equals("GET") && sti.equals("/logg")) b = tekst(Logg.les(c).toString());
-            else if (metode.equals("GET") && (sti.equals("/andre/status") || sti.equals("/andre/logg")) || metode.equals("POST") && sti.matches("/andre/(hent|pek/pa|pek/av)")) try { b = andre(metode, sti.substring(6)); } catch (IOException e) { kode = 502; b = tekst("{\"feil\":\"ingen kontakt\"}"); }
+            else if (metode.equals("GET") && (sti.equals("/andre/status") || sti.equals("/andre/logg")) || metode.equals("POST") && sti.equals("/andre/hent")) try { b = andre(metode, sti.substring(6)); } catch (IOException e) { kode = 502; b = tekst("{\"feil\":\"ingen kontakt\"}"); }
             else if (metode.equals("GET") && sti.equals("/styr")) { try (InputStream f = c.getAssets().open("styr.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
+            else if (metode.equals("GET") && sti.equals("/skjerm")) { try (InputStream f = c.getAssets().open("skjerm.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
+            else if (metode.equals("GET") && sti.equals("/skjerm/status")) b = tekst(new JSONObject().put("prove", Dev.pa(c)).put("harPassord", Inngang.harPassord(c)).put("inne", Inngang.slipperInn(c, kaker)).put("sperret", Inngang.sperret()).put("kan", SkjermService.kan(c)).put("tilstand", tilstand()).put("gjor", gjor()).toString());
+            else if (metode.equals("POST") && sti.equals("/skjerm/inn")) { String n = lengde > 1000 ? null : Inngang.inn(c, new String(kropp(inn, lengde), StandardCharsets.UTF_8)); if (n == null) { kode = 401; b = tekst(new JSONObject().put("sperret", Inngang.sperret()).toString()); } else { ekstra = "Set-Cookie: inne=" + n + "; Path=/skjerm; HttpOnly; SameSite=Strict; Max-Age=31536000\r\n"; b = tekst("{\"ok\":true}"); } }
+            else if (metode.equals("POST") && sti.equals("/skjerm/tilbud")) { if (!Inngang.slipperInn(c, kaker) || fra.isEmpty()) { kode = 401; b = tekst("{}"); } else { String a = SkjermService.kobleTil(c.getApplicationContext(), new String(kropp(inn, Math.min(lengde, 60_000)), StandardCharsets.UTF_8)); if (a == null) kode = 503; b = tekst(a == null ? "" : a); type = "text/plain"; } }
             else if (metode.equals("GET") && sti.equals("/lokalt")) b = tekst(Lokalt.les(c).put("prove", Dev.pa(c)).toString());
             else if (metode.equals("GET") && sti.equals("/bilder")) { JSONArray a = new JSONArray(); for (File f : Lokalt.bilder(c)) a.put(f.getName()); b = tekst(a.toString()); }
             else if (metode.equals("GET") && sti.matches("/bilde/\\d+\\.jpg")) { File f = new File(Lokalt.bildemappe(c), sti.substring(7)); if (f.isFile()) { b = java.nio.file.Files.readAllBytes(f.toPath()); type = "image/jpeg"; } else { kode = 404; b = new byte[0]; } }
@@ -78,14 +83,13 @@ final class Status extends Thread {
             }
             else if (metode.equals("POST") && sti.matches("/slettbilde/\\d+\\.jpg")) { new File(Lokalt.bildemappe(c), sti.substring(12)).delete(); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/serie")) { String n = null; try { n = Nrk.leggInn(c, new String(kropp(inn, lengde), StandardCharsets.UTF_8)); } catch (IOException e) { android.util.Log.w("Meny", "Serie: " + e.getMessage()); } if (n == null) kode = 400; b = tekst(new JSONObject().put("lagtInn", n == null ? "" : n).toString()); if (n != null) Logg.skriv(c, "fjern", "TV-program lagt inn"); if (n != null) c.sendBroadcast(new android.content.Intent(KnappService.NYTT_OPPSETT).setPackage(c.getPackageName())); }
-            else if (metode.equals("POST") && sti.matches("/pek/(pa|av)")) b = tekst(new JSONObject().put("ok", Peker.vis(c.getApplicationContext(), sti.endsWith("pa"))).toString());
             else if (metode.equals("POST") && sti.equals("/hent")) { hent.run(); Logg.skriv(c, "fjern", "Oppsettet hentet på nytt"); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/oppdater")) { OppdaterJobb.na(c); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/adb")) b = tekst(new JSONObject().put("slattPa", sikreAdb(c)).put("porter", new JSONArray(apnePorter())).toString());
             else { kode = 404; b = tekst("{\"feil\":\"ukjent\"}"); }
-        } catch (JSONException | java.time.DateTimeException e) { kode = 400; b = tekst("{\"feil\":\"ugyldig\"}"); }
+        } catch (JSONException | java.time.DateTimeException | java.security.GeneralSecurityException e) { kode = 400; b = tekst("{\"feil\":\"ugyldig\"}"); }
         OutputStream s = k.getOutputStream();
-        s.write(("HTTP/1.1 " + kode + " OK\r\nContent-Type: " + type + (type.startsWith("image") ? "" : "; charset=utf-8") + "\r\nContent-Length: " + b.length + "\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+        s.write(("HTTP/1.1 " + kode + " OK\r\nContent-Type: " + type + (type.startsWith("image") ? "" : "; charset=utf-8") + "\r\nContent-Length: " + b.length + "\r\n" + ekstra + "Cache-Control: no-store\r\nX-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
         s.write(b); s.flush();
     }
     private static byte[] tekst(String s) { return s.getBytes(StandardCharsets.UTF_8); }
@@ -120,7 +124,7 @@ final class Status extends Thread {
         Intent b = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         SharedPreferences p = Oppsett.lager(c);
         return new JSONObject()
-            .put("tilstand", tilstand()).put("peker", Peker.paa()).put("gjor", gjor()).put("ferdigOm", SpillerActivity.slutter > System.currentTimeMillis() ? (SpillerActivity.slutter - System.currentTimeMillis()) / 60_000 + 1 : 0).put("adresse", adresse()).put("skjermPa", c.getSystemService(PowerManager.class).isInteractive())
+            .put("skjerm", SkjermService.kan(c)).put("deler", SkjermService.deler()).put("tilstand", tilstand()).put("gjor", gjor()).put("ferdigOm", SpillerActivity.slutter > System.currentTimeMillis() ? (SpillerActivity.slutter - System.currentTimeMillis()) / 60_000 + 1 : 0).put("adresse", adresse()).put("skjermPa", c.getSystemService(PowerManager.class).isInteractive())
             .put("sistTatt", KnappService.sistTatt == 0 ? "" : new Date(KnappService.sistTatt).toString())
             .put("prove", Dev.pa(c))
             .put("versjon", BuildConfig.VERSION_NAME).put("versjonskode", BuildConfig.VERSION_CODE)

@@ -1,70 +1,31 @@
 package no.willumsen.bestemormeny;
 
-import android.animation.ValueAnimator;
-import android.content.Context;
 import android.graphics.*;
-import android.os.*;
-import android.provider.Settings;
+import android.os.SystemClock;
 import android.view.*;
 
-/**
- * En liten ring som viser hvor den som fjernstyrer peker. Slås på fra kontrollsiden.
- * Et usynlig lag tar imot trykkene fra RustDesk, så ingenting på skjermen blir trykket på mens det pekes.
- * Tar hun selv på skjermen, eller ringer det, forsvinner laget straks. Ellers går det bort etter tre minutter uten peking.
- */
+/** Pekeren til den som hjelper til: en stor pil merket «Familien». Den står framme så lenge noen ser skjermen, så det aldri skjer i det skjulte. */
 final class Peker extends View {
-    private static final long TID = 3 * 60_000L;
-    private static final int FRA_HJELPER = 0x800; // MotionEvent.FLAG_IS_ACCESSIBILITY_EVENT: trykket kommer fra RustDesk, ikke fra en finger
-    private static final Handler hoved = new Handler(Looper.getMainLooper());
-    private static volatile Peker denne;
-
-    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final ValueAnimator puls = ValueAnimator.ofFloat(0, 1);
-    private final Context c; private final int r; private float x = -1, y; private long sist = SystemClock.elapsedRealtime(), trykket; private boolean nede;
-
-    private Peker(Context c) {
-        super(c); this.c = c; r = MenyActivity.dp(c, 19);
-        puls.setDuration(1400); puls.setRepeatCount(ValueAnimator.INFINITE); puls.addUpdateListener(a -> { if (x >= 0) invalidate(); });
-        setContentDescription("Familien peker");
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final Path pil = new Path(); private float x = .5f, y = .5f; private long trykket; private final long fra = SystemClock.uptimeMillis();
+    Peker(android.content.Context c) { super(c); setContentDescription("Familien ser skjermen"); p.setTypeface(Typeface.create(MenyActivity.skrift(c), Typeface.BOLD)); }
+    WindowManager.LayoutParams plass() {
+        WindowManager.LayoutParams l = new WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
+        l.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; l.setFitInsetsTypes(0); return l;
     }
-    static boolean paa() { return denne != null; }
-
-    /** Svarer nei hvis noen ringer eller skjermen er av. */
-    static boolean vis(Context c, boolean ja) {
-        if (ja && (KnappService.samtale || RingerService.ringer || !Settings.canDrawOverlays(c) || !c.getSystemService(PowerManager.class).isInteractive())) return false;
-        hoved.post(() -> { if (ja) start(c); else stopp(); }); return true;
-    }
-    private static void start(Context c) {
-        if (denne != null) { denne.sist = SystemClock.elapsedRealtime(); return; }
-        Peker k = new Peker(c); WindowManager.LayoutParams l = new WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
-        l.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; l.setFitInsetsTypes(0);
-        try { c.getSystemService(WindowManager.class).addView(k, l); } catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist pekeren", e); return; }
-        denne = k; k.puls.start(); hoved.postDelayed(k.vakt, 300); Logg.skriv(c, "fjern", "Peking på skjermen slått på");
-    }
-    static void stopp() {
-        Peker k = denne; if (k == null) return; denne = null; hoved.removeCallbacks(k.vakt); k.puls.cancel();
-        try { k.c.getSystemService(WindowManager.class).removeViewImmediate(k); } catch (RuntimeException ignorert) { }
-    }
-    private final Runnable vakt = new Runnable() {
-        @Override public void run() {
-            if (denne != Peker.this) return;
-            if (SystemClock.elapsedRealtime() - sist > TID || RingerService.ringer || KnappService.naaSamtale() || !c.getSystemService(PowerManager.class).isInteractive()) { stopp(); return; }
-            hoved.postDelayed(this, 300);
-        }
-    };
-    @Override public boolean onTouchEvent(MotionEvent e) {
-        if ((e.getFlags() & FRA_HJELPER) == 0 && e.getDeviceId() > 0 && !e.isFromSource(InputDevice.SOURCE_MOUSE)) { stopp(); return true; } // hennes egen finger
-        int[] s = new int[2]; getLocationOnScreen(s); x = e.getRawX() - s[0]; y = e.getRawY() - s[1]; sist = SystemClock.elapsedRealtime();
-        int a = e.getActionMasked(); if (a == MotionEvent.ACTION_DOWN) { nede = true; trykket = sist; } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) nede = false;
-        invalidate(); return true;
-    }
+    void flytt(float nx, float ny, boolean trykk) { x = nx; y = ny; if (trykk) trykket = SystemClock.uptimeMillis(); invalidate(); }
     @Override protected void onDraw(Canvas k) {
-        if (x < 0) return; float f = (float) puls.getAnimatedValue(), t = Math.min(1, (SystemClock.elapsedRealtime() - trykket) / 350f);
-        // Bølgen utover fanger blikket også når ringen står stille.
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * .12f); p.setColor(MenyActivity.KORALL); p.setAlpha((int) (170 * (1 - f))); k.drawCircle(x, y, r * (1 + f * .9f), p);
-        float g = r * (1.35f - .35f * t); // lander der det pekes
-        p.setStyle(Paint.Style.FILL); p.setColor(MenyActivity.KORALL); p.setAlpha(nede ? 110 : 60); k.drawCircle(x, y, g, p);
-        p.setStyle(Paint.Style.STROKE); p.setColor(Color.WHITE); p.setAlpha(255); p.setStrokeWidth(r * .42f); k.drawCircle(x, y, g, p);
-        p.setColor(MenyActivity.KORALL); p.setStrokeWidth(r * .24f); k.drawCircle(x, y, g, p);
+        float e = Math.min(getWidth(), getHeight()) / 800f, px = x * getWidth(), py = y * getHeight(); long na = SystemClock.uptimeMillis();
+        float t = (na - trykket) / 450f;
+        if (trykket > 0 && t < 1) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5 * e); p.setColor(MenyActivity.KORALL); p.setAlpha((int) (255 * (1 - t))); k.drawCircle(px, py, (10 + 34 * t) * e, p); }
+        // Merkelappen snus når pilen er nær kanten, så den alltid kan leses.
+        String s = "Familien"; p.setStyle(Paint.Style.FILL); p.setTextSize(19 * e); float b = p.measureText(s) + 22 * e, h = 32 * e, lx = px + 28 * e, ly = py + 40 * e;
+        if (lx + b > getWidth()) lx = px - b - 4 * e; if (ly + h > getHeight()) ly = py - h - 8 * e;
+        p.setColor(MenyActivity.PLOMME); k.drawRoundRect(lx, ly, lx + b, ly + h, h / 2, h / 2, p); p.setColor(Color.WHITE); k.drawText(s, lx + 11 * e, ly + 22.5f * e, p);
+        pil.rewind(); float[] q = {0, 0, 0, 40, 9.5f, 31.5f, 16, 46, 23, 43, 16.8f, 29, 29, 29};
+        for (int i = 0; i < q.length; i += 2) if (i == 0) pil.moveTo(px, py); else pil.lineTo(px + q[i] * e, py + q[i + 1] * e); pil.close();
+        p.setStrokeJoin(Paint.Join.ROUND); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(7 * e); p.setColor(Color.WHITE); k.drawPath(pil, p); p.setStyle(Paint.Style.FILL); p.setColor(MenyActivity.KORALL); k.drawPath(pil, p);
+        // Videoen får bare nye bilder når noe tegnes. Tett i starten, så skjermen kommer fram med en gang, og siden ett i sekundet.
+        if (trykket > 0 && t < 1) postInvalidateOnAnimation(); else postInvalidateDelayed(na - fra < 4000 ? 60 : 1000);
     }
 }
