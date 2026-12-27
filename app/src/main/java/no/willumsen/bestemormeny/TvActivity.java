@@ -124,7 +124,7 @@ public class TvActivity extends Skjerm {
             if (!lyd) {
                 LinearLayout k = new LinearLayout(this); k.setClipChildren(false); int egne = Nrk.fortsett(this, false).size();
                 if (egne > 1) { // ett alene står alt stort øverst
-                    LinearLayout m = knapp("Programmene dine", R.drawable.spill, MenyActivity.KORALL); TextView n = tekst(String.valueOf(egne), 32); n.setTextColor(0xFFB23A28); n.setGravity(Gravity.CENTER); n.setMinWidth(d(56)); n.setPadding(d(14), d(2), d(14), d(2)); n.setBackground(MenyActivity.flate(this, Color.WHITE, 26)); m.addView(n);
+                    LinearLayout m = knapp("Programmene dine", R.drawable.merke, MenyActivity.PLOMME); TextView n = tekst(String.valueOf(egne), 32); n.setTextColor(MenyActivity.PLOMME); n.setGravity(Gravity.CENTER); n.setMinWidth(d(56)); n.setPadding(d(14), d(2), d(14), d(2)); n.setBackground(MenyActivity.flate(this, Color.WHITE, 26)); m.addView(n);
                     m.setContentDescription("Programmene dine, " + egne); m.setOnClickListener(v -> startActivity(new Intent(this, TvActivity.class).putExtra("visning", "fortsett").putExtra("tittel", "Programmene dine"))); k.addView(m, marg(1));
                 }
                 LinearLayout a = knapp("Alle programmer", R.drawable.rutenett, MenyActivity.PLOMME); a.setOnClickListener(v -> startActivity(new Intent(this, TvActivity.class).putExtra("visning", "temaer").putExtra("tittel", "Alle programmer"))); k.addView(a, marg(1));
@@ -184,7 +184,8 @@ public class TvActivity extends Skjerm {
         boolean del = !direkte && !p.navn.isEmpty() && !p.tittel.startsWith(p.navn); String igjen = startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : "";
         TextView o = tekst(direkte ? p.tittel : startet ? igjen : del ? p.tittel : "", 26); o.setMaxLines(1); o.setEllipsize(TextUtils.TruncateAt.END); o.setTextColor(direkte ? ROD : 0xFFB23A28); o.setIncludeFontPadding(false); TextView t = tekst(direkte ? sendes(p) : p.navn.isEmpty() ? p.tittel : p.navn, 34); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); t.setIncludeFontPadding(false); t.setLineSpacing(0, .95f); t.setGravity(Gravity.CENTER_VERTICAL); t.setAutoSizeTextTypeUniformWithConfiguration(25, 34, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(t, new LinearLayout.LayoutParams(-1, d(76))); if (o.length() > 0) h.addView(o);
         b.addView(h, new LinearLayout.LayoutParams(-1, -2));
-        TextView s = MenyActivity.pille(this, direkte ? "Se " + p.tittel : startet ? "Fortsett der du slapp" : p.serie.isEmpty() ? "Se nå" : "Se neste episode", 33, R.drawable.spill); s.setGravity(Gravity.CENTER); s.setClickable(false); s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, d(80)); q.topMargin = d(12); b.addView(s, q); v.addView(b);
+        // Den eneste oransje knappen i innholdet: oransje spiller av, mørk åpner en liste.
+        LinearLayout s = knapp(direkte ? "Se " + p.tittel : startet ? "Fortsett der du slapp" : p.serie.isEmpty() ? "Se nå" : "Se neste episode", R.drawable.spill, MenyActivity.KORALL); s.setElevation(0); s.setClickable(false); s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, d(80)); q.topMargin = d(12); b.addView(s, q); v.addView(b);
         v.setContentDescription((startet ? "Fortsett å se " : "Se ") + t.getText() + ". " + o.getText()); v.setOnClickListener(x -> apne(p)); return v;
     }
     private static String sendes(Nrk.Program p) { return p.under.split("\n")[0].replaceFirst("^Klokka [0-9.]+: ", ""); }
@@ -206,7 +207,7 @@ public class TvActivity extends Skjerm {
     private LinearLayout knapp(String s, int symbol, int farge) {
         LinearLayout k = ark(); k.setOrientation(LinearLayout.HORIZONTAL); k.setGravity(Gravity.CENTER); k.setBackground(MenyActivity.flate(this, farge, 32));
         ImageView i = new ImageView(this); i.setImageResource(symbol); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); k.addView(i, new LinearLayout.LayoutParams(d(40), d(40)));
-        TextView t = tekst(s, 36); t.setTextColor(Color.WHITE); t.setPadding(d(18), 0, d(18), 0); k.addView(t); return k;
+        TextView t = tekst(s, 36); t.setTextColor(Color.WHITE); t.setPadding(d(16), 0, d(14), 0); t.setMaxLines(1); k.addView(t); return k;
     }
     /** Det hun holder på med: stort bilde, og under det avspillingssymbol, navn, tid igjen og tydelig framdrift. Ett trykk fortsetter. */
     private View stort(Nrk.Program p) {
