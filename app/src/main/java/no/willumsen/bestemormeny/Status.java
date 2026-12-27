@@ -114,8 +114,8 @@ final class Status extends Thread {
     private static final Set<String> SPORRES = java.util.concurrent.ConcurrentHashMap.newKeySet(); private static volatile byte[] andreLogg = "[]".getBytes(StandardCharsets.UTF_8);
     /** Svarer med en gang med det vi vet, og spør i bakgrunnen. Et nettbrett i dyp hvile kan bruke et halvt minutt på å våkne, og ingen skal stå i kø bak det. */
     private byte[] andre(String sti) {
-        if (SPORRES.add(sti)) SPOR.execute(() -> { try {
-            for (int i = 0; i < (sti.equals("/hent") ? 4 : 1); i++) try { byte[] b = spor(sti.equals("/hent") ? "POST" : "GET", sti); if (sti.equals("/logg")) andreLogg = b; else if (sti.equals("/status")) Oppsett.lager(c).edit().putString("andre", new String(b, StandardCharsets.UTF_8)).putLong("andreHort", System.currentTimeMillis()).apply(); break; } catch (IOException e) { SystemClock.sleep(1000); }
+        if ((!sti.equals("/logg") || System.currentTimeMillis() - Oppsett.lager(c).getLong("andreHort", 0) < 60_000) && SPORRES.add(sti)) SPOR.execute(() -> { try {
+            for (int i = 0; i < (sti.equals("/logg") ? 1 : 8); i++) try { byte[] b = spor(sti.equals("/hent") ? "POST" : "GET", sti); if (sti.equals("/logg")) andreLogg = b; else if (sti.equals("/status")) Oppsett.lager(c).edit().putString("andre", new String(b, StandardCharsets.UTF_8)).putLong("andreHort", System.currentTimeMillis()).apply(); break; } catch (IOException e) { SystemClock.sleep(1000); }
         } catch (RuntimeException e) { android.util.Log.w("Meny", "Det andre nettbrettet: " + e); } finally { SPORRES.remove(sti); } });
         if (sti.equals("/logg")) return andreLogg; SharedPreferences p = Oppsett.lager(c); JSONObject o; try { o = new JSONObject(p.getString("andre", "{}")); } catch (JSONException e) { o = new JSONObject(); }
         try { o.put("hort", p.getLong("andreHort", 0)).put("naa", System.currentTimeMillis()); } catch (JSONException ignorert) { } return tekst(o.toString());
@@ -124,7 +124,7 @@ final class Status extends Thread {
     private byte[] spor(String metode, String sti) throws IOException {
         InetAddress a = InetAddress.getByName(Dev.pa(c) ? "bestemortablet" : "8483a"); if (!erTailscale(a)) throw new IOException("ikke på Tailscale");
         try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(a, PORT), 25_000); s.setSoTimeout(15_000); s.getOutputStream().write((metode + " " + sti + " HTTP/1.1\r\nHost: " + a.getHostAddress() + ":" + PORT + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII)); s.getOutputStream().flush();
+            s.connect(new InetSocketAddress(a, PORT), 5000); s.setSoTimeout(15_000); s.getOutputStream().write((metode + " " + sti + " HTTP/1.1\r\nHost: " + a.getHostAddress() + ":" + PORT + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII)); s.getOutputStream().flush();
             InputStream i = new BufferedInputStream(s.getInputStream()); if (!linje(i).contains(" 200 ")) throw new IOException("avvist"); while (!linje(i).isEmpty()) { } byte[] b = Oppsett.les(i, 300_000);
             if (!sti.equals("/status")) return b; try { return tekst(new JSONObject(new String(b, StandardCharsets.UTF_8)).put("adresse", a.getHostAddress()).toString()); } catch (JSONException e) { throw new IOException(e); }
         }
