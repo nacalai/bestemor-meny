@@ -20,7 +20,7 @@ public class OversiktActivity extends Skjerm {
     private final Handler hoved = new Handler(Looper.getMainLooper()); private final ExecutorService bak = Executors.newFixedThreadPool(5);
     private static final String[] NAVN = {"For deg", "Serier", "Filmer"}, TEMA = {"", "drama-serier", "film"}; private static final int[] SYMBOL = {R.drawable.hjerte, R.drawable.serie, R.drawable.film};
     private int valgt, runde, start = -1; private boolean feilet;
-    private FrameLayout rot, scene, teppe; private View toppflate; private ScrollView rull; private LinearLayout innhold; private ImageView bakgrunn; private String vistBilde = ""; private LinearLayout helt; private Rad direkte, mine, tips; private TextView melding;
+    private FrameLayout rot, scene, teppe; private View toppflate; private ScrollView rull; private LinearLayout innhold; private ImageView bakgrunn; private String vistBilde = ""; private LinearLayout helt; private Rad direkte, mine, tips, sendinger; private TextView melding;
     private final List<Nrk.Program> kanaler = new ArrayList<>(); private final List<Runnable> venter = new ArrayList<>(); private List<Forslag> forslag = new ArrayList<>();
 
     @Override protected void onCreate(Bundle b) { super.onCreate(b); valgt = b != null ? b.getInt("valgt") : getIntent().getIntExtra("valgt", 0); if (b != null) start = b.getInt("rull"); bygg(); }
@@ -32,7 +32,7 @@ public class OversiktActivity extends Skjerm {
 
     // --- rammen
     private void bygg() {
-        runde++; vistBilde = ""; venter.clear(); forslag = new ArrayList<>(); direkte = mine = tips = null; rot = new FrameLayout(this); rot.setBackgroundColor(NATT);
+        runde++; vistBilde = ""; venter.clear(); forslag = new ArrayList<>(); direkte = mine = tips = sendinger = null; rot = new FrameLayout(this); rot.setBackgroundColor(NATT);
         rull = new ScrollView(this); rull.setVerticalScrollBarEnabled(false); rull.setOverScrollMode(View.OVER_SCROLL_NEVER); scene = new FrameLayout(this); rull.addView(scene, new FrameLayout.LayoutParams(-1, -2)); rot.addView(rull, new FrameLayout.LayoutParams(-1, -1));
         teppe = new FrameLayout(this); scene.addView(teppe, new FrameLayout.LayoutParams(-1, d(470))); bakgrunn = new ImageView(this); bakgrunn.setScaleType(ImageView.ScaleType.CENTER_CROP); bakgrunn.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, -1); p.leftMargin = d(420); teppe.addView(bakgrunn, p);
         View v = new View(this); GradientDrawable a = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, null), b = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, null), c = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, null);
@@ -41,13 +41,17 @@ public class OversiktActivity extends Skjerm {
         helt = new LinearLayout(this); helt.setOrientation(LinearLayout.VERTICAL); helt.setPadding(d(KANT), 0, d(KANT), 0); innhold.addView(helt, new LinearLayout.LayoutParams(-1, d(318)));
         melding = tekst("", 32); melding.setGravity(Gravity.CENTER); melding.setVisibility(View.GONE); innhold.addView(melding, new LinearLayout.LayoutParams(-1, d(200)));
         toppflate = new View(this); toppflate.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{NATT, NATT, NATT, 0x0024121C})); toppflate.setAlpha(0); rot.addView(toppflate, new FrameLayout.LayoutParams(-1, d(136)));
-        LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(KANT), d(22), d(KANT), 0); for (int i = 0; i < 3; i++) topp.addView(fane(i), fp()); topp.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
+        LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(KANT), d(22), d(KANT), 0); for (int i = 0; i < 3; i++) topp.addView(fane(i), fp()); topp.addView(sokeknapp(), fp()); topp.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
         TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setOnClickListener(x -> finish()); topp.addView(til); rot.addView(topp, new FrameLayout.LayoutParams(-1, d(104)));
         rull.setOnScrollChangeListener((x, l, t, ol, ot) -> { toppflate.setAlpha(Math.min(1, t / (float) d(90))); naer(); }); setContentView(rot); getWindow().setNavigationBarColor(NATT); MenyActivity.rent(this);
         if (valgt == 0) forDeg(); else tema();
         if (start > 0) { int s = start; start = -1; hoved.postDelayed(() -> rull.scrollTo(0, s), 400); }
     }
     private LinearLayout.LayoutParams fp() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, d(80)); p.rightMargin = d(16); return p; }
+    private View sokeknapp() {
+        LinearLayout k = new LinearLayout(this); k.setGravity(Gravity.CENTER); k.setPadding(d(24), 0, d(30), 0); GradientDrawable g = new GradientDrawable(); g.setCornerRadius(d(Rad.RUND)); g.setColor(0xFF5C3A4A); g.setStroke(d(3), 0xFFBFA0A6); k.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x44FFFFFF), g, null)); k.setElevation(d(5));
+        ImageView s = new ImageView(this); s.setImageResource(R.drawable.sok); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(d(36), d(36)); q.rightMargin = d(12); k.addView(s, q); TextView t = tekst("Søk", 35); t.setIncludeFontPadding(false); k.addView(t); k.setOnClickListener(v -> startActivity(new Intent(this, SokActivity.class).putExtra("forst", "tv"))); return k;
+    }
     private View fane(int n) {
         boolean paa = n == valgt; LinearLayout k = new LinearLayout(this); k.setGravity(Gravity.CENTER); k.setPadding(d(24), 0, d(30), 0); GradientDrawable g = new GradientDrawable(); g.setCornerRadius(d(Rad.RUND)); g.setColor(paa ? Color.WHITE : 0xFF5C3A4A); if (!paa) g.setStroke(d(3), 0xFFBFA0A6); k.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x44FFFFFF), g, null)); k.setElevation(d(5));
         ImageView s = new ImageView(this); s.setImageResource(SYMBOL[n]); s.setImageTintList(android.content.res.ColorStateList.valueOf(paa ? MenyActivity.PLOMME : Color.WHITE)); s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(d(38), d(38)); q.rightMargin = d(14); k.addView(s, q);
@@ -61,7 +65,8 @@ public class OversiktActivity extends Skjerm {
 
     // --- For deg
     private void forDeg() {
-        int r = runde; mine = rad("Fortsett å se", 389, 194); direkte = rad("Direkte nå", 389, 186); tips = rad("Forslag til deg", BREDDE, HOYDE); fyllMine(); if (!kanaler.isEmpty()) fyllDirekte();
+        int r = runde; mine = rad("Fortsett å se", 389, 194); direkte = rad("Direkte nå", 389, 186); sendinger = rad("Nyhetssendinger", BREDDE, HOYDE); tips = rad("Forslag til deg", BREDDE, HOYDE); fyllMine(); if (!kanaler.isEmpty()) fyllDirekte();
+        bak.execute(() -> { List<Nrk.Program> n = Nrk.nyheter(this); hoved.post(() -> { if (r != runde || isDestroyed()) return; List<Rad.Kort> l = new ArrayList<>(); for (Nrk.Program p : n) { Rad.Kort k = new Rad.Kort(p.navn, p.bilde, () -> KinoActivity.spill(this, p)); k.under = Kalender.stor(p.tittel); l.add(k); } sendinger.sett(l); }); });
         bak.execute(() -> { try { List<Nrk.Program> a = Nrk.aktuelt(this); List<Runnable> v = new ArrayList<>(); for (Nrk.Program p : a) v.add(() -> hentRad(r, p.tittel, p.id)); hoved.post(() -> { if (r != runde || isDestroyed()) return; venter.addAll(0, v); naer(); }); } catch (Exception e) { android.util.Log.w("Meny", "Aktuelt: " + e.getMessage()); } });
         bak.execute(() -> { try { Map<String, List<Nrk.Program>> h = new LinkedHashMap<>(); for (String t : new String[]{"drama-serier", "film", "dokumentar"}) for (Map.Entry<String, List<Nrk.Program>> e : Nrk.hyller(this, t).entrySet()) h.put(t + e.getKey(), e.getValue()); List<Forslag> f = finnForslag(h); hoved.post(() -> { if (r != runde || isDestroyed()) return; forslag = f; fyllTips(f); if (Nrk.fortsett(this, false).isEmpty()) fyllMine(); }); } catch (Exception e) { android.util.Log.w("Meny", "Forslag: " + e.getMessage()); } });
         for (String[] t : Nrk.TEMAER) if (!t[0].equals("drama-serier") && !t[0].equals("film")) venter.add(() -> hentRad(r, t[1], t[0]));

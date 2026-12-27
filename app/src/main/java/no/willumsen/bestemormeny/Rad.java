@@ -23,7 +23,7 @@ final class Rad extends LinearLayout {
         rull.setOnScrollChangeListener((v, x, y, a, b) -> { if (x + v.getWidth() > rekke.getWidth() - d(bredde * 2)) fyll(6); });
     }
     /** Nytt innhold uten at raden hopper tilbake til start. */
-    void sett(List<Kort> l) { int for_ = Math.max(6, rekke.getChildCount()); alle = l; undertekst = false; for (Kort k : l) if (!k.under.isEmpty()) undertekst = true; rekke.removeAllViews(); fyll(for_); setVisibility(l.isEmpty() ? GONE : VISIBLE); }
+    void sett(List<Kort> l) { int for_ = Math.max(6, rekke.getChildCount()); if (!alle.isEmpty() && !l.isEmpty() && !alle.get(0).tittel.equals(l.get(0).tittel)) rull.scrollTo(0, 0); /* noe nytt først: vis det */ alle = l; undertekst = false; for (Kort k : l) if (!k.under.isEmpty()) undertekst = true; rekke.removeAllViews(); fyll(for_); setVisibility(l.isEmpty() ? GONE : VISIBLE); }
     private void fyll(int antall) { int fra = rekke.getChildCount(); for (int i = fra; i < Math.min(alle.size(), fra + antall); i++) { LayoutParams p = new LayoutParams(d(bredde), -2); p.rightMargin = d(20); rekke.addView(lag(alle.get(i)), p); } }
     private View lag(Kort k) {
         LinearLayout v = new LinearLayout(getContext()); v.setOrientation(VERTICAL); FrameLayout f = new FrameLayout(getContext()); f.setBackground(MenyActivity.flate(getContext(), 0xFF3A2430, RUND)); f.setClipToOutline(true); f.setClickable(false); f.setFocusable(false);

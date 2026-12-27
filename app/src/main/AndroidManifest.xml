@@ -90,7 +90,7 @@
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/trykk"/>
         </service>
-        <activity android:name=".YtActivity" android:exported="false" android:taskAffinity=".meny"
+        <activity android:name=".SokActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".TvActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>

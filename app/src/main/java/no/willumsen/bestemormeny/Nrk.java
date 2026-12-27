@@ -143,6 +143,14 @@ final class Nrk {
         JSONArray b = o.optJSONArray("contributors"); for (int i = 0; b != null && i < b.length(); i++) { JSONObject x = b.optJSONObject(i); JSONArray n = x == null ? null : x.optJSONArray("name"); if (n == null) continue; List<String> l = new ArrayList<>(); for (int j = 0; j < n.length(); j++) l.add(n.optString(j)); if (!l.isEmpty()) r.medvirkende.add(new String[]{x.optString("role"), String.join(", ", l)}); }
         return r;
     }
+    /** Nyhetssendingene hun kjenner, den siste av hver. */
+    static final List<String> SENDINGER = Arrays.asList("dagsrevyen", "distriktsnyheter-nordnytt", "kveldsnytt", "dagsrevyen-21", "debatten");
+    static List<Program> nyheter(Context c) { List<Program> r = new ArrayList<>(); for (String id : SENDINGER) try { Serie s = serie(c, id); if (s.episoder.isEmpty()) continue; Program p = s.episoder.get(0); p.navn = s.tittel.replace("Distriktsnyheter ", ""); r.add(p); } catch (IOException | JSONException e) { android.util.Log.w("Meny", id + ": " + e.getMessage()); } return r; }
+    static List<Program> sok(Context c, String q) throws IOException, JSONException {
+        JSONArray a = new JSONObject(hent(c, "/search?pageSize=24&q=" + java.net.URLEncoder.encode(q, "UTF-8"), 60 * 60_000L)).getJSONArray("hits"); List<Program> r = new ArrayList<>(); Set<String> har = new HashSet<>();
+        for (int i = 0; i < a.length(); i++) { JSONObject x = a.getJSONObject(i), h = x.optJSONObject("hit"); String t = x.optString("type"); if (h == null || !h.optBoolean("hasRights", true) || !h.optString("sourceMedium", "tv").equals("tv")) continue; Program p = new Program(); p.id = h.optString("id"); p.tittel = h.optString("title"); if (t.equals("serie")) { p.type = "serie"; p.serie = p.id; } JSONObject b = h.optJSONObject("image"); if (b != null) p.bilde = bilde(b.optJSONArray("webImages"), "imageUrl", "pixelWidth"); if (!p.id.isEmpty() && !p.tittel.isEmpty() && har.add(p.id)) r.add(p); }
+        return r;
+    }
     /** NRKs egne forslag til hva som ligner. */
     static List<Program> lignende(Context c, String id) throws IOException, JSONException {
         JSONArray a = new JSONObject(hent(c, "/tv/recommendations/" + id, 6 * 3600_000L)).getJSONObject("_embedded").getJSONArray("recommendations"); List<Program> r = new ArrayList<>();
@@ -284,7 +292,7 @@ final class Nrk {
         List<Program> r = new ArrayList<>(); Set<String> serier = new HashSet<>();
         for (JSONObject o : alle) {
             Program p = Program.av(o); if (!serier.add(p.serie.isEmpty() ? p.id : p.serie)) continue;
-            if (!p.ferdig && System.currentTimeMillis() - o.optLong("tid") < 60 * 86_400_000L) r.add(p);
+            if (!p.ferdig && System.currentTimeMillis() - o.optLong("tid") < (SENDINGER.contains(p.serie) ? 1 : 60) * 86_400_000L) r.add(p); // gårsdagens nyheter er gamle
         }
         return r;
     }

@@ -19,6 +19,7 @@ final class Lokalt {
         JSONObject ut = les(c); String gammel = ut.optString("adresse");
         for (String k : new String[]{"navn", "telefon", "adresse"}) if (inn.has(k)) ut.put(k, kutt(inn.getString(k), 120));
         if (inn.has("folk")) { JSONObject f = inn.getJSONObject("folk"), r = new JSONObject(); for (Iterator<String> i = f.keys(); i.hasNext() && r.length() < 6; ) { String k = i.next(), n = kutt(f.getString(k), 30); if (k.matches("[a-z]{2,20}") && !n.isEmpty()) r.put(k, n); } ut.put("folk", r); new File(c.getFilesDir(), "sted.json").delete(); /* begynner på nytt */ }
+        if (inn.has("ytNokkel")) { String n = inn.getString("ytNokkel").trim(); if (n.isEmpty() || n.matches("[A-Za-z0-9_-]{30,60}")) ut.put("ytNokkel", n); }
         for (String k : new String[]{"sjakk", "sjakkNavn"}) if (inn.has(k)) { ut.put(k, kutt(inn.getString(k), 40)); new File(c.getCacheDir(), "sjakk2.json").delete(); }
         if (!gammel.equals(ut.optString("adresse"))) { ut.remove("tommeId"); new File(c.getCacheDir(), "tomming.json").delete(); }
         if (inn.has("avtaler")) {
