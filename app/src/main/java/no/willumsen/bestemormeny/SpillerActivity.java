@@ -47,25 +47,25 @@ public class SpillerActivity extends Skjerm {
         View fanger = new View(this); fanger.setOnClickListener(v -> { if (fram && !pause) skjul(); else visKnapper(); }); rot.addView(fanger, new FrameLayout.LayoutParams(-1, -1));
         venter = tekst("Starter …", 36); rot.addView(venter, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
 
-        topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(36), d(24), d(28), d(40)); topp.setBackground(tone(true));
+        topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(36), d(16), d(28), d(12));
         TextView navn = tekst(kanal ? p.tittel : p.tittel, 34); navn.setMaxLines(1); navn.setEllipsize(android.text.TextUtils.TruncateAt.END); topp.addView(navn, new LinearLayout.LayoutParams(0, -2, 1));
         TextView til = MenyActivity.pille(this, "Tilbake", 34, R.drawable.tilbake); til.setOnClickListener(v -> finish()); topp.addView(til);
         rot.addView(topp, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
-        bunn = new LinearLayout(this); bunn.setOrientation(LinearLayout.VERTICAL); bunn.setPadding(d(36), d(50), d(36), d(28)); bunn.setBackground(tone(false));
+        bunn = new LinearLayout(this); bunn.setOrientation(LinearLayout.VERTICAL); bunn.setPadding(d(36), d(4), d(36), d(16));
         if (!kanal) {
             spoler = new Spoler(this, new Spoler.Lytter() {
                 @Override public void drar(long t) { visKnapper(); hoved.removeCallbacks(skjuler); stor.setText(tidspunkt(t) + " av " + tidspunkt(lengde)); stor.setVisibility(View.VISIBLE); angre.setVisibility(View.GONE); }
                 @Override public void slapp(long fra, long til) { stor.setVisibility(View.GONE); visKnapper(); if (fra == til) return; hoppTil(til); if (Math.abs(til - fra) > 45) tilbyAngre(fra); }
-            }); bunn.addView(spoler, new LinearLayout.LayoutParams(-1, d(84)));
+            }); bunn.addView(spoler, new LinearLayout.LayoutParams(-1, d(74)));
         }
-        LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER); r.setPadding(0, d(6), 0, 0);
+        LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER); r.setPadding(0, kanal ? d(14) : 0, 0, 0);
         if (!kanal) r.addView(knapp("Litt tilbake", -30));
         spill = MenyActivity.pille(this, "Pause", 34, 0); spill.setPadding(d(52), 0, d(52), 0); spill.setMinHeight(d(84)); spill.setOnClickListener(v -> settPause(!pause));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2); sp.setMargins(d(28), 0, d(28), 0); r.addView(spill, sp);
         if (!kanal) r.addView(knapp("Litt fram", 30));
-        bunn.addView(r);
-        tid = tekst("", 24); tid.setGravity(Gravity.CENTER); tid.setPadding(0, d(10), 0, 0); if (!kanal) bunn.addView(tid);
+        FrameLayout rad = new FrameLayout(this); rad.addView(r, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); bunn.addView(rad, new LinearLayout.LayoutParams(-1, -2));
+        tid = tekst("", 27); tid.setPadding(0, 0, d(10), 0); if (!kanal) rad.addView(tid, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL));
         rot.addView(bunn, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         stor = tekst("", 64); stor.setPadding(d(44), d(18), d(44), d(18)); stor.setBackground(MenyActivity.flate(this, 0xCC24121C, 40)); stor.setClickable(false); stor.setVisibility(View.GONE); rot.addView(stor, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         angre = MenyActivity.pille(this, "Tilbake dit du var", 32, R.drawable.tilbake); angre.setVisibility(View.GONE); angre.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 40)); rot.addView(angre, new FrameLayout.LayoutParams(-2, d(84), Gravity.CENTER));
@@ -142,8 +142,14 @@ public class SpillerActivity extends Skjerm {
     private final Runnable angreBort = () -> angre.setVisibility(View.GONE);
     private void settPause(boolean paa) { pause = paa; js("var p=window.player;p&&p." + (paa ? "pause" : "play") + "()"); spill.setText(paa ? "Spill av" : "Pause"); visKnapper(); }
     private final Runnable skjuler = () -> { if (!pause && startet) skjul(); };
-    private void visKnapper() { fram = true; topp.setVisibility(View.VISIBLE); bunn.setVisibility(View.VISIBLE); volum.setVisibility(View.VISIBLE); hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
-    private void skjul() { fram = false; topp.setVisibility(View.GONE); bunn.setVisibility(View.GONE); volum.setVisibility(View.GONE); }
+    private void visKnapper() { boolean ny = !fram; fram = true; topp.setVisibility(View.VISIBLE); bunn.setVisibility(View.VISIBLE); volum.setVisibility(View.VISIBLE); if (ny) { for (View v : new View[]{topp, bunn, volum}) { v.setAlpha(0f); v.animate().alpha(1).setDuration(200); } } rot.post(() -> plasser(true)); hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
+    private void skjul() { fram = false; topp.setVisibility(View.GONE); bunn.setVisibility(View.GONE); volum.setVisibility(View.GONE); plasser(false); }
+    /** Når knappene er framme, krymper bildet så de ligger rundt det. Da dekkes verken bildet eller teksten til det som blir sagt. */
+    private void plasser(boolean lite) {
+        int h = rot.getHeight(), v = nett.getHeight(); if (h == 0 || v == 0) return; float skala = 1, y = 0;
+        if (lite && fram) { int a = topp.getHeight(), b = h - bunn.getHeight(); if (a == 0 || b == h) return; skala = Math.min(1, (b - a) / (float) v); y = (a + b) / 2f - h / 2f; }
+        nett.animate().scaleX(skala).scaleY(skala).translationY(y).setDuration(220); volum.setTranslationY(y); stor.setTranslationY(y); angre.setTranslationY(y);
+    }
 
     /** Ingen automatisk start av neste: hun velger selv. */
     private void ferdigSett() {
@@ -176,7 +182,6 @@ public class SpillerActivity extends Skjerm {
         finish();
     }
     private void js(String s) { nett.evaluateJavascript("(function(){" + s + "})()", null); }
-    private android.graphics.drawable.Drawable tone(boolean ned) { return new android.graphics.drawable.GradientDrawable(ned ? android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM : android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xDD000000, 0x99000000, 0}); }
     private TextView tekst(String s, int st) { TextView t = new TextView(this); t.setText(s); t.setTextSize(st); t.setTextColor(Color.WHITE); t.setTypeface(MenyActivity.skrift(this)); return t; }
     private int d(int v) { return MenyActivity.dp(this, v); }
 
