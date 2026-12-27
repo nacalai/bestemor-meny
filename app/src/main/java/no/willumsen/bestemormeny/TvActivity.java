@@ -186,7 +186,7 @@ public class TvActivity extends Skjerm {
         b.addView(h, new LinearLayout.LayoutParams(-1, -2));
         // Den eneste oransje knappen i innholdet: oransje spiller av, mørk åpner en liste.
         LinearLayout s = knapp(direkte ? "Se " + p.tittel : startet ? "Fortsett der du slapp" : p.serie.isEmpty() ? "Se nå" : "Se neste episode", R.drawable.spill, MenyActivity.KORALL); s.setElevation(0); s.setClickable(false); s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, d(80)); q.topMargin = d(12); b.addView(s, q); v.addView(b);
-        v.setContentDescription((startet ? "Fortsett å se " : "Se ") + t.getText() + ". " + o.getText()); v.setOnClickListener(x -> apne(p)); return v;
+        v.setContentDescription((startet ? "Fortsett å se " : "Se ") + t.getText() + ". " + o.getText()); v.setOnClickListener(x -> { if (direkte) apne(p); else KinoActivity.spill(this, p); }); return v;
     }
     private static String sendes(Nrk.Program p) { return p.under.split("\n")[0].replaceFirst("^Klokka [0-9.]+: ", ""); }
     /** Kanal som sender nå: navn med blinkende prikk, programmet, når det slutter og hvor langt det er kommet. */
@@ -222,7 +222,7 @@ public class TvActivity extends Skjerm {
         if (serie || !startet) r.addView(u, new LinearLayout.LayoutParams(0, -2, 1)); r.addView(m); h.addView(r);
         if (startet) { LinearLayout l = strek(p.sett, p.sek); l.setBackground(MenyActivity.flate(this, 0x66FFFFFF, 9)); l.setClipToOutline(true); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, d(18)); q.topMargin = d(4); h.addView(l, q); }
         f.addView(h, new LinearLayout.LayoutParams(0, -2, 1)); v.addView(f);
-        v.setContentDescription((startet ? "Fortsett å se: " : "") + (serie ? p.navn + ", " : "") + p.tittel + (startet ? ". " + m.getText() : "")); v.setOnClickListener(x -> apne(p)); return v;
+        v.setContentDescription((startet ? "Fortsett å se: " : "") + (serie ? p.navn + ", " : "") + p.tittel + (startet ? ". " + m.getText() : "")); v.setOnClickListener(x -> { if (startet || p.neste) KinoActivity.spill(this, p); else apne(p); }); return v;
     }
     private TextView merke(String s, int st, int farge) { TextView m = tekst(s, st); m.setTextColor(Color.WHITE); m.setPadding(d(18), d(6), d(20), d(6)); m.setBackground(MenyActivity.flate(this, farge, 26)); return m; }
 
@@ -254,6 +254,7 @@ public class TvActivity extends Skjerm {
     }
     private void apne(Nrk.Program p) {
         if (p.type.equals("radio") || p.type.equals("episode")) { if (RadioService.naa == null || !RadioService.naa.id.equals(p.id)) RadioService.spill(this, p); startActivity(new Intent(this, LydActivity.class)); }
+        else if (!lyd && !video && (p.type.equals("serie") || p.type.equals("program"))) KinoActivity.apne(this, p);
         else if (p.type.equals("spotify")) spotify(p);
         else if (p.type.equals("yt")) { org.json.JSONArray a = new org.json.JSONArray(); try { for (Nrk.Program x : liste) a.put(x.json()); } catch (org.json.JSONException ignorert) { } startActivity(new Intent(this, YtActivity.class).putExtra("liste", a.toString()).putExtra("nr", liste.indexOf(p))); }
         else if (!p.type.equals("program") && !p.type.equals("kanal")) startActivity(new Intent(this, TvActivity.class).putExtra("visning", p.type + ":" + p.id).putExtra("tittel", p.tittel));

@@ -137,8 +137,12 @@ public class SpillerActivity extends Skjerm {
     private void ferdigSett() {
         Nrk.lagre(this, p, lengde, lengde, true); skjul();
         bak.execute(() -> { Nrk.Program n = Nrk.neste(this, p); hoved.post(() -> { if (isDestroyed()) return; if (n == null) { finish(); return; }
-            LinearLayout v = panel("Ferdig! Vil du se neste?"); TextView t = tekst(n.tittel, 30); t.setGravity(Gravity.CENTER); v.addView(t);
-            TextView k = MenyActivity.pille(this, "Se neste", 36, R.drawable.fram); k.setOnClickListener(x -> { try { startActivity(new Intent(this, SpillerActivity.class).putExtra("program", n.json().toString())); } catch (JSONException ignorert) { } finish(); }); rad(v, k); }); });
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); hoved.postDelayed(() -> MenyActivity.bilder(this), 4 * 60_000L); // sovner hun, kommer bildene
+            FrameLayout f = new FrameLayout(this); f.setBackgroundColor(KinoActivity.NATT); f.setClickable(true); ImageView i = KinoActivity.bakteppe(this, f); bak.execute(() -> { android.graphics.Bitmap b = Nyheter.bilde(n.bilde); hoved.post(() -> { if (b != null) i.setImageBitmap(b); }); });
+            LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); v.setGravity(Gravity.CENTER_VERTICAL); v.setPadding(d(60), 0, 0, 0); TextView o = tekst("Episoden er ferdig", 32), t = tekst("Vil du se neste?", 60), e = tekst(n.tittel, 34), m = tekst(n.sek > 0 ? Nrk.minutter(n.sek) : "", 27); o.setTextColor(KinoActivity.ROSA); m.setTextColor(0xFFF3D9CC); e.setMaxLines(2); v.addView(o); v.addView(t); v.addView(e); v.addView(m);
+            LinearLayout ja = KinoActivity.knapp(this, "Se neste episode", R.drawable.spill, MenyActivity.KORALL), nei = KinoActivity.knapp(this, "Ferdig for nå", R.drawable.tilbake, KinoActivity.GLASS); LinearLayout.LayoutParams jp = new LinearLayout.LayoutParams(d(480), d(104)), np = new LinearLayout.LayoutParams(d(480), d(92)); jp.topMargin = d(34); np.topMargin = d(20); v.addView(ja, jp); v.addView(nei, np);
+            if (n.navn.isEmpty()) n.navn = p.navn; ja.setOnClickListener(x -> { KinoActivity.spill(this, n); finish(); }); nei.setOnClickListener(x -> finish());
+            f.addView(v, new FrameLayout.LayoutParams(d(760), -1)); rot.addView(f, new FrameLayout.LayoutParams(-1, -1)); f.setAlpha(0f); f.animate().alpha(1).setDuration(400); }); });
     }
     private void feil(String s) {
         startet = false; hoved.removeCallbacks(puls); hoved.removeCallbacks(skjuler); venter.setVisibility(View.GONE); skjul();

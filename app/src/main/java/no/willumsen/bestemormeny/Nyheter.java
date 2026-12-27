@@ -220,17 +220,18 @@ final class Nyheter {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
     static Bitmap stortIMinnet(String adr) { return bilder.get(adr); }
-    static Bitmap bilde(String adr) {
-        Bitmap b = bilder.get(adr);
+    static Bitmap bilde(String adr) { return bilde(adr, 480); }
+    static Bitmap bilde(String adr, int minst) {
+        String nokkel = minst == 480 ? adr : minst + ":" + adr; Bitmap b = bilder.get(nokkel);
         if (b != null) return b;
         try {
             byte[] d = last(adr, 6_000_000);
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inJustDecodeBounds = true; BitmapFactory.decodeByteArray(d, 0, d.length, o);
             o.inJustDecodeBounds = false; o.inSampleSize = 1;
-            while (o.outWidth / (o.inSampleSize * 2) >= 480) o.inSampleSize *= 2;
+            while (o.outWidth / (o.inSampleSize * 2) >= minst) o.inSampleSize *= 2;
             b = BitmapFactory.decodeByteArray(d, 0, d.length, o);
-            if (b != null) bilder.put(adr, b);
+            if (b != null) bilder.put(nokkel, b);
             return b;
         } catch (IOException e) { return null; }
     }

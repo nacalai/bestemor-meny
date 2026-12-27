@@ -11,11 +11,15 @@ import org.json.*;
 /** Program, sendeplan og framdrift. Framdriften lagres bare på nettbrettet. */
 final class Nrk {
     static final class Program {
-        String type = "program", id = "", serie = "", navn = "", tittel = "", under = "", bilde = ""; long sek, sett, start, slutt; boolean ferdig, neste;
+        String type = "program", id = "", serie = "", navn = "", tittel = "", under = "", bilde = "", om = ""; int sesong; long sek, sett, start, slutt; boolean ferdig, neste;
         JSONObject json() throws JSONException { return new JSONObject().put("type", type).put("id", id).put("serie", serie).put("navn", navn).put("tittel", tittel).put("under", under).put("bilde", bilde).put("sek", sek).put("sett", sett).put("ferdig", ferdig).put("neste", neste); }
         static Program av(JSONObject o) { Program p = new Program(); p.type = o.optString("type"); p.id = o.optString("id"); p.serie = o.optString("serie"); p.navn = o.optString("navn"); p.neste = o.optBoolean("neste"); p.tittel = o.optString("tittel"); p.under = o.optString("under"); p.bilde = o.optString("bilde"); p.sek = o.optLong("sek"); p.sett = o.optLong("sett"); p.ferdig = o.optBoolean("ferdig"); return p; }
     }
-    static final class Serie { String tittel = ""; boolean nyestForst; List<Program> episoder = new ArrayList<>(); int forsteSiste; }
+    static final class Serie { String tittel = ""; boolean nyestForst; List<Program> episoder = new ArrayList<>(); int forsteSiste; Info info = new Info();
+        /** Sesongene som har noe å se, den nyeste først. */
+        List<Integer> sesonger() { TreeSet<Integer> r = new TreeSet<>(Comparator.reverseOrder()); for (Program p : episoder) if (p.sesong > 0) r.add(p.sesong); return new ArrayList<>(r); } }
+    /** Det NRK forteller om en serie eller en film. */
+    static final class Info { String tittel = "", om = "", sjanger = "", bakgrunn = "", til = ""; boolean tilgjengelig = true; List<String> fakta = new ArrayList<>(); List<String[]> medvirkende = new ArrayList<>(); }
     static final String[][] TEMAER = {{"natur", "Natur"}, {"dokumentar", "Dokumentar"}, {"drama-serier", "Serier"}, {"film", "Film"}, {"reise", "Reise"}, {"nrk-arkivet", "Gamle skatter"},
         {"show-og-underholdning", "Underholdning"}, {"humor", "Humor"}, {"musikk", "Musikk"}, {"mat", "Mat"}, {"dyr", "Dyr"}, {"hjem-interior-og-design", "Hus og hjem"}, {"nyheter", "Nyheter"}, {"sport", "Sport"},
         {"konkurranser-og-reality-tv", "Konkurranser"}, {"kunst-og-scene", "Kunst og scene"}, {"kropp-og-helse", "Kropp og helse"}, {"samisk", "Samisk"}};
@@ -112,27 +116,60 @@ final class Nrk {
         String u = o.getJSONObject("playable").getJSONArray("assets").getJSONObject(0).getString("url"); if (!u.startsWith("https://")) throw new IOException("Uventet lydadresse"); return u;
     }
 
+    private static String tom(JSONObject o, String k) { return o.isNull(k) ? "" : o.optString(k).trim(); }
+    /** Minste bilde som er skarpt nok til å fylle skjermen. */
+    private static String stort(JSONArray a) { String r = ""; int b = 0; for (int i = 0; a != null && i < a.length(); i++) { JSONObject o = a.optJSONObject(i); int w = o == null ? 0 : o.optInt("width"); if (w > 0 && (b < 900 ? w > b : w >= 900 && w < b)) { r = o.optString("url"); b = w; } } return r; }
+    static Info film(Context c, String id) throws IOException, JSONException {
+        JSONObject o = new JSONObject(hent(c, "/tv/catalog/programs/" + id, 60 * 60_000L)), p = o.getJSONObject("programInformation"), m = o.optJSONObject("moreInformation"), t = p.optJSONObject("titles"), a = p.optJSONObject("availability"); Info r = new Info();
+        if (t != null) { r.tittel = t.optString("title"); r.om = tom(t, "subtitle"); } if (a != null) r.tilgjengelig = a.optString("status").equals("available"); r.bakgrunn = stort(o.optJSONArray("backdropImage")); if (r.bakgrunn.isEmpty()) r.bakgrunn = stort(p.optJSONArray("image"));
+        if (m != null) {
+            JSONObject k = m.optJSONObject("category"), l = m.optJSONObject("duration"), g = m.optJSONObject("legalAge"), u = m.optJSONObject("usageRights"); if (k != null) r.sjanger = k.optString("displayValue"); if (m.optInt("productionYear") > 1900) r.fakta.add(String.valueOf(m.optInt("productionYear"))); if (l != null && l.optLong("seconds") > 0) r.fakta.add(minutter(l.optLong("seconds")));
+            g = g == null ? null : g.optJSONObject("body"); g = g == null ? null : g.optJSONObject("rating"); if (g != null && g.optString("displayValue").matches("\\d+ år")) r.fakta.add("Fra " + g.optString("displayValue")); u = u == null ? null : u.optJSONObject("to");
+            // Fristen nevnes bare når den er nær.
+            if (u != null) try { OffsetDateTime til = OffsetDateTime.parse(u.optString("date")); if (til.isBefore(OffsetDateTime.now().plusDays(45))) r.til = til.minusMinutes(1).atZoneSameInstant(ZoneId.of("Europe/Oslo")).format(java.time.format.DateTimeFormatter.ofPattern("d. MMMM", new Locale("nb", "NO"))); } catch (java.time.DateTimeException ignorert) { }
+        }
+        JSONArray b = o.optJSONArray("contributors"); for (int i = 0; b != null && i < b.length(); i++) { JSONObject x = b.optJSONObject(i); JSONArray n = x == null ? null : x.optJSONArray("name"); if (n == null) continue; List<String> l = new ArrayList<>(); for (int j = 0; j < n.length(); j++) l.add(n.optString(j)); if (!l.isEmpty()) r.medvirkende.add(new String[]{x.optString("role"), String.join(", ", l)}); }
+        return r;
+    }
+    /** NRKs egne forslag til hva som ligner. */
+    static List<Program> lignende(Context c, String id) throws IOException, JSONException {
+        JSONArray a = new JSONObject(hent(c, "/tv/recommendations/" + id, 6 * 3600_000L)).getJSONObject("_embedded").getJSONArray("recommendations"); List<Program> r = new ArrayList<>();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject x = a.getJSONObject(i); String type = x.optString("type"); JSONObject m = x.optJSONObject(type); if (m == null || !type.equals("series") && !type.equals("program")) continue;
+            Program p = new Program(); p.id = m.optString("id"); if (type.equals("series")) { p.type = "serie"; p.serie = p.id; } JSONObject t = m.optJSONObject("titles"), b = m.optJSONObject("image"); if (t != null) p.tittel = t.optString("title"); if (b != null) p.bilde = bilde(b.optJSONArray("webImages"), "uri", "width");
+            if (!p.id.isEmpty() && !p.tittel.isEmpty() && !p.tittel.startsWith("TRAILER")) r.add(p);
+        }
+        return r;
+    }
+    /** Episoden hun skal se nå: den hun er midt i, eller den etter siste ferdige. -1 hvis hun ikke har begynt. */
+    static int nesteAv(Context c, Serie s) {
+        long sist = 0; int r = -1; SharedPreferences l = lager(c, false);
+        for (int i = 0; i < s.episoder.size(); i++) try { String x = l.getString(s.episoder.get(i).id, null); if (x == null) continue; JSONObject o = new JSONObject(x); if (o.optLong("tid") > sist) { sist = o.optLong("tid"); r = o.optBoolean("ferdig") ? s.nyestForst ? Math.max(0, i - 1) : Math.min(i + 1, s.episoder.size() - 1) : i; } } catch (JSONException ignorert) { }
+        return r;
+    }
+
     static Serie serie(Context c, String id) throws IOException, JSONException {
         JSONObject o = new JSONObject(hent(c, "/tv/catalog/series/" + id, 30 * 60_000L)), e = o.getJSONObject("_embedded");
         String type = o.optString("seriesType"); Serie r = new Serie(); r.nyestForst = !type.equals("sequential");
-        JSONObject hoved = o.optJSONObject(type), titler = hoved == null ? null : hoved.optJSONObject("titles"); if (titler != null) r.tittel = titler.optString("title");
+        JSONObject hoved = o.optJSONObject(type), titler = hoved == null ? null : hoved.optJSONObject("titles"); if (titler != null) { r.tittel = titler.optString("title"); r.info.om = tom(titler, "subtitle"); }
+        r.info.tittel = r.tittel; if (hoved != null) { JSONObject k = hoved.optJSONObject("category"); if (k != null) r.info.sjanger = k.optString("name"); r.info.bakgrunn = stort(hoved.optJSONArray("backdropImage")); if (r.info.bakgrunn.isEmpty()) r.info.bakgrunn = stort(hoved.optJSONArray("image")); }
         JSONArray sesonger = e.optJSONArray("seasons");
-        if (r.nyestForst && e.has("instalments")) leggTil(r, id, e.getJSONObject("instalments").getJSONObject("_embedded").getJSONArray("instalments"), "");
+        if (r.nyestForst && e.has("instalments")) leggTil(r, id, e.getJSONObject("instalments").getJSONObject("_embedded").getJSONArray("instalments"), "", 0);
         else for (int i = 0; sesonger != null && i < sesonger.length(); i++) {
             JSONObject x = sesonger.getJSONObject(i).optJSONObject("_embedded"); JSONArray ep = x == null ? null : x.optJSONArray("episodes"); if (ep == null) continue;
             r.forsteSiste = r.episoder.size();
-            leggTil(r, id, ep, sesonger.length() > 1 ? "Sesong " + sesonger.getJSONObject(i).optInt("sequenceNumber", i + 1) + ", " : "");
+            leggTil(r, id, ep, sesonger.length() > 1 ? "Sesong " + sesonger.getJSONObject(i).optInt("sequenceNumber", i + 1) + ", " : "", sesonger.length() > 1 ? sesonger.getJSONObject(i).optInt("sequenceNumber", i + 1) : 0);
         }
         // Lange dokumentarserier begynner på nyeste sesong, dramaserier fra start.
         if (sesonger == null || sesonger.length() <= 6 || r.nyestForst) r.forsteSiste = 0;
         return r;
     }
-    private static void leggTil(Serie r, String serie, JSONArray ep, String sesong) {
+    private static void leggTil(Serie r, String serie, JSONArray ep, String sesong, int nr) {
         for (int i = 0; i < ep.length(); i++) {
             JSONObject x = ep.optJSONObject(i); if (x == null) continue;
             JSONObject t = x.optJSONObject("availability"); if (t == null || !t.optString("status").equals("available")) continue;
             Program p = new Program(); p.id = x.optString("prfId"); p.serie = serie; p.sek = x.optLong("durationInSeconds"); if (p.sek == 0) p.sek = sek(x.optString("duration"));
-            JSONObject n = x.optJSONObject("titles"); if (n != null) p.tittel = n.optString("title");
+            JSONObject n = x.optJSONObject("titles"); if (n != null) { p.tittel = n.optString("title"); p.om = tom(n, "subtitle"); } p.sesong = nr;
             p.under = sesong + (p.sek > 0 ? minutter(p.sek) : ""); p.bilde = bilde(x.optJSONArray("image"), "url", "width");
             if (!p.id.isEmpty()) r.episoder.add(p);
         }
