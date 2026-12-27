@@ -85,7 +85,7 @@ public class KinoActivity extends Skjerm {
         if (mal.navn.isEmpty() && serie) mal.navn = navn; if (mal.bilde.isEmpty()) mal.bilde = p.bilde;
         LinearLayout a = knapp(this, sier, R.drawable.spill, MenyActivity.KORALL); a.setOnClickListener(v -> spill(this, mal)); r.addView(a, new LinearLayout.LayoutParams(-2, -1));
         LinearLayout b = null; if (serie && s.episoder.size() > 1) { b = knapp(this, "Episoder", R.drawable.rutenett, GLASS); b.setOnClickListener(v -> startActivity(new Intent(this, EpisoderActivity.class).putExtra("serie", p.serie).putExtra("tittel", navn))); }
-        else if (!serie && !info.medvirkende.isEmpty()) { b = knapp(this, "Mer om", R.drawable.merke, GLASS); b.setOnClickListener(v -> visOm(navn)); }
+        else if (!serie && !info.medvirkende.isEmpty()) { b = knapp(this, "Hvem er med?", 0, GLASS); b.setOnClickListener(v -> visOm(navn)); }
         if (b != null) { LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -1); q.leftMargin = d(18); r.addView(b, q); }
     }
     private void tegnNede() {
