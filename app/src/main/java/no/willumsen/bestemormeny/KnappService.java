@@ -71,7 +71,7 @@ public class KnappService extends Service {
         registerReceiver(skjermPa, new IntentFilter(Intent.ACTION_SCREEN_ON));
         hoved.post(puls);
     }
-    private final BroadcastReceiver skjermPa = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { hjemSiden = 0; hoved.removeCallbacks(puls); hoved.post(puls); } };
+    private final BroadcastReceiver skjermPa = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { hoved.removeCallbacks(puls); hoved.post(puls); } };
     @Override public int onStartCommand(Intent i, int flagg, int id) {
         String hva = i == null ? null : i.getAction();
         if (HENT.equals(hva)) { if (SystemClock.elapsedRealtime() - sistHentet > 30_000) hent(); }
@@ -84,7 +84,7 @@ public class KnappService extends Service {
     private void folg() {
         if (foler != null || !Settings.canDrawOverlays(this)) return;
         View v = new View(this);
-        v.setOnTouchListener((w, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { sistTatt = System.currentTimeMillis(); hvil(); } return false; });
+        v.setOnTouchListener((w, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { sistTatt = System.currentTimeMillis(); if (hosGrandmaCall && egenSkjerm == null) sistHosBildene = sistTatt; hvil(); } return false; });
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.BOTTOM | Gravity.LEFT;
@@ -125,8 +125,8 @@ public class KnappService extends Service {
     }
     /** Knappen skal heller vises en gang for mye enn å bli borte. Uten både bilde og lyd skjules den i høyst ett minutt. */
     private boolean skalVike() {
-        long na = SystemClock.elapsedRealtime(); boolean tegn = iSamtale();
-        if (!tegn) { tegnFra = 0; return false; }
+        long na = SystemClock.elapsedRealtime(); boolean tegn = RingerService.ringer || kameraOpptatt() || stemme(); // lydmodus alene er aldri grunn nok
+        if (!tegn) { if (tegnFra != 0) hjemSiden = System.currentTimeMillis(); tegnFra = 0; return false; }
         if (tegnFra == 0) tegnFra = na;
         return kameraOpptatt() && (stemme() || lyd.getMode() != AudioManager.MODE_NORMAL) || na - tegnFra < 60_000;
     }
@@ -155,7 +155,7 @@ public class KnappService extends Service {
 
     private long egenFra, lagtTil;
     private void vurder() {
-        if (!Settings.canDrawOverlays(this) || !o.knappVis || egenSkjerm != null || skalVike()) { knappStatus = egenSkjerm != null ? "egen skjerm" : !o.knappVis ? "av i oppsettet" : !Settings.canDrawOverlays(this) ? "mangler tillatelse" : "samtale"; hjemSiden = 0; skjul(); return; }
+        if (!Settings.canDrawOverlays(this) || !o.knappVis || egenSkjerm != null || skalVike()) { knappStatus = egenSkjerm != null ? "egen skjerm" : !o.knappVis ? "av i oppsettet" : !Settings.canDrawOverlays(this) ? "mangler tillatelse" : "samtale"; skjul(); return; }
         boolean kjenner = harBruk(this);
         if (kjenner) finnForrest();
         if (Dev.plassholder(this)) { // Knappen følger bare med fra plassholderen til man går til nettbrettets egen startskjerm.
@@ -171,7 +171,6 @@ public class KnappService extends Service {
         if (egen && t - egenFra < 4000) { knappStatus = "venter på neste app"; skjul(); return; }
         if (skjerm.toLowerCase(Locale.ROOT).contains("incoming")) { skjul(); return; }
         boolean hjemme = !kjenner || egen || forrest.isEmpty() || forrest.equals(hjemPakke(this));
-        if (!hjemme) hjemSiden = 0; else if (hjemSiden == 0) hjemSiden = System.currentTimeMillis();
         vis(!hjemme ? o.hjemTekst : RadioService.spiller() ? "Stopp radio" : o.knappTekst, hjemme);
     }
 
@@ -216,14 +215,14 @@ public class KnappService extends Service {
     }
     /**
      * Etter en halv minutts ro viser GrandmaCall familiebildene i full skjerm. Da toner knappen bort, og kommer tilbake på det samme
-     * trykket som henter fram ansiktene. Tiden regnes også fra hun kom til hjemskjermen, så knappen alltid er der etter en samtale.
+     * trykket som henter fram ansiktene. Klokka til GrandmaCall går også mens hun er i menyen, så bare trykk i GrandmaCall teller. Etter en samtale begynner tiden på nytt.
      * "Stopp radio" blir stående så lenge radioen spiller.
      */
-    private long hjemSiden; private boolean hviler;
+    private long hjemSiden = System.currentTimeMillis(), sistHosBildene; private boolean hviler;
     private void hvil() {
         if (knapp == null || overAnnen) return;
         long na = System.currentTimeMillis();
-        boolean h = o.bilderEtterSek > 0 && hosGrandmaCall && vistTekst.equals(o.knappTekst) && na - Math.max(sistTatt, hjemSiden) >= o.bilderEtterSek * 1000L;
+        boolean h = o.bilderEtterSek > 0 && hosGrandmaCall && vistTekst.equals(o.knappTekst) && na - Math.max(sistHosBildene, hjemSiden) >= o.bilderEtterSek * 1000L;
         if (h == hviler && pille.getVisibility() == (h ? View.GONE : View.VISIBLE)) return;
         if (h && hviler) return; // toner bort nå
         hviler = h; final View k = pille; k.animate().cancel();
