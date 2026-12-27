@@ -240,6 +240,8 @@ final class Nrk {
 
     // --- framdrift
     static SharedPreferences lager(Context c, boolean lyd) { return c.getSharedPreferences(lyd ? "radio" : "tv", Context.MODE_PRIVATE); }
+    /** Lengre videoer hun ikke er ferdig med, den siste først. */
+    static List<Program> halvsette(Context c) { List<JSONObject> l = new ArrayList<>(); for (Object v : videoer(c).getAll().values()) try { JSONObject o = new JSONObject((String) v); if (!o.optBoolean("ferdig") && o.optLong("sek") > 300 && o.optLong("sett") > 60) l.add(o); } catch (JSONException | ClassCastException ignorert) { } l.sort((a, b) -> Long.compare(b.optLong("tid"), a.optLong("tid"))); List<Program> r = new ArrayList<>(); for (JSONObject o : l.subList(0, Math.min(10, l.size()))) r.add(Program.av(o)); return r; }
     static SharedPreferences videoer(Context c) { return c.getSharedPreferences("video", Context.MODE_PRIVATE); }
     static Program sett(Context c, String id) { try { String s = lager(c, false).getString(id, null); if (s == null) s = lager(c, true).getString(id, null); if (s == null) s = videoer(c).getString(id, null); return s == null ? null : Program.av(new JSONObject(s)); } catch (JSONException e) { return null; } }
     static void lagre(Context c, Program p, long posisjon, long lengde, boolean ferdig) {
