@@ -14,7 +14,7 @@ En knapp over GrandmaCall som åpner en enkel meny, og en «Til bildene»-knapp 
 - Signeringsnøkkelen ligger i `Dokumenter\bestemor-nokkel` på PC-en og som hemmelighet på GitHub. Mister du begge, kan ikke appen oppdateres. Ta sikkerhetskopi.
 - Statussiden (port 8765) svarer bare på Tailscale. Den viser aldri skjerm, kamera, lyd eller hva hun bruker.
 - Menyen går tilbake til bildene av seg selv. Åpne apper blir aldri lukket automatisk.
-- Knappen skjules under samtaler og når kameraet er i bruk.
+- Knappen skjules under samtaler og når kameraet er i bruk. Den vises igjen senest etter ett minutt hvis det ikke er både bilde og lyd, for GrandmaCall kan la mikrofon og lydmodus stå på etter en samtale. Statussiden viser under `knapp` hvorfor den eventuelt er skjult.
 - Lagringsnøkkelen til styringssiden skal bare ha tilgang til `bestemor-oppsett`, aldri til dette repoet.
 
 ## Test og stabil

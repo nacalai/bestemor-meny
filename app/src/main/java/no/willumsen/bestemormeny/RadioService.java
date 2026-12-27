@@ -87,11 +87,12 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
         else { // Noe annet vil ha lyden. Er det en samtale, venter vi. Er det TV eller musikk, slår vi av.
             if (klar && spiller.isPlaying()) spiller.pause();
             if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) { samtale = true; stille = SystemClock.elapsedRealtime(); }
-            else hoved.postDelayed(() -> { if (naa == null) return; if (KnappService.samtale || samtale) { samtale = true; stille = SystemClock.elapsedRealtime(); } else if (!pause) { naa = null; slutt(); } }, 2500);
+            else hoved.postDelayed(() -> { if (naa == null) return; if (KnappService.samtale || samtale || KnappService.hosGrandmaCall) { samtale = true; stille = SystemClock.elapsedRealtime(); } else if (!pause) { naa = null; slutt(); } }, 2500);
         }
     }
     private final Runnable puls = new Runnable() { @Override public void run() {
         if (KnappService.samtale) { stille = SystemClock.elapsedRealtime(); if (!samtale && naa != null) { samtale = true; virk(); meld(); } }
+        else if (samtale && KnappService.hosGrandmaCall && lyd.isMusicActive()) stille = SystemClock.elapsedRealtime(); // det ringer
         else if (samtale && SystemClock.elapsedRealtime() - stille > 4000) { samtale = false; if (!pause) lyd.requestAudioFocus(fokus); virk(); meld(); }
         if (klar && !direkte() && naa != null) { pos = spiller.getCurrentPosition() / 1000; if (Math.abs(pos - lagret) >= 10) lagre(); }
         // Glemt på pause: slå av etter ti minutter. Hun finner den igjen under radio.
