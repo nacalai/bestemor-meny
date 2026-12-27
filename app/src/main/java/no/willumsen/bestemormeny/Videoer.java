@@ -53,9 +53,11 @@ final class Videoer {
         while (r.size() < 60) { double sum = 0; double[] v = new double[k.size()]; for (int i = 0; i < v.length; i++) { v[i] = k.get(i).isEmpty() ? 0 : Math.exp(temaer.get(i).vekt + Math.max(-2, Math.min(2, s.getFloat("tema:" + temaer.get(i).navn, 0)))) * (i == sist ? .15 : 1); sum += v[i]; } if (sum <= 0) break; double x = t.nextDouble() * sum; int i = 0; while (i < v.length - 1 && (x -= v[i]) > 0) i++; if (k.get(i).isEmpty()) continue; Nrk.Program p = k.get(i).poll(); sist = i; if (!RART.matcher(p.tittel).find() && har.add(p.id)) r.add(p); }
         return r;
     }
+    /** Eieren tillater ikke avspilling her. Den foreslås ikke igjen. */
+    static void sperret(Context c, String id) { Set<String> x = new HashSet<>(smak(c).getStringSet("sperret", new HashSet<>())); if (x.size() < 500 && x.add(id)) smak(c).edit().putStringSet("sperret", x).apply(); }
     private static List<Nrk.Program> merk(List<Nrk.Program> l, int tema) { for (Nrk.Program p : l) p.sesong = tema; return l; }
     /** Det hun ikke har sett de siste to ukene først, litt blandet, så strømmen er ny hver gang. */
-    private static List<Nrk.Program> nyeForst(Context c, List<Nrk.Program> l) { SharedPreferences s = smak(c); long na = System.currentTimeMillis(); List<Nrk.Program> ny = new ArrayList<>(), gammel = new ArrayList<>(); for (Nrk.Program p : l) (na - s.getLong("sett:" + p.id, 0) > 14 * DOGN ? ny : gammel).add(p); for (int i = 0; i < ny.size(); i += 6) Collections.shuffle(ny.subList(i, Math.min(ny.size(), i + 6))); ny.addAll(gammel); return ny; }
+    private static List<Nrk.Program> nyeForst(Context c, List<Nrk.Program> l) { SharedPreferences s = smak(c); long na = System.currentTimeMillis(); List<Nrk.Program> ny = new ArrayList<>(), gammel = new ArrayList<>(); Set<String> nei = s.getStringSet("sperret", new HashSet<>()); for (Nrk.Program p : l) if (!nei.contains(p.id)) (na - s.getLong("sett:" + p.id, 0) > 14 * DOGN ? ny : gammel).add(p); for (int i = 0; i < ny.size(); i += 6) Collections.shuffle(ny.subList(i, Math.min(ny.size(), i + 6))); ny.addAll(gammel); return ny; }
 
     /** Hun gikk videre: ble hun lenge, liker hun temaet, og blar hun fort forbi, gjør hun ikke det. */
     static void videre(Context c, Nrk.Program p, long sekunder) {

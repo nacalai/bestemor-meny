@@ -80,7 +80,7 @@ public class VideoActivity extends Skjerm {
     private final Runnable puls = new Runnable() { @Override public void run() {
         if (nett == null || nr < 0) return; int n = nr; nett.evaluateJavascript("t+','+feil+','+Math.floor(p&&p.getCurrentTime?p.getCurrentTime():0)+','+Math.floor(p&&p.getDuration?p.getDuration():0)", v -> {
             if (nett == null || n != nr || isDestroyed()) return; String[] x = v.replace("\"", "").split(","); long gaatt = SystemClock.elapsedRealtime() - lastet; if (x.length != 4) { hoved.postDelayed(puls, 500); return; }
-            if (!x[1].equals("0") || x[0].equals("-1") && gaatt > 25_000) { android.util.Log.w("Meny", "Video vises ikke: " + v); hoppOver(); return; }
+            if (!x[1].equals("0") || x[0].equals("-1") && gaatt > 25_000) { android.util.Log.w("Meny", "Video vises ikke: " + v); if (x[1].matches("100|101|150")) Videoer.sperret(VideoActivity.this, liste.get(n).id); hoppOver(); return; }
             if (!vist && (x[0].equals("1") || gaatt > 6000)) { vist = true; nett.animate().alpha(1).setDuration(200); } if (gaatt > 1500) pause = x[0].equals("2");
             if (x[0].equals("1")) { feil = 0; melding.setVisibility(View.GONE); sekSett++; try { long s = Long.parseLong(x[2]), l = Long.parseLong(x[3]); if (s > 15 && l > 0 && Math.abs(s - lagret) >= 5) { lagret = s; Nrk.lagre(VideoActivity.this, liste.get(n), s, l, l - s < 12); } } catch (NumberFormatException ignorert) { } }
             // Ferdig: neste kommer av seg selv, men ikke hele natta hvis hun har sovnet.
