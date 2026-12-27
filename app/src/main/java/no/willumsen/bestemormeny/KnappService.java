@@ -120,12 +120,19 @@ public class KnappService extends Service {
         ResolveInfo r = c.getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
         return r == null ? "" : r.activityInfo.packageName;
     }
+    /** Skjermer som er i gang, nyeste sist. "Nylige apper" kan legge seg over en app uten at den settes på pause, og da meldes den ikke på nytt etterpå. */
+    private final LinkedHashMap<String, String> iGang = new LinkedHashMap<>();
     private void finnForrest() {
         long na = System.currentTimeMillis();
         UsageEvents h = bruk.queryEvents(sistSpurt == 0 ? na - 6 * 3600_000L : sistSpurt - 3000, na);
         sistSpurt = na;
         UsageEvents.Event e = new UsageEvents.Event();
-        while (h != null && h.hasNextEvent()) { h.getNextEvent(e); if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) { forrest = e.getPackageName(); skjerm = String.valueOf(e.getClassName()); } }
+        while (h != null && h.hasNextEvent()) { h.getNextEvent(e); 
+            String k = String.valueOf(e.getClassName());
+            if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) { iGang.remove(k); iGang.put(k, e.getPackageName()); }
+            else if (e.getEventType() == UsageEvents.Event.ACTIVITY_PAUSED) iGang.remove(k);
+        }
+        for (Map.Entry<String, String> x : iGang.entrySet()) { skjerm = x.getKey(); forrest = x.getValue(); } // tom liste: behold det vi visste
     }
 
     private void vurder() {
