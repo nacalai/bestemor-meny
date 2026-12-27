@@ -35,6 +35,6 @@ v.onpointermove=e=>{const f=vent==null;vent=vis(e);if(f)requestAnimationFrame(()
 v.onpointerdown=e=>{if(e.button==2){send("b");return}if(e.button)return;v.setPointerCapture(e.pointerId);const a=vis(e);vent=null;if(bare)send("m,"+tall(a));else{nede=true;send("d,"+tall(a))}};
 const opp=e=>{if(!nede)return;nede=false;const a=sted(e);vent=null;send("u,"+tall(a))};v.onpointerup=opp;v.onpointercancel=opp;v.onpointerleave=()=>{if(!nede)pil.toggleAttribute("hidden",true)};v.oncontextmenu=e=>e.preventDefault();
 let rull=0,rt=0;v.addEventListener("wheel",e=>{e.preventDefault();if(bare)return;rull+=e.deltaY*(e.deltaMode?30:1);const a=sted(e);if(!rt)rt=setTimeout(()=>{send("w,"+tall(a)+","+(rull/a[2].height).toFixed(4));rull=0;rt=0},140)},{passive:false});
-$("bt").onclick=()=>send("b");$("bh").onclick=()=>send("h");$("bs").onclick=()=>send("s");$("bp").onclick=()=>{bare=!bare;$("bp").classList.toggle("a",bare);$("bp").setAttribute("aria-pressed",bare)};
+$("bt").onclick=()=>send("b");$("bh").onclick=()=>send("h");$("bs").onclick=()=>{send("s");setTimeout(()=>{send("slutt");setTimeout(()=>{rydd();kort("Skjermen er av","Du er koblet fra.","Slå på og koble til",koble)},150)},400)};$("bp").onclick=()=>{bare=!bare;$("bp").classList.toggle("a",bare);$("bp").setAttribute("aria-pressed",bare)};
 $("ba").onclick=()=>{send("slutt");setTimeout(()=>location.href="/",150)};addEventListener("pagehide",()=>{send("slutt");rydd()});setInterval(()=>{if(pc&&!document.hidden)hent().catch(()=>{})},5000);start();
 </script></html>
