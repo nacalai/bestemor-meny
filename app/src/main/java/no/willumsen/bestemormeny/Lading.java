@@ -33,7 +33,9 @@ final class Lading {
     }
     /** Kalles hvert sekund. Sier fra ved 20, 15 og 10 prosent, så for hver prosent, og ellers hvert tiende minutt. */
     void sjekk() {
-        if (!lavt()) return; if (KnappService.samtale) { skjul(); return; }
+        // Viker for samtaler, for GrandmaCall (som har sitt eget varsel) og for hjemskjermen (der det står nederst).
+        if (kort != null && (KnappService.samtale || KnappService.hosGrandmaCall && KnappService.egenSkjerm == null || KnappService.egenSkjerm instanceof HjemActivity)) skjul();
+        if (!lavt() || KnappService.samtale) return;
         if (kort != null || KnappService.hosGrandmaCall && KnappService.egenSkjerm == null || KnappService.egenSkjerm instanceof HjemActivity || !c.getSystemService(PowerManager.class).isInteractive()) return;
         boolean ny = prosent <= sistVist - 5 || prosent <= 10 && prosent < sistVist || sistVist > 100; if (!ny && SystemClock.elapsedRealtime() - naar < 10 * 60_000L) return;
         sistVist = prosent; varslet = true; vis("Sett meg til lading, er du snill", "Batteriet er på " + prosent + " %." + (prosent <= 10 ? " Snart slår jeg meg av." : ""), 0xFFD9363E, prosent <= 10 ? 25_000 : 14_000);
