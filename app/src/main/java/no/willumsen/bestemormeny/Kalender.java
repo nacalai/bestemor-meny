@@ -10,6 +10,7 @@ final class Kalender {
     private static final String[] DAG = {"mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag", "søndag"}, MND = {"januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"};
     static String dag(LocalDate d) { return DAG[d.getDayOfWeek().getValue() - 1]; }
     static String dato(LocalDate d) { return d.getDayOfMonth() + ". " + MND[d.getMonthValue() - 1]; }
+    static String maaned(int m) { return MND[m - 1]; }
     static String stor(String s) { return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1); }
     /** «I dag», «I morgen», «Mandag» eller «Mandag 4. januar». */
     static String naar(LocalDate d, LocalDate idag) {

@@ -178,7 +178,7 @@ public class MenyActivity extends Skjerm {
             else if (f.type.equals("radio")) startActivity(RadioService.spiller() ? new Intent(this, LydActivity.class) : new Intent(this, TvActivity.class).putExtra("visning", "radio").putExtra("tittel", "Radio"));
             else if (f.pakke.equals("com.spotify.music") && !Oppsett.les(this).musikk.isEmpty()) startActivity(new Intent(this, TvActivity.class).putExtra("visning", "musikk").putExtra("tittel", f.tekst));
             else if (f.type.equals("vaer")) startActivity(new Intent(this, VaerActivity.class));
-            else if (f.type.equals("idag")) startActivity(new Intent(this, IDagActivity.class));
+            else if (f.type.equals("idag")) startActivity(new Intent(this, VaerActivity.class));
             else if (f.type.equals("apent")) startActivity(new Intent(this, ApentActivity.class));
             else if (f.type.equals("spill")) startActivity(new Intent(this, SpillActivity.class));
             else if (f.type.equals("soppel")) startActivity(new Intent(this, SoppelActivity.class));
