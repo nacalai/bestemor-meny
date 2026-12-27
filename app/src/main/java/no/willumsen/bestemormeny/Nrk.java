@@ -11,7 +11,7 @@ import org.json.*;
 /** Program, sendeplan og framdrift. Framdriften lagres bare på nettbrettet. */
 final class Nrk {
     static final class Program {
-        String type = "program", id = "", serie = "", navn = "", tittel = "", under = "", bilde = ""; long sek, sett; boolean ferdig, neste;
+        String type = "program", id = "", serie = "", navn = "", tittel = "", under = "", bilde = ""; long sek, sett, start, slutt; boolean ferdig, neste;
         JSONObject json() throws JSONException { return new JSONObject().put("type", type).put("id", id).put("serie", serie).put("navn", navn).put("tittel", tittel).put("under", under).put("bilde", bilde).put("sek", sek).put("sett", sett).put("ferdig", ferdig).put("neste", neste); }
         static Program av(JSONObject o) { Program p = new Program(); p.type = o.optString("type"); p.id = o.optString("id"); p.serie = o.optString("serie"); p.navn = o.optString("navn"); p.neste = o.optBoolean("neste"); p.tittel = o.optString("tittel"); p.under = o.optString("under"); p.bilde = o.optString("bilde"); p.sek = o.optLong("sek"); p.sett = o.optLong("sett"); p.ferdig = o.optBoolean("ferdig"); return p; }
     }
@@ -150,7 +150,7 @@ final class Nrk {
             JSONArray a = new JSONArray(hent(c, "/epg/" + id, 10 * 60_000L)).getJSONObject(0).getJSONArray("entries"); OffsetDateTime na = OffsetDateTime.now(); String naa = "", neste = "";
             for (int i = 0; i < a.length(); i++) {
                 JSONObject x = a.getJSONObject(i); OffsetDateTime s = tid(x.getString("plannedStart"));
-                if (!s.isAfter(na) && s.plus(Duration.parse(x.getString("duration"))).isAfter(na)) { naa = x.getString("title"); JSONObject b = x.optJSONObject("image"); if (b != null) p.bilde = bilde(b.optJSONArray("webImages"), "imageUrl", "pixelWidth"); }
+                if (!s.isAfter(na) && s.plus(Duration.parse(x.getString("duration"))).isAfter(na)) { naa = x.getString("title"); p.start = s.toInstant().toEpochMilli(); p.slutt = s.plus(Duration.parse(x.getString("duration"))).toInstant().toEpochMilli(); JSONObject b = x.optJSONObject("image"); if (b != null) p.bilde = bilde(b.optJSONArray("webImages"), "imageUrl", "pixelWidth"); }
                 else if (s.isAfter(na)) {
                     String kl = String.format(Locale.ROOT, "%02d.%02d", s.getHour(), s.getMinute()); if (naa.isEmpty()) { naa = "Klokka " + kl + ": " + x.getString("title"); JSONObject b = x.optJSONObject("image"); if (b != null) p.bilde = bilde(b.optJSONArray("webImages"), "imageUrl", "pixelWidth"); } // pause mellom to programmer
                     else neste = kl + " " + x.getString("title"); break; }
