@@ -274,6 +274,8 @@ final class Nrk {
         try { p.navn = (lyd ? podkast(c, p.serie) : serie(c, p.serie)).tittel; String s = lager(c, lyd).getString(p.id, null); if (p.navn.isEmpty() || s == null) return false; lager(c, lyd).edit().putString(p.id, new JSONObject(s).put("navn", p.navn).toString()).apply(); return true; }
         catch (IOException | JSONException | RuntimeException e) { return false; }
     }
+    /** Det hun har sett på, det siste først. */
+    static List<Program> sist(Context c) { List<JSONObject> l = new ArrayList<>(); for (Object v : lager(c, false).getAll().values()) try { l.add(new JSONObject((String) v)); } catch (JSONException | ClassCastException ignorert) { } l.sort((a, b) -> Long.compare(b.optLong("tid"), a.optLong("tid"))); List<Program> r = new ArrayList<>(); for (JSONObject o : l) r.add(Program.av(o)); return r; }
     /** Ett kort per serie, det hun så på sist først. */
     static List<Program> fortsett(Context c, boolean lyd) {
         List<JSONObject> alle = new ArrayList<>();
