@@ -11,20 +11,20 @@ import org.json.*;
 /** Hvilken dag det er, været, og det som skjer de neste dagene. */
 public class IDagActivity extends Side {
     private final ExecutorService bak = Executors.newSingleThreadExecutor();
-    private String[] vaer; private JSONObject tomming = new JSONObject(); private LocalDate tegnet; private List<String> sjakk = new ArrayList<>(); private int sjakkNr;
+    private String[] vaer; private JSONObject tomming = new JSONObject(); private LocalDate tegnet;
     private final Runnable minutt = new Runnable() { @Override public void run() { if (!LocalDate.now(Kalender.NORGE).equals(tegnet)) tegn(); hoved.postDelayed(this, 60_000); } };
 
     @Override protected void onCreate(Bundle b) { super.onCreate(b); }
     @Override protected void onResume() {
         super.onResume(); hoved.postDelayed(minutt, 60_000);
-        bak.execute(() -> { String[] v = VaerActivity.naa(this); hoved.post(() -> { vaer = v; tegn(); }); JSONObject t = Lokalt.tomming(this); hoved.post(() -> { tomming = t; tegn(); }); List<String> s = Sjakk.nytt(this); if (!s.isEmpty()) hoved.post(() -> { sjakk = s; tegn(); }); });
+        bak.execute(() -> { String[] v = VaerActivity.naa(this); hoved.post(() -> { vaer = v; tegn(); }); JSONObject t = Lokalt.tomming(this); hoved.post(() -> { tomming = t; tegn(); }); });
     }
     @Override protected void onPause() { hoved.removeCallbacks(minutt); super.onPause(); }
     @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
 
-    private static final class Ting { LocalDate dato; String tid = "", tekst, ikon; }
-    private List<Ting> kommer(LocalDate idag) {
-        List<Ting> r = new ArrayList<>(); JSONArray a = Lokalt.les(this).optJSONArray("avtaler"); LocalTime na = LocalTime.now(Kalender.NORGE);
+    static final class Ting { LocalDate dato; String tid = "", tekst, ikon; }
+    static List<Ting> kommer(android.content.Context c, LocalDate idag, JSONObject tomming) {
+        List<Ting> r = new ArrayList<>(); JSONArray a = Lokalt.les(c).optJSONArray("avtaler"); LocalTime na = LocalTime.now(Kalender.NORGE);
         for (int i = 0; a != null && i < a.length(); i++) try {
             JSONObject x = a.getJSONObject(i); Ting t = new Ting(); t.dato = LocalDate.parse(x.getString("dato")); t.tid = x.optString("tid"); t.tekst = x.getString("tekst"); boolean aar = x.optBoolean("hvertAar");
             if (aar) { int fodt = t.dato.getYear(); t.dato = t.dato.withYear(idag.getYear()); if (t.dato.isBefore(idag)) t.dato = LocalDate.parse(x.getString("dato")).withYear(idag.getYear() + 1); int alder = t.dato.getYear() - fodt; if (alder > 0 && alder < 120 && fodt > 1900) t.tekst += " fyller " + alder + " år"; else t.tekst += " har bursdag"; }
@@ -49,7 +49,7 @@ public class IDagActivity extends Side {
         v.setOnClickListener(x -> startActivity(new android.content.Intent(this, VaerActivity.class)));
         to.addView(v, staende() ? lp(-1, 0, 4, 12) : lp(0, -1, 4, 12));
 
-        LinearLayout h = kol(); List<Ting> alle = kommer(idag); int plass = sjakk.isEmpty() ? 5 : 4;
+        LinearLayout h = kol(); List<Ting> alle = kommer(this, idag, tomming); int plass = staende() ? 5 : 5;
         for (Ting t : alle.subList(0, Math.min(plass, alle.size()))) {
             LinearLayout k = kort(); k.setOrientation(LinearLayout.HORIZONTAL); k.setGravity(Gravity.CENTER_VERTICAL); k.setPadding(d(24), d(6), d(24), d(6));
             TextView i = tekst(t.ikon, 40); i.setGravity(Gravity.CENTER); k.addView(i, new LinearLayout.LayoutParams(d(66), -2));
@@ -60,12 +60,6 @@ public class IDagActivity extends Side {
         }
         for (int i = alle.size(); i < plass && !alle.isEmpty(); i++) h.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
         if (alle.isEmpty()) { TextView t = midt(dus("Ingen avtaler de neste dagene.", 32)); h.addView(t, new LinearLayout.LayoutParams(-1, 0, 1)); }
-        if (!sjakk.isEmpty()) {
-            LinearLayout k = kort(); k.setOrientation(LinearLayout.HORIZONTAL); k.setGravity(Gravity.CENTER_VERTICAL); k.setPadding(d(24), d(4), d(24), d(4)); TextView i = tekst("♟", 46); i.setGravity(Gravity.CENTER); k.addView(i, new LinearLayout.LayoutParams(d(66), -2));
-            TextView s = tekst(sjakk.get(sjakkNr % sjakk.size()), 27); s.setPadding(d(14), 0, 0, 0); s.setGravity(Gravity.CENTER_VERTICAL); s.setMaxLines(3); s.setAutoSizeTextTypeUniformWithConfiguration(18, 27, 1, android.util.TypedValue.COMPLEX_UNIT_SP); k.addView(s, new LinearLayout.LayoutParams(0, -1, 1));
-            if (sjakk.size() > 1) { TextView til = mork("En til", 24, x -> { sjakkNr++; tegn(); }); til.setPadding(d(22), d(10), d(22), d(10)); LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-2, -2); mp.leftMargin = d(12); k.addView(til, mp); }
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 0, 1); p.setMargins(d(12), d(8), d(12), d(8)); h.addView(k, p);
-        }
         to.addView(h, staende() ? new LinearLayout.LayoutParams(-1, 0, 6) : new LinearLayout.LayoutParams(0, -1, 6));
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, 0, 1); tp.topMargin = d(10); rot.addView(to, tp); vis(rot);
     }

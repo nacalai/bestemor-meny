@@ -9,7 +9,7 @@ import java.util.*;
 
 /** Felles for alle skjermene bestemor ser. */
 abstract class Skjerm extends Activity {
-    /** Sider der ingenting går tapt om hun forlater dem. Spill, film, video, kamera og taxi er med vilje ikke med. */
+    /** Sider der ingenting går tapt om hun forlater dem. Spill, film, video og taxi er med vilje ikke med. */
     private static final Set<Class<?>> ROLIGE = new HashSet<>(Arrays.asList(TvActivity.class, NyheterActivity.class, NettActivity.class, VaerActivity.class, SoppelActivity.class, HoroskopActivity.class,
         ApentActivity.class, IDagActivity.class, SpillActivity.class, VideoActivity.class, KinoActivity.class, EpisoderActivity.class, OversiktActivity.class, LydActivity.class));
     private static final long RO = 4 * 60_000L; // før skjermen slukker etter fem minutter

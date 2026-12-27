@@ -113,7 +113,7 @@ public class KnappService extends Service {
     /** Fersk måling, så radioen kommer raskt tilbake. Bare fra hovedtråden. */
     static boolean naaSamtale() { KnappService k = denne; return k == null ? samtale : (samtale = k.iSamtale()); }
     static volatile String knappStatus = "";
-    private boolean kameraOpptatt() { return !kameraIBruk.isEmpty() && !KameraActivity.egetKamera; }
+    private boolean kameraOpptatt() { return !kameraIBruk.isEmpty(); }
     private boolean stemme() {
         for (android.media.AudioPlaybackConfiguration a : lyd.getActivePlaybackConfigurations()) {
             int u = a.getAudioAttributes().getUsage();

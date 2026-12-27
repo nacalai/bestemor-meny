@@ -184,7 +184,6 @@ public class MenyActivity extends Skjerm {
             else if (f.type.equals("soppel")) startActivity(new Intent(this, SoppelActivity.class));
             else if (f.type.equals("horoskop")) startActivity(new Intent(this, HoroskopActivity.class));
             else if (f.type.equals("video")) startActivity(new Intent(this, VideoActivity.class));
-            else if (f.type.equals("lupe")) startActivity(new Intent(this, KameraActivity.class));
             else if (f.type.equals("taxi")) startActivity(new Intent(this, TaxiActivity.class));
             else if (f.type.equals("nyheter")) startActivity(new Intent(this, NyheterActivity.class));
             else

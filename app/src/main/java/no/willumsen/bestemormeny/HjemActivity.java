@@ -24,11 +24,11 @@ public class HjemActivity extends MenyActivity {
     @Override protected void onCreate(Bundle b) { super.onCreate(b); overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
     @Override protected void onResume() {
-        super.onResume(); hentTomming(); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::tegn); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
+        super.onResume(); hentTomming(); hentSjakk(); hoved.removeCallbacks(bytt); hoved.postDelayed(bytt, BYTT); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::tegn); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
         if (vaer == null || SystemClock.elapsedRealtime() - vaerHentet > 15 * 60_000) bak.execute(() -> { String[] v = VaerActivity.naa(this), b = VaerActivity.naa(this, 1); if (v != null) hoved.post(() -> { vaer = v; borte = b; vaerHentet = SystemClock.elapsedRealtime(); tegn(); }); });
     }
     private void hentTomming() { if (tomming == null || SystemClock.elapsedRealtime() - tommingHentet > 3600_000) bak.execute(() -> { org.json.JSONObject t = Lokalt.tomming(this); hoved.post(() -> { tomming = t; tommingHentet = SystemClock.elapsedRealtime(); if (t.length() > 0) tegn(); }); }); }
-    @Override protected void onPause() { hoved.removeCallbacks(minutt); super.onPause(); }
+    @Override protected void onPause() { hoved.removeCallbacks(minutt); hoved.removeCallbacks(bytt); super.onPause(); }
     @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
     @Override long ventMs() { return Oppsett.les(this).hjemSek * 1000L; }
     @Override public void onBackPressed() { bilder(this); }
@@ -58,10 +58,10 @@ public class HjemActivity extends MenyActivity {
         LinearLayout midt = new LinearLayout(this); midt.setOrientation(staende ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); midt.setClipChildren(false);
         LinearLayout ring = ark(LinearLayout.VERTICAL); ring.setBackground(flate(this, KORALL, 44)); ImageView tlf = new ImageView(this); tlf.setImageResource(R.drawable.telefon); tlf.setScaleType(ImageView.ScaleType.CENTER); tlf.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); tlf.setBackground(flate(this, 0x33FFFFFF, 90)); ring.addView(tlf, new LinearLayout.LayoutParams(d(168), d(168)));
         TextView r1 = tekst("Ring familien", 46); r1.setTextColor(Color.WHITE); r1.setGravity(Gravity.CENTER); r1.setPadding(0, d(22), 0, 0); ring.addView(r1); ring.setOnClickListener(v -> KnappService.ringFamilien(this));
-        // Under Ring familien: radioen når den spiller, og søppelet når det snart skal ut.
+        // Under Ring familien: radioen når den spiller, og feltet med det som er nytt.
         LinearLayout venstre = new LinearLayout(this); venstre.setOrientation(LinearLayout.VERTICAL); venstre.setClipChildren(false); venstre.addView(ring, lp(-1, 0, 1));
         if (RadioService.spiller() && RadioService.naa != null) venstre.addView(radio(RadioService.naa), lp(-1, d(116), 0));
-        View sop = soppel(dag, o.soppelDager); if (sop != null) venstre.addView(sop, lp(-1, d(132), 0));
+        finnNytt(); felt = null; if (!nytt.isEmpty()) { felt = new FrameLayout(this); felt.setBackground(kort(this)); felt.setElevation(d(5)); felt.setClipToOutline(true); felt.setOutlineSpotShadowColor(0x66B08060); felt.setOutlineAmbientShadowColor(0x44B08060); visNytt(false); venstre.addView(felt, lp(-1, d(140), 0)); }
         midt.addView(venstre, staende ? new LinearLayout.LayoutParams(-1, 0, 5) : new LinearLayout.LayoutParams(0, -1, 36));
 
         List<Oppsett.Flis> vis = new ArrayList<>(); for (String id : o.hjemFliser) for (Oppsett.Flis f : o.fliser) if (f.type.equals(id) && vis.size() < 5) vis.add(f);
@@ -80,14 +80,18 @@ public class HjemActivity extends MenyActivity {
         TextView t = tekst(p.tittel, 30); t.setPadding(d(16), 0, d(8), 0); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); s.addView(t, new LinearLayout.LayoutParams(0, -2, 1)); TextView st = pille(this, "Stopp radio", 28, 0); st.setPadding(d(24), 0, d(24), 0); st.setBackground(flate(this, PLOMME, 20)); st.setOnClickListener(v -> { RadioService.stopp(this); hoved.postDelayed(this::tegn, 200); }); s.addView(st);
         s.setOnClickListener(v -> startActivity(new Intent(this, LydActivity.class))); return s;
     }
-    /** Bare når det nærmer seg. Null ellers. */
-    private View soppel(LocalDate idag, int dager) {
-        if (tomming == null) return null; String neste = null; for (Iterator<String> k = tomming.keys(); k.hasNext(); ) { String x = k.next(); if (x.compareTo(idag.toString()) >= 0 && (neste == null || x.compareTo(neste) < 0)) neste = x; }
-        if (neste == null) return null; long om = java.time.temporal.ChronoUnit.DAYS.between(idag, LocalDate.parse(neste)); if (om > dager) return null;
-        org.json.JSONArray a = tomming.optJSONArray(neste); StringBuilder hva = new StringBuilder(); for (int i = 0; a != null && i < a.length(); i++) hva.append(i == 0 ? "" : i == a.length() - 1 ? " og " : ", ").append(a.optString(i).toLowerCase(Locale.ROOT));
-        LinearLayout s = ark(LinearLayout.HORIZONTAL); s.setGravity(Gravity.CENTER_VERTICAL); s.setPadding(d(16), 0, d(14), 0); TextView i = tekst("🗑️", 50); i.setIncludeFontPadding(false); s.addView(i);
-        LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setPadding(d(18), 0, 0, 0); TextView t = tekst(om == 0 ? "Tømming i dag" : om == 1 ? "Tømming i morgen" : "Tømming om " + om + " dager", 32); t.setMaxLines(1); t.setGravity(Gravity.CENTER_VERTICAL); t.setAutoSizeTextTypeUniformWithConfiguration(22, 33, 1, android.util.TypedValue.COMPLEX_UNIT_SP); if (om <= 1) t.setTextColor(0xFFA63A2E); h.addView(t, new LinearLayout.LayoutParams(-1, d(48)));
-        TextView u = tekst(Kalender.stor(hva.toString()), 23); u.setTextColor(0xFF6E5560); u.setMaxLines(1); u.setEllipsize(TextUtils.TruncateAt.END); h.addView(u); s.addView(h, new LinearLayout.LayoutParams(0, -2, 1)); s.setOnClickListener(v -> startActivity(new Intent(this, SoppelActivity.class))); return s;
+    /** Feltet under Ring familien. Bytter rolig mellom det som er nytt. Er det ingenting, er feltet borte. */
+    private static List<String> sjakk = new ArrayList<>(); private static long sjakkHentet; private static int nr, sjakkNr; private static final long BYTT = 14_000; private FrameLayout felt; private List<Nytt> nytt = new ArrayList<>();
+    private final Runnable bytt = new Runnable() { @Override public void run() { if (felt != null && nytt.size() > 1 && !trykker) { nr++; if (nytt.get(nr % nytt.size()).lang) sjakkNr++; finnNytt(); visNytt(true); } hoved.removeCallbacks(this); hoved.postDelayed(this, BYTT); } };
+    private void hentSjakk() { if (sjakkHentet == 0 || SystemClock.elapsedRealtime() - sjakkHentet > 3600_000) bak.execute(() -> { List<String> s = Sjakk.nytt(this); hoved.post(() -> { sjakkHentet = SystemClock.elapsedRealtime(); boolean ny = !s.equals(sjakk); sjakk = s; if (ny) tegn(); }); }); }
+    private void finnNytt() { Oppsett o = Oppsett.les(this); nytt = Nytt.finn(this, LocalDate.now(Kalender.NORGE), tomming, o.soppelDager, o.steder.isEmpty() ? 68.7 : o.steder.get(0).lat, sjakk, sjakkNr, () -> { sjakkNr++; finnNytt(); visNytt(true); hoved.removeCallbacks(bytt); hoved.postDelayed(bytt, BYTT); }); }
+    private void visNytt(boolean mykt) {
+        if (felt == null || nytt.isEmpty()) return; Nytt n = nytt.get(nr % nytt.size()); View gammel = felt.getChildAt(felt.getChildCount() - 1); LinearLayout s = new LinearLayout(this); s.setGravity(Gravity.CENTER_VERTICAL); s.setPadding(d(16), d(8), d(16), d(8));
+        TextView i = tekst(n.ikon, 48); i.setIncludeFontPadding(false); i.setGravity(Gravity.CENTER); s.addView(i, new LinearLayout.LayoutParams(d(68), -2)); LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(d(12), 0, 0, 0);
+        TextView t = tekst(n.tittel, n.lang ? 26 : 32); t.setGravity(Gravity.CENTER_VERTICAL); t.setMaxLines(n.lang ? 4 : 2); t.setAutoSizeTextTypeUniformWithConfiguration(19, n.lang ? 26 : 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP); if (n.haster) t.setTextColor(0xFFA63A2E); h.addView(t, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (!n.under.isEmpty()) { t.setGravity(Gravity.BOTTOM); TextView u = tekst(n.under, 23); u.setTextColor(0xFF6E5560); u.setMaxLines(1); u.setGravity(Gravity.CENTER_VERTICAL); u.setAutoSizeTextTypeUniformWithConfiguration(17, 23, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(u, new LinearLayout.LayoutParams(-1, d(42))); }
+        s.addView(h, new LinearLayout.LayoutParams(0, -1, 1)); s.setOnClickListener(v -> n.klikk.run()); felt.addView(s, new FrameLayout.LayoutParams(-1, -1)); if (gammel == null) return;
+        if (!mykt) { felt.removeView(gammel); return; } gammel.setOnClickListener(null); gammel.setClickable(false); s.setAlpha(0); gammel.animate().alpha(0).setDuration(350).withEndAction(() -> { felt.removeView(gammel); s.animate().alpha(1).setDuration(450); });
     }
     private View mer() {
         LinearLayout v = ark(LinearLayout.VERTICAL); v.setBackground(flate(this, PLOMME, 40)); ImageView i = new ImageView(this); i.setImageResource(R.drawable.rutenett); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); v.addView(i, new LinearLayout.LayoutParams(d(74), d(88)));
