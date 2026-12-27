@@ -147,7 +147,7 @@ public class SpillerActivity extends Skjerm {
     /** Når knappene er framme, krymper bildet så de ligger rundt det. Da dekkes verken bildet eller teksten til det som blir sagt. */
     private void plasser(boolean lite) {
         int h = rot.getHeight(), v = nett.getHeight(); if (h == 0 || v == 0) return; float skala = 1, y = 0;
-        if (lite && fram) { int a = topp.getHeight(), b = h - bunn.getHeight(); if (a == 0 || b == h) return; skala = Math.min(1, (b - a) / (float) v); y = (a + b) / 2f - h / 2f; }
+        if (lite && fram) { int a = topp.getHeight(), b = h - bunn.getHeight(); if (a == 0 || b == h) return; skala = Math.min(.76f, (b - a) / (float) v); y = (a + b) / 2f - h / 2f; }
         nett.animate().scaleX(skala).scaleY(skala).translationY(y).setDuration(220); volum.setTranslationY(y); stor.setTranslationY(y); angre.setTranslationY(y);
     }
 
