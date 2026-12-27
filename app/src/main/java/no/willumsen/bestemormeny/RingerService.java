@@ -32,6 +32,7 @@ public class RingerService extends NotificationListenerService {
         if (s.getKey().equals(nokkel) && SystemClock.elapsedRealtime() - tatt < 90_000) return; // samme anrop, bare oppdatert
         nokkel = s.getKey(); tatt = SystemClock.elapsedRealtime(); ringer = true; KnappService.start(this, KnappService.RINGER);
         PendingIntent p = apne; hoved.postDelayed(() -> { if (ringer) ta(p); }, 300);
+        long denne = tatt; hoved.postDelayed(() -> { if (tatt == denne) ringer = false; }, 90_000); // et varsel som blir hengende, skal ikke låse resten
     }
     @Override public void onNotificationRemoved(StatusBarNotification s) { if (s.getKey().equals(nokkel)) slutt(); }
     private void slutt() { ringer = false; nokkel = null; }
