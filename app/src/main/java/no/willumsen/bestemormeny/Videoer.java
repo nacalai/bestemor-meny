@@ -14,6 +14,7 @@ import org.json.*;
  */
 final class Videoer {
     private Videoer() { }
+    private static final java.util.regex.Pattern RART = java.util.regex.Pattern.compile("(?i)\\bhow to\\b|MSFS|simulator|competition|giveaway|ambush|kill|attack|#"); // passer ikke å få servert uten å ha bedt om det
     static final int FOR_DEG = -1, LIKT = -2; private static final long DOGN = 86_400_000L;
     private static SharedPreferences smak(Context c) { return c.getSharedPreferences("videosmak", Context.MODE_PRIVATE); }
 
@@ -49,7 +50,7 @@ final class Videoer {
         ExecutorService e = Executors.newFixedThreadPool(5); List<Future<List<Nrk.Program>>> f = new ArrayList<>(); for (int i = 0; i < temaer.size(); i++) { final int n = i; f.add(e.submit(() -> nyeForst(c, merk(tema(c, temaer.get(n)), n)))); }
         List<Deque<Nrk.Program>> k = new ArrayList<>(); for (Future<List<Nrk.Program>> x : f) try { k.add(new ArrayDeque<>(x.get(25, TimeUnit.SECONDS))); } catch (Exception g) { k.add(new ArrayDeque<>()); } e.shutdownNow();
         List<Nrk.Program> r = new ArrayList<>(); Set<String> har = new HashSet<>(); Random t = new Random(); int sist = -1;
-        while (r.size() < 60) { double sum = 0; double[] v = new double[k.size()]; for (int i = 0; i < v.length; i++) { v[i] = k.get(i).isEmpty() ? 0 : Math.exp(Math.max(-2, Math.min(2, s.getFloat("tema:" + temaer.get(i).navn, 0)))) * (i == sist ? .15 : 1); sum += v[i]; } if (sum <= 0) break; double x = t.nextDouble() * sum; int i = 0; while (i < v.length - 1 && (x -= v[i]) > 0) i++; if (k.get(i).isEmpty()) continue; Nrk.Program p = k.get(i).poll(); sist = i; if (har.add(p.id)) r.add(p); }
+        while (r.size() < 60) { double sum = 0; double[] v = new double[k.size()]; for (int i = 0; i < v.length; i++) { v[i] = k.get(i).isEmpty() ? 0 : Math.exp(temaer.get(i).vekt + Math.max(-2, Math.min(2, s.getFloat("tema:" + temaer.get(i).navn, 0)))) * (i == sist ? .15 : 1); sum += v[i]; } if (sum <= 0) break; double x = t.nextDouble() * sum; int i = 0; while (i < v.length - 1 && (x -= v[i]) > 0) i++; if (k.get(i).isEmpty()) continue; Nrk.Program p = k.get(i).poll(); sist = i; if (!RART.matcher(p.tittel).find() && har.add(p.id)) r.add(p); }
         return r;
     }
     private static List<Nrk.Program> merk(List<Nrk.Program> l, int tema) { for (Nrk.Program p : l) p.sesong = tema; return l; }

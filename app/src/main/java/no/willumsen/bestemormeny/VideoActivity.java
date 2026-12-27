@@ -18,7 +18,7 @@ import java.util.concurrent.*;
 public class VideoActivity extends Skjerm {
     private static final int NATT = KinoActivity.NATT, KANT = 36, KOLONNE = 128; private static final String BASE = "https://no.willumsen.bestemormeny"; private static final long HVILE = 45 * 60_000L;
     private final Handler hoved = new Handler(Looper.getMainLooper()); private final ExecutorService bak = Executors.newFixedThreadPool(3);
-    private int valgt = Videoer.FOR_DEG, nr = -1, runde, feil, bredde, bildeH, venstre; private String tittel = ""; private boolean pause, vist, ferdig; private long lastet, sistRort, sekSett, lagret;
+    private int valgt = Videoer.FOR_DEG, nr = -1, runde, feil, bredde, bildeH, venstre; private String tittel = ""; private boolean pause, vist, ferdig, klar; private String venter = ""; private long lastet, sistRort, sekSett, lagret;
     private List<Nrk.Program> liste = new ArrayList<>(); private FrameLayout rot, innhold; private Bla rull; private WebView nett; private TextView melding; private ImageView hjerte;
 
     @Override protected void onCreate(Bundle b) {
@@ -65,7 +65,7 @@ public class VideoActivity extends Skjerm {
     // --- spilleren
     private void lagSpiller() {
         if (Dev.pa(this)) WebView.setWebContentsDebuggingEnabled(true); nett = new WebView(this); WebSettings s = nett.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false); nett.setBackgroundColor(Color.BLACK); nett.setBackground(MenyActivity.flate(this, Color.BLACK, RUND)); nett.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), d(RUND)); } }); nett.setClipToOutline(true); nett.setVerticalScrollBarEnabled(false);
-        nett.setWebViewClient(new WebViewClient() { @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return r.isForMainFrame(); } @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail x) { finish(); return true; } }); nett.setWebChromeClient(new WebChromeClient());
+        klar = false; nett.setWebViewClient(new WebViewClient() { @Override public void onPageFinished(WebView w, String u) { if (klar) return; klar = true; if (!venter.isEmpty()) js(venter); } @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return r.isForMainFrame(); } @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail x) { finish(); return true; } }); nett.setWebChromeClient(new WebChromeClient());
         nett.loadDataWithBaseURL(BASE, "<!doctype html><html lang=no><meta name=viewport content='width=device-width'><style>html,body,#s{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style><div id=s></div><script>var t=-1,feil=0,p,klar=0,vent;function ny(id,s){t=-1;feil=0;if(klar)p.loadVideoById({videoId:id,startSeconds:s});else vent=[id,s]}function onYouTubeIframeAPIReady(){p=new YT.Player('s',{width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,rel:0,controls:0,fs:0,disablekb:1,iv_load_policy:3,hl:'no',origin:'" + BASE + "'},events:{onReady:function(){klar=1;if(vent)ny(vent[0],vent[1])},onStateChange:function(e){t=e.data},onError:function(e){feil=e.data}}})}</script><script src='https://www.youtube.com/iframe_api'></script></html>", "text/html", "utf-8", null);
     }
     private void js(String s) { if (nett != null) nett.evaluateJavascript(s, null); }
@@ -73,7 +73,7 @@ public class VideoActivity extends Skjerm {
     private void spill(int n) {
         if (n >= liste.size() || nett == null || isDestroyed()) return; for (int i = innhold.getChildCount() - 1; i >= 0; i--) { Object t = innhold.getChildAt(i).getTag(); if (t instanceof Integer && Math.abs((Integer) t - n) > 4) innhold.removeViewAt(i); } for (int i = n - 1; i <= n + 2; i++) kort(i); if (n == nr) return;
         gaVidere(); nr = n; Nrk.Program p = liste.get(n), s = Nrk.sett(this, p.id); pause = vist = ferdig = false; lagret = sekSett = 0; lastet = SystemClock.elapsedRealtime(); FrameLayout.LayoutParams q = (FrameLayout.LayoutParams) nett.getLayoutParams(); q.leftMargin = venstre; q.topMargin = n * rull.hoyde; nett.setLayoutParams(q); nett.bringToFront(); nett.animate().cancel(); nett.setAlpha(0); tegnHjerte(Videoer.liker(this, p.id));
-        if (!p.id.matches("[A-Za-z0-9_-]{11}")) { hoppOver(); return; } js("ny('" + p.id + "'," + (s == null || s.ferdig ? 0 : Math.max(0, s.sett - 4)) + ")"); hoved.removeCallbacks(puls); hoved.postDelayed(puls, 300);
+        if (!p.id.matches("[A-Za-z0-9_-]{11}")) { hoppOver(); return; } venter = "ny('" + p.id + "'," + (s == null || s.ferdig ? 0 : Math.max(0, s.sett - 4)) + ")"; if (klar) js(venter); hoved.removeCallbacks(puls); hoved.postDelayed(puls, 300);
     }
     private void gaVidere() { if (nr >= 0 && nr < liste.size()) Videoer.videre(this, liste.get(nr), sekSett); }
     private void hoppOver() { if (++feil > 4 || nr + 1 >= liste.size()) { melding.setText("Videoen kan ikke vises akkurat nå."); melding.setVisibility(View.VISIBLE); return; } rull.til(nr + 1, true); }

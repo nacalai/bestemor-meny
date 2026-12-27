@@ -18,7 +18,7 @@ final class Oppsett {
 
     static final class Kilde { String navn, adresse, gruppe, logo; boolean abonnement; }
     List<String> kanaler = new ArrayList<>(Arrays.asList("nrk1_nordland", "nrk2", "nrk3")); List<String> radiokanaler = new ArrayList<>(Arrays.asList("p1_nordland", "p1pluss", "klassisk", "folkemusikk", "jazz", "alltid_nyheter")); final List<Nrk.Program> musikk = new ArrayList<>(); final List<ApentActivity.Sted> apent = new ArrayList<>(); final List<String[]> taxi = new ArrayList<>(); final List<Video> video = new ArrayList<>();
-    static final class Video { String navn, ikon; final List<String> kilder = new ArrayList<>(); }
+    static final class Video { String navn, ikon; double vekt; final List<String> kilder = new ArrayList<>(); }
     /** Første sted er hjemme. De andre vises ved siden av. */
     static final class Sted { String tittel, navn, hos; double lat, lon; Sted(String t, String n, String h, double la, double lo) { tittel = t; navn = n; hos = h; lat = la; lon = lo; } }
     final List<Sted> steder = new ArrayList<>(Collections.singletonList(new Sted("Været på Sortland", "Sortland", "", 68.6934, 15.413)));
@@ -67,7 +67,7 @@ final class Oppsett {
         JSONArray ap = o.optJSONArray("apent");
         for (int i = 0; ap != null && i < ap.length(); i++) try { r.apent.add(ApentActivity.Sted.av(ap.getJSONObject(i))); } catch (JSONException | RuntimeException ignorert) { } // én feil skal ikke stoppe resten
         JSONArray vi = o.optJSONArray("video");
-        for (int i = 0; vi != null && i < vi.length(); i++) { JSONObject x = vi.getJSONObject(i); JSONArray kl = x.optJSONArray("kilder"); if (kl == null) continue; Video v = new Video(); v.navn = x.getString("navn"); v.ikon = x.optString("ikon", "▶️"); for (int n = 0; n < kl.length(); n++) v.kilder.add(kl.getString(n)); r.video.add(v); }
+        for (int i = 0; vi != null && i < vi.length(); i++) { JSONObject x = vi.getJSONObject(i); JSONArray kl = x.optJSONArray("kilder"); if (kl == null) continue; Video v = new Video(); v.navn = x.getString("navn"); v.ikon = x.optString("ikon", "▶️"); v.vekt = x.optDouble("vekt", 0); for (int n = 0; n < kl.length(); n++) v.kilder.add(kl.getString(n)); r.video.add(v); }
         JSONArray tx = o.optJSONArray("taxi");
         for (int i = 0; tx != null && i < tx.length(); i++) { JSONObject x = tx.getJSONObject(i); r.taxi.add(new String[]{x.getString("navn"), x.optString("ikon", "🚕"), x.getString("adresse")}); }
         JSONArray mu = o.optJSONArray("musikk");
