@@ -7,12 +7,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <!-- Bare til speilet, forstørrelsesglasset og den morsomme stemmen, og bare mens de vises. -->
+    <!-- Bare til forstørrelsesglasset, og bare mens det vises. -->
     <uses-permission android:name="android.permission.CAMERA"/>
-    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
-    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
@@ -71,11 +69,7 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
         <activity android:name=".VideoActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
-        <activity android:name=".MoroActivity" android:exported="false" android:taskAffinity=".meny"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
         <activity android:name=".KameraActivity" android:exported="false" android:taskAffinity=".meny"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
-        <activity android:name=".StemmeActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
         <activity android:name=".YatzyActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
@@ -83,6 +77,8 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
         <activity android:name=".PuslespillActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
+        <activity android:name=".YtActivity" android:exported="false" android:taskAffinity=".meny"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".TvActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".SpillerActivity" android:exported="false" android:taskAffinity=".meny" android:screenOrientation="sensorLandscape"

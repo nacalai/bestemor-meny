@@ -16,14 +16,14 @@ public class TvActivity extends Skjerm {
     private static final int PER_SIDE = 6;
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newFixedThreadPool(4);
-    private String visning, tittel; private int side = -1; private boolean henter = true, erSerie, hjem, lyd, musikk;
+    private String visning, tittel; private int side = -1; private boolean henter = true, erSerie, hjem, lyd, musikk, video;
     private List<Nrk.Program> liste = new ArrayList<>(); private final List<Nrk.Program> kanaler = new ArrayList<>(); private String nesteId = "";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         visning = getIntent().getStringExtra("visning"); if (visning == null) visning = "hjem";
         tittel = getIntent().getStringExtra("tittel"); if (tittel == null) tittel = "TV";
-        lyd = visning.equals("radio") || visning.startsWith("podkast:") || visning.startsWith("radiotema"); musikk = visning.equals("musikk");
+        lyd = visning.equals("radio") || visning.startsWith("podkast:") || visning.startsWith("radiotema"); musikk = visning.equals("musikk"); video = visning.startsWith("videotema:");
         erSerie = visning.startsWith("serie:") || visning.startsWith("podkast:"); hjem = visning.equals("hjem") || visning.equals("radio");
         if (b != null) side = b.getInt("side", -1);
         hent();
@@ -53,7 +53,8 @@ public class TvActivity extends Skjerm {
         bak.execute(() -> {
             List<Nrk.Program> r = new ArrayList<>(); String navn = tittel; int start = 0;
             try {
-                if (erSerie) { Nrk.Serie s = lyd ? Nrk.podkast(this, visning.substring(8)) : Nrk.serie(this, visning.substring(6)); r = s.episoder; if (!s.tittel.isEmpty()) navn = s.tittel; start = s.forsteSiste; }
+                if (video) { List<Oppsett.Video> v = Oppsett.les(this).video; int i = Integer.parseInt(visning.substring(10)); if (i < v.size()) r = YtActivity.hent(v.get(i).kilder); }
+                else if (erSerie) { Nrk.Serie s = lyd ? Nrk.podkast(this, visning.substring(8)) : Nrk.serie(this, visning.substring(6)); r = s.episoder; if (!s.tittel.isEmpty()) navn = s.tittel; start = s.forsteSiste; }
                 else if (lyd && hjem) { Set<String> har = new HashSet<>(); for (String[] t : Nrk.RADIOTEMAER) if (!t[0].equals("sport")) for (Nrk.Program x : Nrk.podkaster(this, t[0])) if (har.add(x.id)) r.add(x); }
                 else if (lyd) r = Nrk.podkaster(this, visning.substring(10));
                 else r = Nrk.side(this, hjem ? "frontpage" : visning.substring(5));
@@ -97,7 +98,7 @@ public class TvActivity extends Skjerm {
             } else rutenett(rot, visListe, (s - 1) * PER_SIDE);
         } else {
             sider = Math.max(1, (liste.size() + PER_SIDE - 1) / PER_SIDE); s = Math.min(s, sider - 1);
-            if (liste.isEmpty()) { TextView t = tekst(henter ? "Henter program …" : "Fikk ikke kontakt med NRK akkurat nå. Prøv igjen litt senere.", 34); t.setGravity(Gravity.CENTER); rot.addView(t, new LinearLayout.LayoutParams(-1, 0, 1)); }
+            if (liste.isEmpty()) { TextView t = tekst(henter ? (video ? "Henter videoer …" : "Henter program …") : "Fikk ikke kontakt akkurat nå. Prøv igjen litt senere.", 34); t.setGravity(Gravity.CENTER); rot.addView(t, new LinearLayout.LayoutParams(-1, 0, 1)); }
             else rutenett(rot, visListe, s * PER_SIDE);
         }
         final int naa = s;
@@ -154,6 +155,7 @@ public class TvActivity extends Skjerm {
     private void apne(Nrk.Program p) {
         if (p.type.equals("radio") || p.type.equals("episode")) { if (RadioService.naa == null || !RadioService.naa.id.equals(p.id)) RadioService.spill(this, p); startActivity(new Intent(this, LydActivity.class)); }
         else if (p.type.equals("spotify")) spotify(p);
+        else if (p.type.equals("yt")) { org.json.JSONArray a = new org.json.JSONArray(); try { for (Nrk.Program x : liste) a.put(x.json()); } catch (org.json.JSONException ignorert) { } startActivity(new Intent(this, YtActivity.class).putExtra("liste", a.toString()).putExtra("nr", liste.indexOf(p))); }
         else if (!p.type.equals("program") && !p.type.equals("kanal")) startActivity(new Intent(this, TvActivity.class).putExtra("visning", p.type + ":" + p.id).putExtra("tittel", p.tittel));
         else try { startActivity(new Intent(this, SpillerActivity.class).putExtra("program", p.json().toString())); } catch (org.json.JSONException ignorert) { }
     }
