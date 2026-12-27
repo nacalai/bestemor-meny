@@ -61,7 +61,7 @@ public class HjemActivity extends MenyActivity {
         // Under Ring familien: radioen når den spiller, og feltet med det som er nytt.
         LinearLayout venstre = new LinearLayout(this); venstre.setOrientation(LinearLayout.VERTICAL); venstre.setClipChildren(false); venstre.addView(ring, lp(-1, 0, 1));
         if (RadioService.spiller() && RadioService.naa != null) venstre.addView(radio(RadioService.naa), lp(-1, d(116), 0));
-        finnNytt(); felt = null; if (!nytt.isEmpty()) { felt = new FrameLayout(this); felt.setBackground(kort(this)); felt.setElevation(d(5)); felt.setClipToOutline(true); felt.setOutlineSpotShadowColor(0x66B08060); felt.setOutlineAmbientShadowColor(0x44B08060); visNytt(false); venstre.addView(felt, lp(-1, d(140), 0)); }
+        finnNytt(); felt = null; if (!nytt.isEmpty()) { felt = new FrameLayout(this); felt.setBackground(kort(this)); felt.setElevation(d(5)); felt.setClipToOutline(true); felt.setOutlineSpotShadowColor(0x66B08060); felt.setOutlineAmbientShadowColor(0x44B08060); visNytt(false); venstre.addView(felt, lp(-1, d(166), 0)); }
         midt.addView(venstre, staende ? new LinearLayout.LayoutParams(-1, 0, 5) : new LinearLayout.LayoutParams(0, -1, 36));
 
         List<Oppsett.Flis> vis = new ArrayList<>(); for (String id : o.hjemFliser) for (Oppsett.Flis f : o.fliser) if (f.type.equals(id) && vis.size() < 5) vis.add(f);
@@ -88,8 +88,8 @@ public class HjemActivity extends MenyActivity {
     private void visNytt(boolean mykt) {
         if (felt == null || nytt.isEmpty()) return; Nytt n = nytt.get(nr % nytt.size()); View gammel = felt.getChildAt(felt.getChildCount() - 1); LinearLayout s = new LinearLayout(this); s.setGravity(Gravity.CENTER_VERTICAL); s.setPadding(d(16), d(8), d(16), d(8));
         TextView i = tekst(n.ikon, 48); i.setIncludeFontPadding(false); i.setGravity(Gravity.CENTER); s.addView(i, new LinearLayout.LayoutParams(d(68), -2)); LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(d(12), 0, 0, 0);
-        TextView t = tekst(n.tittel, n.lang ? 26 : 32); t.setGravity(Gravity.CENTER_VERTICAL); t.setMaxLines(n.lang ? 4 : 2); t.setAutoSizeTextTypeUniformWithConfiguration(19, n.lang ? 26 : 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP); if (n.haster) t.setTextColor(0xFFA63A2E); h.addView(t, new LinearLayout.LayoutParams(-1, 0, 1));
-        if (!n.under.isEmpty()) { t.setGravity(Gravity.BOTTOM); TextView u = tekst(n.under, 23); u.setTextColor(0xFF6E5560); u.setMaxLines(1); u.setGravity(Gravity.CENTER_VERTICAL); u.setAutoSizeTextTypeUniformWithConfiguration(17, 23, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(u, new LinearLayout.LayoutParams(-1, d(42))); }
+        TextView t = tekst(n.tittel, n.lang ? 26 : 32); t.setGravity(Gravity.CENTER_VERTICAL); t.setMaxLines(n.lang ? 4 : 2); t.setAutoSizeTextTypeUniformWithConfiguration(19, n.lang ? 26 : 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP); if (n.haster) t.setTextColor(0xFFA63A2E); h.addView(t, new LinearLayout.LayoutParams(-1, 0, 58));
+        if (!n.under.isEmpty()) { t.setGravity(Gravity.BOTTOM); TextView u = tekst(n.under, 23); u.setTextColor(0xFF6E5560); u.setMaxLines(1); u.setGravity(Gravity.TOP); u.setPadding(0, d(2), 0, 0); u.setAutoSizeTextTypeUniformWithConfiguration(17, 23, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(u, new LinearLayout.LayoutParams(-1, 0, 42)); }
         s.addView(h, new LinearLayout.LayoutParams(0, -1, 1)); s.setOnClickListener(v -> n.klikk.run()); felt.addView(s, new FrameLayout.LayoutParams(-1, -1)); if (gammel == null) return;
         if (!mykt) { felt.removeView(gammel); return; } gammel.setOnClickListener(null); gammel.setClickable(false); s.setAlpha(0); gammel.animate().alpha(0).setDuration(350).withEndAction(() -> { felt.removeView(gammel); s.animate().alpha(1).setDuration(450); });
     }
