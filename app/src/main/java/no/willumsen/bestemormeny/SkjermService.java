@@ -58,7 +58,8 @@ public class SkjermService extends Service {
     private String svar(String tilbud) throws Exception {
         if (!klar) { PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(getApplicationContext()).createInitializationOptions()); klar = true; }
         koblet = false; egl = EglBase.create(); EglBase.Context x = egl.getEglBaseContext();
-        fabrikk = PeerConnectionFactory.builder().setVideoEncoderFactory(new DefaultVideoEncoderFactory(x, true, true)).setVideoDecoderFactory(new DefaultVideoDecoderFactory(x)).createPeerConnectionFactory();
+        PeerConnectionFactory.Options o = new PeerConnectionFactory.Options(); o.disableNetworkMonitor = true; // ellers hopper den over Tailscale-nettet
+        fabrikk = PeerConnectionFactory.builder().setOptions(o).setVideoEncoderFactory(new DefaultVideoEncoderFactory(x, true, true)).setVideoDecoderFactory(new DefaultVideoDecoderFactory(x)).createPeerConnectionFactory();
         CountDownLatch veier = new CountDownLatch(1); PeerConnection.RTCConfiguration k = new PeerConnection.RTCConfiguration(Collections.emptyList()); k.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
         pc = fabrikk.createPeerConnection(k, new Lytter(veier)); if (pc == null) throw new IllegalStateException("ingen forbindelse");
         Vent v = new Vent(); pc.setRemoteDescription(v, new SessionDescription(SessionDescription.Type.OFFER, tilbud)); v.vent();
@@ -68,14 +69,14 @@ public class SkjermService extends Service {
         RtpSender s = pc.addTrack(fabrikk.createVideoTrack("skjerm", kilde), Collections.singletonList("skjerm"));
         v = new Vent(); pc.createAnswer(v, new MediaConstraints()); SessionDescription a = v.vent(); v = new Vent(); pc.setLocalDescription(v, a); v.vent();
         RtpParameters p = s.getParameters(); p.degradationPreference = RtpParameters.DegradationPreference.MAINTAIN_FRAMERATE; for (RtpParameters.Encoding e : p.encodings) { e.maxBitrateBps = 5_000_000; e.maxFramerate = 60; } s.setParameters(p);
-        veier.await(4, TimeUnit.SECONDS);
+        pc.setBitrate(400_000, 3_000_000, 6_000_000); veier.await(4, TimeUnit.SECONDS);
         snu = new DisplayManager.DisplayListener() {
             @Override public void onDisplayAdded(int i) { } @Override public void onDisplayRemoved(int i) { }
             @Override public void onDisplayChanged(int i) { Rect n = maal(); if (opptak != null && (n.width() != maal.width() || n.height() != maal.height())) { maal = n; opptak.changeCaptureFormat(n.width(), n.height(), 60); } }
         };
         getSystemService(DisplayManager.class).registerDisplayListener(snu, hoved); TrykkService.peker(true); Logg.skriv(this, "fjern", "Noen i familien begynte å hjelpe til på skjermen");
         PeerConnection q = pc; hoved.postDelayed(() -> { if (pc == q && !koblet) slutt(); }, 20_000);
-        return bareTailscale(pc.getLocalDescription().description);
+        String alt = pc.getLocalDescription().description, ut = bareTailscale(alt); if (!ut.contains("a=candidate:")) android.util.Log.w("Meny", "Ingen Tailscale-vei: " + String.join(" / ", Arrays.stream(alt.split("\r\n")).filter(l -> l.startsWith("a=cand")).toList())); return ut;
     }
     /** Hele skjermen, høyst 1280 på den lengste siden. */
     private Rect maal() { Rect r = getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds(); float f = Math.min(1, 1280f / Math.max(r.width(), r.height())); return new Rect(0, 0, Math.round(r.width() * f) & ~1, Math.round(r.height() * f) & ~1); }
