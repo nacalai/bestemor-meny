@@ -21,7 +21,7 @@ final class Oppsett {
     static final class Video { String navn, ikon; final List<String> kilder = new ArrayList<>(); }
     String sted = "Sortland"; double lat = 68.6934, lon = 15.413;
     final List<Kilde> kilder = new ArrayList<>();
-    boolean knappVis; String knappTekst, hjemTekst, plassering, storrelse; int dempEtterSek;
+    boolean knappVis; String knappTekst, hjemTekst, plassering, storrelse; int dempEtterSek, bilderEtterSek;
     String tittel; int kolonner, tilbakeEtterMin; String oppdatering;
     final List<Flis> fliser = new ArrayList<>();
 
@@ -46,7 +46,7 @@ final class Oppsett {
         r.hjemTekst = k.optString("hjemTekst", "Hjem"); if (r.hjemTekst.equals("Til bildene")) r.hjemTekst = "Hjem"; // gammelt navn i oppsettet
         r.plassering = k.optString("plassering", "nede-hoyre");
         r.storrelse = k.optString("storrelse", "stor");
-        r.dempEtterSek = Math.max(0, k.optInt("dempEtterSek", 0));
+        r.dempEtterSek = Math.max(0, k.optInt("dempEtterSek", 0)); r.bilderEtterSek = Math.max(0, k.optInt("bilderEtterSek", 30));
         r.tittel = m.optString("tittel", "Hva har du lyst til?");
         r.kolonner = Math.max(1, Math.min(5, m.optInt("kolonner", 3)));
         r.tilbakeEtterMin = Math.max(0, m.optInt("tilbakeEtterMin", 3));

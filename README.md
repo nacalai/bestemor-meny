@@ -15,6 +15,7 @@ En knapp over GrandmaCall som åpner en enkel meny, og en «Til bildene»-knapp 
 - Statussiden (port 8765) svarer bare på Tailscale. Den viser aldri skjerm, kamera, lyd eller hva hun bruker.
 - Menyen går tilbake til bildene av seg selv. Åpne apper blir aldri lukket automatisk.
 - Knappen skjules under samtaler og når kameraet er i bruk. Den vises igjen senest etter ett minutt hvis det ikke er både bilde og lyd, for GrandmaCall kan la mikrofon og lydmodus stå på etter en samtale. Statussiden viser under `knapp` hvorfor den eventuelt er skjult.
+- Knappen er borte mens GrandmaCall viser bilder i full skjerm (30 sekunder uten trykk, `bilderEtterSek` i oppsettet, 0 = alltid synlig). Den kommer tilbake på det samme trykket som henter fram ansiktene.
 - Lagringsnøkkelen til styringssiden skal bare ha tilgang til `bestemor-oppsett`, aldri til dette repoet.
 
 ## Test og stabil

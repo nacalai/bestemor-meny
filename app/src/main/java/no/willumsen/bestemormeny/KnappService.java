@@ -71,7 +71,7 @@ public class KnappService extends Service {
         registerReceiver(skjermPa, new IntentFilter(Intent.ACTION_SCREEN_ON));
         hoved.post(puls);
     }
-    private final BroadcastReceiver skjermPa = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { hoved.removeCallbacks(puls); hoved.post(puls); } };
+    private final BroadcastReceiver skjermPa = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { hjemSiden = 0; hoved.removeCallbacks(puls); hoved.post(puls); } };
     @Override public int onStartCommand(Intent i, int flagg, int id) {
         String hva = i == null ? null : i.getAction();
         if (HENT.equals(hva)) { if (SystemClock.elapsedRealtime() - sistHentet > 30_000) hent(); }
@@ -84,7 +84,7 @@ public class KnappService extends Service {
     private void folg() {
         if (foler != null || !Settings.canDrawOverlays(this)) return;
         View v = new View(this);
-        v.setOnTouchListener((w, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) sistTatt = System.currentTimeMillis(); return false; });
+        v.setOnTouchListener((w, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { sistTatt = System.currentTimeMillis(); hvil(); } return false; });
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.BOTTOM | Gravity.LEFT;
@@ -155,7 +155,7 @@ public class KnappService extends Service {
 
     private long egenFra, lagtTil;
     private void vurder() {
-        if (!Settings.canDrawOverlays(this) || !o.knappVis || egenSkjerm != null || skalVike()) { knappStatus = egenSkjerm != null ? "egen skjerm" : !o.knappVis ? "av i oppsettet" : !Settings.canDrawOverlays(this) ? "mangler tillatelse" : "samtale"; skjul(); return; }
+        if (!Settings.canDrawOverlays(this) || !o.knappVis || egenSkjerm != null || skalVike()) { knappStatus = egenSkjerm != null ? "egen skjerm" : !o.knappVis ? "av i oppsettet" : !Settings.canDrawOverlays(this) ? "mangler tillatelse" : "samtale"; hjemSiden = 0; skjul(); return; }
         boolean kjenner = harBruk(this);
         if (kjenner) finnForrest();
         if (Dev.plassholder(this)) { // Knappen følger bare med fra plassholderen til man går til nettbrettets egen startskjerm.
@@ -171,12 +171,13 @@ public class KnappService extends Service {
         if (egen && t - egenFra < 4000) { knappStatus = "venter på neste app"; skjul(); return; }
         if (skjerm.toLowerCase(Locale.ROOT).contains("incoming")) { skjul(); return; }
         boolean hjemme = !kjenner || egen || forrest.isEmpty() || forrest.equals(hjemPakke(this));
+        if (!hjemme) hjemSiden = 0; else if (hjemSiden == 0) hjemSiden = System.currentTimeMillis();
         vis(!hjemme ? o.hjemTekst : RadioService.spiller() ? "Stopp radio" : o.knappTekst, hjemme);
     }
 
     private void vis(String tekst, boolean hjemme) {
         if (knapp != null && !knapp.isAttachedToWindow() && SystemClock.elapsedRealtime() - lagtTil > 2000) skjul(); // Android har fjernet den: legg den til på nytt
-        if (knapp != null && tekst.equals(vistTekst)) { fullskjerm(); knappStatus = "vises: " + tekst + (pille.getVisibility() == View.VISIBLE ? "" : " (skjult over film til hun tar på skjermen)"); return; }
+        if (knapp != null && tekst.equals(vistTekst)) { fullskjerm(); hvil(); knappStatus = "vises: " + tekst + (hviler ? " (borte mens bildene vises, kommer når hun tar på skjermen)" : pille.getVisibility() == View.VISIBLE ? "" : " (skjult over film til hun tar på skjermen)"); return; }
         skjul();
         int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 32 : 40;
         TextView k = MenyActivity.pille(this, tekst, str, tekst.equals("Stopp radio") ? R.drawable.stopp : hjemme ? R.drawable.rutenett : R.drawable.hjem);
@@ -199,7 +200,7 @@ public class KnappService extends Service {
         FrameLayout ramme = new FrameLayout(this); ramme.setMinimumWidth(1); ramme.setMinimumHeight(1); ramme.addView(k);
         ramme.setOnTouchListener((v, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { sistBerort = SystemClock.elapsedRealtime(); fullskjerm(); } return false; });
         overAnnen = !hjemme; sistBerort = SystemClock.elapsedRealtime();
-        try { vindu.addView(ramme, p); knapp = ramme; pille = k; vistTekst = tekst; lagtTil = SystemClock.elapsedRealtime(); knappStatus = "vises: " + tekst; }
+        try { vindu.addView(ramme, p); knapp = ramme; pille = k; vistTekst = tekst; lagtTil = SystemClock.elapsedRealtime(); knappStatus = "vises: " + tekst; hvil(); }
         catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist knappen", e); return; }
         // Over film og TV blir knappen svakere etter litt, men den virker fortsatt.
         if (!hjemme && o.dempEtterSek > 0) hoved.postDelayed(demp, o.dempEtterSek * 1000L);
@@ -213,7 +214,25 @@ public class KnappService extends Service {
         int vis = !full || SystemClock.elapsedRealtime() - sistBerort < 5000 ? View.VISIBLE : View.GONE;
         if (pille.getVisibility() != vis) pille.setVisibility(vis);
     }
+    /**
+     * Etter en halv minutts ro viser GrandmaCall familiebildene i full skjerm. Da toner knappen bort, og kommer tilbake på det samme
+     * trykket som henter fram ansiktene. Tiden regnes også fra hun kom til hjemskjermen, så knappen alltid er der etter en samtale.
+     * "Stopp radio" blir stående så lenge radioen spiller.
+     */
+    private long hjemSiden; private boolean hviler;
+    private void hvil() {
+        if (knapp == null || overAnnen) return;
+        long na = System.currentTimeMillis();
+        boolean h = o.bilderEtterSek > 0 && hosGrandmaCall && vistTekst.equals(o.knappTekst) && na - Math.max(sistTatt, hjemSiden) >= o.bilderEtterSek * 1000L;
+        if (h == hviler && pille.getVisibility() == (h ? View.GONE : View.VISIBLE)) return;
+        if (h && hviler) return; // toner bort nå
+        hviler = h; final View k = pille; k.animate().cancel();
+        if (h && !knapp.isAttachedToWindow()) k.setVisibility(View.GONE); // bygd på nytt midt i bildevisningen: ikke blink
+        else if (h) k.animate().alpha(0).setDuration(500).withEndAction(() -> { if (hviler) k.setVisibility(View.GONE); });
+        else { k.setAlpha(1); k.setVisibility(View.VISIBLE); }
+    }
     private void skjul() {
+        hviler = false;
         hoved.removeCallbacks(demp);
         if (knapp != null) { try { vindu.removeView(knapp); } catch (RuntimeException ignorert) { } knapp = null; pille = null; vistTekst = ""; }
     }
