@@ -66,7 +66,7 @@ final class Status extends Thread {
             else if (metode.equals("GET") && sti.equals("/status")) b = tekst(status().toString(2));
             else if (metode.equals("GET") && sti.equals("/")) { try (InputStream f = c.getAssets().open("panel.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
             else if (metode.equals("GET") && sti.equals("/logg")) b = tekst(Logg.les(c).toString());
-            else if (metode.equals("GET") && (sti.equals("/andre/status") || sti.equals("/andre/logg")) || metode.equals("POST") && sti.equals("/andre/hent")) try { b = andre(metode, sti.substring(6)); } catch (IOException e) { kode = 502; b = tekst("{\"feil\":\"ingen kontakt\"}"); }
+            else if (metode.equals("GET") && (sti.equals("/andre/status") || sti.equals("/andre/logg")) || metode.equals("POST") && sti.equals("/andre/hent")) b = andre(sti.substring(6));
             else if (metode.equals("GET") && sti.equals("/styr")) { try (InputStream f = c.getAssets().open("styr.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
             else if (metode.equals("GET") && sti.equals("/skjerm")) { try (InputStream f = c.getAssets().open("skjerm.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
             else if (metode.equals("GET") && sti.equals("/skjerm/status")) b = tekst(new JSONObject().put("prove", Dev.pa(c)).put("harPassord", Inngang.harPassord(c)).put("inne", Inngang.slipperInn(c, kaker)).put("sperret", Inngang.sperret()).put("kan", SkjermService.kan(c)).put("egenPil", Peker.utenforVideo).put("tilstand", tilstand()).put("gjor", gjor()).toString());
@@ -110,11 +110,21 @@ final class Status extends Thread {
         if (x instanceof SpillerActivity) r = "Ser på TV"; else if (x instanceof VideoActivity) r = "Ser på video"; else if (x instanceof TvActivity || x instanceof KinoActivity || x instanceof EpisoderActivity || x instanceof OversiktActivity || x instanceof SokActivity) r = "Velger noe å se på eller høre på"; else if (x instanceof NyheterActivity || x instanceof NettActivity) r = "Leser nyheter"; else if (x instanceof VaerActivity) r = "Ser på været"; else if (x instanceof HjemActivity) r = "På hjemskjermen"; else if (x != null) r = "Bruker en av de andre sidene"; else if (KnappService.hosGrandmaCall) r = "Bildene eller ringeskjermen";
         return RadioService.lyder() ? (r.isEmpty() || x == null ? "Hører på radio" : r + ", med radio på") : r;
     }
+    private static final java.util.concurrent.ExecutorService SPOR = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread x = new Thread(r, "andre"); x.setDaemon(true); return x; });
+    private static final Set<String> SPORRES = java.util.concurrent.ConcurrentHashMap.newKeySet(); private static volatile byte[] andreLogg = "[]".getBytes(StandardCharsets.UTF_8);
+    /** Svarer med en gang med det vi vet, og spør i bakgrunnen. Et nettbrett i dyp hvile kan bruke et halvt minutt på å våkne, og ingen skal stå i kø bak det. */
+    private byte[] andre(String sti) {
+        if (SPORRES.add(sti)) SPOR.execute(() -> { try {
+            for (int i = 0; i < (sti.equals("/hent") ? 4 : 1); i++) try { byte[] b = spor(sti.equals("/hent") ? "POST" : "GET", sti); if (sti.equals("/logg")) andreLogg = b; else if (sti.equals("/status")) Oppsett.lager(c).edit().putString("andre", new String(b, StandardCharsets.UTF_8)).putLong("andreHort", System.currentTimeMillis()).apply(); break; } catch (IOException e) { SystemClock.sleep(1000); }
+        } catch (RuntimeException e) { android.util.Log.w("Meny", "Det andre nettbrettet: " + e); } finally { SPORRES.remove(sti); } });
+        if (sti.equals("/logg")) return andreLogg; SharedPreferences p = Oppsett.lager(c); JSONObject o; try { o = new JSONObject(p.getString("andre", "{}")); } catch (JSONException e) { o = new JSONObject(); }
+        try { o.put("hort", p.getLong("andreHort", 0)).put("naa", System.currentTimeMillis()); } catch (JSONException ignorert) { } return tekst(o.toString());
+    }
     /** Spør det andre nettbrettet over Tailscale. Bare de faste adressene under kan nås. */
-    private byte[] andre(String metode, String sti) throws IOException {
+    private byte[] spor(String metode, String sti) throws IOException {
         InetAddress a = InetAddress.getByName(Dev.pa(c) ? "bestemortablet" : "8483a"); if (!erTailscale(a)) throw new IOException("ikke på Tailscale");
         try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(a, PORT), 4000); s.setSoTimeout(6000); s.getOutputStream().write((metode + " " + sti + " HTTP/1.1\r\nHost: " + a.getHostAddress() + ":" + PORT + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII)); s.getOutputStream().flush();
+            s.connect(new InetSocketAddress(a, PORT), 25_000); s.setSoTimeout(15_000); s.getOutputStream().write((metode + " " + sti + " HTTP/1.1\r\nHost: " + a.getHostAddress() + ":" + PORT + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII)); s.getOutputStream().flush();
             InputStream i = new BufferedInputStream(s.getInputStream()); if (!linje(i).contains(" 200 ")) throw new IOException("avvist"); while (!linje(i).isEmpty()) { } byte[] b = Oppsett.les(i, 300_000);
             if (!sti.equals("/status")) return b; try { return tekst(new JSONObject(new String(b, StandardCharsets.UTF_8)).put("adresse", a.getHostAddress()).toString()); } catch (JSONException e) { throw new IOException(e); }
         }
