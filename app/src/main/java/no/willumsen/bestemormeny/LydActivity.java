@@ -41,6 +41,7 @@ public class LydActivity extends Skjerm {
             midt.addView(ramme, new LinearLayout.LayoutParams(d(episode ? 380 : 440), d(episode ? 214 : 248)));
             TextView navn = tekst(episode ? p.tittel : p.tittel + (p.under.isEmpty() ? "" : ": " + p.under.split("\n")[0]), 34); navn.setGravity(Gravity.CENTER); navn.setMaxLines(2); navn.setEllipsize(TextUtils.TruncateAt.END); navn.setPadding(d(40), d(18), d(40), 0); midt.addView(navn);
         }
+        if (!av) { ImageView w = new ImageView(this); w.setImageDrawable(new Bolge(d(56), MenyActivity.KORALL)); w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-2, -2); wp.topMargin = d(14); midt.addView(w, wp); }
         status = tekst("", 26); status.setTextColor(0xFF6E5560); status.setGravity(Gravity.CENTER); status.setPadding(0, d(6), 0, d(10)); midt.addView(status);
         if (episode && !av) {
             LinearLayout s = new LinearLayout(this); s.setBackgroundColor(0xFFE6D3C6); fylt = new View(this); fylt.setBackgroundColor(MenyActivity.KORALL); rest = new View(this);

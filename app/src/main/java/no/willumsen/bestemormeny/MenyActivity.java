@@ -117,7 +117,7 @@ public class MenyActivity extends Skjerm {
     }
     static TextView stoppRadio(Context c, int storrelse, Runnable etter) {
         TextView s = pille(c, "Stopp radio", storrelse, 0); s.setBackground(flate(c, PLOMME, 36)); s.setPadding(dp(c, 30), 0, dp(c, 34), 0); s.setCompoundDrawablePadding(dp(c, 18));
-        s.setCompoundDrawablesRelativeWithIntrinsicBounds(new Bolge(dp(c, 38), KORALL), null, null, null);
+        s.setCompoundDrawablesRelativeWithIntrinsicBounds(new Bolge(dp(c, 44), KORALL), null, null, null);
         s.setOnClickListener(v -> { RadioService.stopp(c); etter.run(); }); return s;
     }
     static final int PLOMME = 0xFF3C1F2D, KORALL = 0xFFFF6B57;

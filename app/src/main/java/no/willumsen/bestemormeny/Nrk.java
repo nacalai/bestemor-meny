@@ -11,9 +11,9 @@ import org.json.*;
 /** Program, sendeplan og framdrift. Framdriften lagres bare på nettbrettet. */
 final class Nrk {
     static final class Program {
-        String type = "program", id = "", serie = "", tittel = "", under = "", bilde = ""; long sek, sett; boolean ferdig;
-        JSONObject json() throws JSONException { return new JSONObject().put("type", type).put("id", id).put("serie", serie).put("tittel", tittel).put("under", under).put("bilde", bilde).put("sek", sek).put("sett", sett).put("ferdig", ferdig); }
-        static Program av(JSONObject o) { Program p = new Program(); p.type = o.optString("type"); p.id = o.optString("id"); p.serie = o.optString("serie"); p.tittel = o.optString("tittel"); p.under = o.optString("under"); p.bilde = o.optString("bilde"); p.sek = o.optLong("sek"); p.sett = o.optLong("sett"); p.ferdig = o.optBoolean("ferdig"); return p; }
+        String type = "program", id = "", serie = "", navn = "", tittel = "", under = "", bilde = ""; long sek, sett; boolean ferdig;
+        JSONObject json() throws JSONException { return new JSONObject().put("type", type).put("id", id).put("serie", serie).put("navn", navn).put("tittel", tittel).put("under", under).put("bilde", bilde).put("sek", sek).put("sett", sett).put("ferdig", ferdig); }
+        static Program av(JSONObject o) { Program p = new Program(); p.type = o.optString("type"); p.id = o.optString("id"); p.serie = o.optString("serie"); p.navn = o.optString("navn"); p.tittel = o.optString("tittel"); p.under = o.optString("under"); p.bilde = o.optString("bilde"); p.sek = o.optLong("sek"); p.sett = o.optLong("sett"); p.ferdig = o.optBoolean("ferdig"); return p; }
     }
     static final class Serie { String tittel = ""; boolean nyestForst; List<Program> episoder = new ArrayList<>(); int forsteSiste; }
     static final String[][] TEMAER = {{"natur", "Natur"}, {"dokumentar", "Dokumentar"}, {"drama-serier", "Serier"}, {"film", "Film"}, {"reise", "Reise"}, {"nrk-arkivet", "Gamle skatter"},
@@ -168,6 +168,12 @@ final class Nrk {
     static Program sett(Context c, String id) { try { String s = lager(c, false).getString(id, null); if (s == null) s = lager(c, true).getString(id, null); if (s == null) s = videoer(c).getString(id, null); return s == null ? null : Program.av(new JSONObject(s)); } catch (JSONException e) { return null; } }
     static void lagre(Context c, Program p, long posisjon, long lengde, boolean ferdig) {
         try { p.sett = posisjon; if (lengde > 0) p.sek = lengde; p.ferdig = ferdig; (p.type.equals("yt") ? videoer(c) : lager(c, p.type.equals("episode"))).edit().putString(p.id, p.json().put("tid", System.currentTimeMillis()).toString()).apply(); } catch (JSONException ignorert) { }
+    }
+    /** Finner navnet på serien for det hun holder på med, og husker det. Fra bakgrunnstråd. */
+    static boolean finnNavn(Context c, Program p, boolean lyd) {
+        if (p.serie.isEmpty() || !p.navn.isEmpty()) return false;
+        try { p.navn = (lyd ? podkast(c, p.serie) : serie(c, p.serie)).tittel; String s = lager(c, lyd).getString(p.id, null); if (p.navn.isEmpty() || s == null) return false; lager(c, lyd).edit().putString(p.id, new JSONObject(s).put("navn", p.navn).toString()).apply(); return true; }
+        catch (IOException | JSONException | RuntimeException e) { return false; }
     }
     /** Ett kort per serie, det hun så på sist først. */
     static List<Program> fortsett(Context c, boolean lyd) {
