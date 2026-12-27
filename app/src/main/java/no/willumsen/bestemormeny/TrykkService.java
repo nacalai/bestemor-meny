@@ -50,7 +50,7 @@ public class TrykkService extends AccessibilityService {
             case "d": slipp(); nede = true; mx = lx = px; my = ly = py; Path p = new Path(); p.moveTo(px, py); send(new GestureDescription.StrokeDescription(p, 0, 20, true)); break;
             case "m": if (nede) { mx = px; my = py; videre(); } break;
             case "u": if (nede) { mx = px; my = py; nede = false; videre(); } break;
-            case "w": if (strek == null && !gaar) { float d = Math.max(-.35f, Math.min(.35f, Float.parseFloat(a[3]))) * r.height(); Path v = new Path(); v.moveTo(px, py); v.lineTo(px, Math.max(1, Math.min(r.height() - 1, py - d))); gaar = true;
+            case "w": if (strek == null && !gaar) { float d = Math.max(-.35f, Math.min(.35f, Float.parseFloat(a[3]))) * r.height(); if (Math.abs(d) < r.height() * .04f) return; /* så kort at Android ville tatt det for et trykk */ Path v = new Path(); v.moveTo(px, py); v.lineTo(px, Math.max(1, Math.min(r.height() - 1, py - d))); gaar = true;
                 if (!dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(v, 0, 130)).build(), svar, hoved)) gaar = false; } break;
         }
     }
