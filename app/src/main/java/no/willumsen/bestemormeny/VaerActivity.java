@@ -141,7 +141,7 @@ public class VaerActivity extends Skjerm {
         LinearLayout r1 = new LinearLayout(this); r1.setClipChildren(false); leggTil(r1, stor);
         if (to) { // hvordan har de det der borte? Trykk gir hele varselet
             ((LinearLayout.LayoutParams) stor.getLayoutParams()).weight = 1.45f; LinearLayout b = kort(); b.setBackground(MenyActivity.flate(this, 0xFFDDEBF7, 40)); b.setPadding(d(26), d(8), d(16), d(8)); Oppsett.Sted s = o.steder.get(1);
-            TextView e = tekst(borte[0], 62); e.setIncludeFontPadding(false); b.addView(e); LinearLayout q = kol(); q.setGravity(Gravity.CENTER_VERTICAL); q.setPadding(d(22), 0, 0, 0); q.addView(tekst(s.navn + (s.hos.isEmpty() ? "" : ", " + s.hos), 28)); TextView g = tekst(borte[1], 54); g.setIncludeFontPadding(false); q.addView(g); TextView u = dus(borte[2].split(",")[0], 25); u.setMaxLines(1); q.addView(u);
+            TextView e = tekst(borte[0], 62); e.setIncludeFontPadding(false); b.addView(e); LinearLayout q = kol(); q.setGravity(Gravity.CENTER_VERTICAL); q.setPadding(d(22), 0, 0, 0); q.addView(tekst(s.navn + (s.hos.isEmpty() ? "" : ", " + s.hos), 28)); LinearLayout linje = new LinearLayout(this); linje.setGravity(Gravity.CENTER_VERTICAL); TextView g = tekst(borte[1], 50); g.setIncludeFontPadding(false); linje.addView(g); TextView u = dus(borte[2].split(",")[0], 25); u.setMaxLines(2); u.setPadding(d(16), 0, 0, 0); linje.addView(u, new LinearLayout.LayoutParams(0, -2, 1)); q.addView(linje);
             b.addView(q, new LinearLayout.LayoutParams(0, -1, 1)); b.setOnClickListener(x -> startActivity(new android.content.Intent(this, VaerActivity.class).putExtra("sted", 1))); leggTil(r1, b);
         }
         rot.addView(r1, new LinearLayout.LayoutParams(-1, 0, 11));
