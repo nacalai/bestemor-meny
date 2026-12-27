@@ -103,7 +103,7 @@ public class KnappService extends Service {
 
     /** Samtale, ringing eller kamera i bruk: da skal ingenting ligge i veien. */
     boolean iSamtale() {
-        if (!kameraIBruk.isEmpty() || lyd.getMode() != AudioManager.MODE_NORMAL) return true;
+        if (!kameraIBruk.isEmpty() && !KameraActivity.egetKamera || lyd.getMode() != AudioManager.MODE_NORMAL) return true;
         for (android.media.AudioPlaybackConfiguration a : lyd.getActivePlaybackConfigurations()) {
             int u = a.getAudioAttributes().getUsage();
             if (u == android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE || u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION) return true;
@@ -147,7 +147,7 @@ public class KnappService extends Service {
         if (knapp != null && tekst.equals(vistTekst)) { fullskjerm(); return; }
         skjul();
         int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 32 : 40;
-        TextView k = MenyActivity.pille(this, tekst, str, tekst.equals("Stopp radio") ? R.drawable.stopp : hjemme ? R.drawable.rutenett : R.drawable.bilder);
+        TextView k = MenyActivity.pille(this, tekst, str, tekst.equals("Stopp radio") ? R.drawable.stopp : hjemme ? R.drawable.rutenett : R.drawable.hjem);
         if (tekst.equals("Stopp radio")) k.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36));
         k.setOnClickListener(v -> {
             sistTatt = System.currentTimeMillis();

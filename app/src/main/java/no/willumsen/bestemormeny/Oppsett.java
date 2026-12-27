@@ -17,7 +17,7 @@ final class Oppsett {
     static final class Flis { String tekst, ikon, type, pakke, adresse; int farge; }
 
     static final class Kilde { String navn, adresse, gruppe, logo; boolean abonnement; }
-    List<String> kanaler = new ArrayList<>(Arrays.asList("nrk1_nordland", "nrk2", "nrk3")); List<String> radiokanaler = new ArrayList<>(Arrays.asList("p1_nordland", "p1pluss", "klassisk", "folkemusikk", "jazz", "alltid_nyheter")); final List<Nrk.Program> musikk = new ArrayList<>(); final List<ApentActivity.Sted> apent = new ArrayList<>(); final List<String[]> taxi = new ArrayList<>(); String sted = "Sortland"; double lat = 68.6934, lon = 15.413;
+    List<String> kanaler = new ArrayList<>(Arrays.asList("nrk1_nordland", "nrk2", "nrk3")); List<String> radiokanaler = new ArrayList<>(Arrays.asList("p1_nordland", "p1pluss", "klassisk", "folkemusikk", "jazz", "alltid_nyheter")); final List<Nrk.Program> musikk = new ArrayList<>(); final List<ApentActivity.Sted> apent = new ArrayList<>(); final List<String[]> taxi = new ArrayList<>(), video = new ArrayList<>(); String sted = "Sortland"; double lat = 68.6934, lon = 15.413;
     final List<Kilde> kilder = new ArrayList<>();
     boolean knappVis; String knappTekst, hjemTekst, plassering, storrelse; int dempEtterSek;
     String tittel; int kolonner, tilbakeEtterMin; String oppdatering;
@@ -41,7 +41,7 @@ final class Oppsett {
         JSONObject k = o.getJSONObject("knapp"), m = o.getJSONObject("meny");
         r.knappVis = k.optBoolean("vis", true);
         r.knappTekst = k.optString("tekst", "Underholdning");
-        r.hjemTekst = k.optString("hjemTekst", "Til bildene");
+        r.hjemTekst = k.optString("hjemTekst", "Hjem"); if (r.hjemTekst.equals("Til bildene")) r.hjemTekst = "Hjem"; // gammelt navn i oppsettet
         r.plassering = k.optString("plassering", "nede-hoyre");
         r.storrelse = k.optString("storrelse", "stor");
         r.dempEtterSek = Math.max(0, k.optInt("dempEtterSek", 0));
@@ -57,6 +57,8 @@ final class Oppsett {
         if (rk != null && rk.length() > 0) { r.radiokanaler.clear(); for (int i = 0; i < rk.length(); i++) r.radiokanaler.add(rk.getString(i)); }
         JSONArray ap = o.optJSONArray("apent");
         for (int i = 0; ap != null && i < ap.length(); i++) try { r.apent.add(ApentActivity.Sted.av(ap.getJSONObject(i))); } catch (JSONException | RuntimeException ignorert) { } // én feil skal ikke stoppe resten
+        JSONArray vi = o.optJSONArray("video");
+        for (int i = 0; vi != null && i < vi.length(); i++) { JSONObject x = vi.getJSONObject(i); r.video.add(new String[]{x.getString("navn"), x.optString("ikon", "▶️"), x.getString("sok")}); }
         JSONArray tx = o.optJSONArray("taxi");
         for (int i = 0; tx != null && i < tx.length(); i++) { JSONObject x = tx.getJSONObject(i); r.taxi.add(new String[]{x.getString("navn"), x.optString("ikon", "🚕"), x.getString("adresse")}); }
         JSONArray mu = o.optJSONArray("musikk");
@@ -86,7 +88,9 @@ final class Oppsett {
             if (x.type.equals("app") && x.pakke.equals("no.nrk.mobil.radio")) x.type = "radio";
             else if (x.type.equals("app") && x.pakke.equals("name.boyle.chris.sgtpuzzles")) x.type = "spill";
             else if (x.type.equals("app") && x.pakke.startsWith("no.willumsen.side.")) x.type = x.pakke.substring(18);
-            if (Arrays.asList("vaer", "tv", "radio", "spill", "idag", "apent", "taxi").contains(x.type)) { /* trenger ingen adresse */ }
+            else if (x.type.equals("app") && x.pakke.startsWith("no.willumsen.ny.")) x.type = x.pakke.substring(16);
+            if (Arrays.asList("vaer", "tv", "radio", "spill", "idag", "apent", "taxi", "soppel", "horoskop", "video", "moro", "lupe").contains(x.type)) { /* trenger ingen adresse */ }
+            else if (x.pakke.startsWith("no.willumsen.")) continue; // en side vi ikke kjenner ennå
             else if (x.type.equals("nyheter")) { if (r.kilder.isEmpty()) continue; }
             else if (x.type.equals("nett") ? !x.adresse.startsWith("https://") : x.pakke.isEmpty())
                 throw new JSONException("Flisen «" + x.tekst + "» mangler app eller https-adresse");

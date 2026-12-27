@@ -31,7 +31,7 @@ public class LydActivity extends Skjerm {
         LinearLayout rot = new LinearLayout(this); rot.setOrientation(LinearLayout.VERTICAL); int l = d(32); rot.setPadding(l, l, l, l);
         LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL);
         TextView n = tekst("Radio", 44); n.setPadding(d(14), 0, 0, 0); topp.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView b = MenyActivity.pille(this, "Til bildene", 32, R.drawable.bilder); b.setOnClickListener(v -> MenyActivity.hjem(this)); LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2); bp.rightMargin = d(20); topp.addView(b, bp);
+        TextView b = MenyActivity.pille(this, "Hjem", 32, R.drawable.hjem); b.setOnClickListener(v -> MenyActivity.hjem(this)); LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2); bp.rightMargin = d(20); topp.addView(b, bp);
         TextView t = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); t.setOnClickListener(v -> finish()); topp.addView(t); rot.addView(topp);
         LinearLayout midt = new LinearLayout(this); midt.setOrientation(LinearLayout.VERTICAL); midt.setGravity(Gravity.CENTER);
         boolean episode = p != null && p.type.equals("episode"), av = RadioService.naa == null;
@@ -61,7 +61,7 @@ public class LydActivity extends Skjerm {
     }
     private void oppdater() {
         if (status == null) return; boolean e = p != null && p.type.equals("episode");
-        status.setText(!RadioService.feil.isEmpty() ? RadioService.feil : RadioService.starter ? "Starter …" : e ? Nrk.minutter(Math.max(0, RadioService.lengde - RadioService.pos)) + " igjen" : "Spiller nå. Radioen fortsetter selv om du går til bildene.");
+        status.setText(!RadioService.feil.isEmpty() ? RadioService.feil : RadioService.starter ? "Starter …" : e ? Nrk.minutter(Math.max(0, RadioService.lengde - RadioService.pos)) + " igjen" : "Spiller nå. Radioen fortsetter selv om du går hjem.");
         if (fylt != null) { ((LinearLayout.LayoutParams) fylt.getLayoutParams()).weight = RadioService.pos; ((LinearLayout.LayoutParams) rest.getLayoutParams()).weight = Math.max(1, RadioService.lengde - RadioService.pos); fylt.requestLayout(); }
     }
     private void volum(int hva) { getSystemService(AudioManager.class).adjustStreamVolume(AudioManager.STREAM_MUSIC, hva, AudioManager.FLAG_SHOW_UI); }

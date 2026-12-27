@@ -15,6 +15,10 @@ $har = @{}; if (Test-Path $husk) { (Get-Content $husk -Raw | ConvertFrom-Json).P
 foreach ($n in @(@{navn='TCL'; ip='100.69.164.111'; skal=[int]$test; vent=$false}, @{navn='Bestemor'; ip='100.118.29.55'; skal=[int]$stabil; vent=$true})) {
     if ([int]($har[$n.navn]) -ge $n.skal) { continue }
     $s = "$($n.ip):5555"; adb connect $s | Out-Null
+    if ("$(adb -s $s get-state 2>&1)".Trim() -ne 'device') { # etter omstart: appen slår på trådløs feilsøking og sier hvilken port
+        try { $porter = (Invoke-RestMethod "http://$($n.ip):8765/adb" -Method Post -TimeoutSec 45).porter } catch { $porter = @() }
+        foreach ($p in $porter) { if ("$(adb connect "$($n.ip):$p" 2>&1)" -match '^(already )?connected') { Start-Sleep 1; adb -s "$($n.ip):$p" tcpip 5555 | Out-Null; Start-Sleep 4; adb disconnect "$($n.ip):$p" | Out-Null; adb connect $s | Out-Null; Start-Sleep 1; break } }
+    }
     if ("$(adb -s $s get-state 2>&1)".Trim() -ne 'device') { Logg "$($n.navn): svarer ikke, prøver igjen senere"; continue }
     $na = [int][regex]::Match("$(adb -s $s shell dumpsys package $app)", 'versionCode=(\d+)').Groups[1].Value
     if ($na -eq 0) { Logg "$($n.navn): appen er ikke installert"; continue }

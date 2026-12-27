@@ -1,0 +1,70 @@
+a|I dag er du i godt humør, og det smitter.
+a|Dagen starter rolig, og det passer deg fint.
+a|Noen tenker på deg i dag.
+a|Du ser løsninger der andre ser problemer.
+a|En liten overraskelse kan dukke opp.
+a|Dette er en fin dag for å ta det i ditt eget tempo.
+a|Du har mer å fortelle enn du tror.
+a|I dag er det lett å glede seg over de små tingene.
+a|En gammel tanke får nytt liv.
+a|Du er flinkere enn du gir deg selv ære for.
+a|Stjernene smiler til deg i dag.
+a|Det blir lettere å bestemme seg enn du hadde trodd.
+a|En god samtale kan bli dagens høydepunkt.
+a|Du kjenner godt etter hva som er viktig.
+a|Magefølelsen din er skarp i dag.
+a|I dag får du noe gjort som har ligget litt.
+a|Det er varme i lufta, uansett vær.
+a|Humoren din redder dagen for noen.
+a|Du får øye på noe vakkert der du ikke ventet det.
+b|Ring noen du er glad i.
+b|En kopp kaffe i godt selskap gjør underverker.
+b|Se fram et gammelt bilde og husk den gangen.
+b|Sett på en sang du liker, og syng gjerne med.
+b|Det du har lært gjennom livet, kommer til nytte.
+b|Et smil er nok til å snu stemningen.
+b|La andre hjelpe litt også.
+b|En historie fra gamle dager blir satt pris på.
+b|Noe godt i skåla er på sin plass.
+b|Ta en ting om gangen, så går det fint.
+b|Et vennlig ord betyr mer enn du aner.
+b|Kanskje er det tid for et lite spill.
+b|Se ut av vinduet en stund, det er mye å se.
+b|En kjent stemme gjør dagen lysere.
+b|Du fortjener en rolig stund for deg selv.
+b|Del en god minnestund med noen.
+b|Et par gode ord på veien kommer tilbake til deg.
+c|Kvelden blir god.
+c|Dette ordner seg.
+c|I morgen er en ny dag med nye muligheter.
+c|Gled deg til det som kommer.
+c|Legg deg med et smil.
+c|Du har all grunn til å være fornøyd.
+c|Resten kan vente.
+c|Det meste går bedre enn man frykter.
+c|Noen setter stor pris på deg.
+c|Nyt øyeblikket.
+c|Lykken er på din side.
+c|Det blir en dag å huske.
+c|Følg hjertet, det kjenner veien.
+kort|☀️|Sola|Det lysner. Ta imot det gode som kommer.
+kort|⭐|Stjernen|Et ønske er på vei. Ha litt tålmodighet.
+kort|🌈|Regnbuen|Etter regn kommer sol, også denne gangen.
+kort|⚓|Ankeret|Du står støtt, og andre støtter seg til deg.
+kort|🕊️|Fuglen|Godt nytt kan komme fra noen langt borte.
+kort|🌱|Spiren|Noe lite vokser seg stort.
+kort|🔑|Nøkkelen|Svaret har du egentlig alt.
+kort|❤️|Hjertet|Kjærligheten rundt deg er større enn du ser.
+kort|🌉|Broen|En hånd å holde i er nærmere enn du tror.
+kort|🕯️|Lyset|Du lyser opp for flere enn du vet.
+kort|⛰️|Fjellet|Du har klart bratte bakker før.
+kort|🌊|Havet|La tankene flyte. Roen kommer.
+kort|🏡|Huset|Hjemme er der noen er glad i deg.
+kort|🎁|Gaven|En liten glede venter rundt hjørnet.
+kort|🌳|Treet|Røttene dine er dype, og de bærer mange.
+kort|⛵|Båten|Vinden er god. La den føre deg.
+kort|🌙|Månen|Hvil deg i dag. Drømmene er gode.
+kort|🔔|Klokka|Det er tid for noe du har gledet deg til.
+kort|🍀|Kløveren|Lykken henger i lufta.
+kort|🧭|Kompasset|Du er på rett vei.
+kort|🌷|Tulipanen|Det er vår i noen hjerter hele året.

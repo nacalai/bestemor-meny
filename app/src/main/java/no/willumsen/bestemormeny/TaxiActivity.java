@@ -78,8 +78,19 @@ public class TaxiActivity extends Side {
         TextView k = lys("Bestill taxi nå", 40, null); k.setMinHeight(d(96)); bunn.addView(k); bunn.setVisibility(View.VISIBLE);
         k.setOnClickListener(v -> {
             k.setOnClickListener(null); bunn.removeAllViews();
-            TextView t = tekst(prove ? "Prøve: her ville taxien blitt bestilt." : "Bestillingen er sendt. Følg med på skjermen og mobilen.", 30); t.setGravity(Gravity.CENTER); bunn.addView(t);
-            if (!prove) nett.evaluateJavascript("document.querySelector('#bnrSubmitBooking').click()", null);
+            TextView t = tekst(prove ? "Prøve: her ville taxien blitt bestilt." : "", 30); t.setGravity(Gravity.CENTER); bunn.addView(t);
+            if (!prove) { t.setText("Sender bestillingen …"); nett.evaluateJavascript("document.querySelector('#bnrSubmitBooking').click()", null); hoved.postDelayed(() -> folg(t, SystemClock.elapsedRealtime()), 1500); }
+        });
+    }
+    /** Taxisentralen kan be om en kode på SMS før bilen er bestilt. Vi sier aldri at den er bestilt før de har bekreftet. */
+    private void folg(TextView t, long fra) {
+        if (nett == null) return;
+        nett.evaluateJavascript("(function(){var s=function(e){return e.offsetParent!==null&&e.getBoundingClientRect().width>0};if([].some.call(document.querySelectorAll('input[maxlength=\"1\"]'),s))return 'kode';if([].some.call(document.querySelectorAll('[id^=bnrBookingConfirmation]'),function(e){return s(e)&&/[a-zæøå]{3}/i.test(e.innerText)}))return 'ok';return ''})()", svar -> {
+            if (nett == null) return;
+            if (svar.contains("ok")) { t.setText("✓ Taxien er bestilt"); t.setTextColor(GRONN); return; }
+            if (svar.contains("kode")) t.setText("Du får en kode på mobilen. Skriv den inn her på skjermen.");
+            else if (SystemClock.elapsedRealtime() - fra > 25_000) t.setText("Får du en kode på SMS, skriv den inn her. Ellers ring 07550.");
+            if (SystemClock.elapsedRealtime() - fra < 300_000) hoved.postDelayed(() -> folg(t, fra), 1500);
         });
     }
     private void feil() {

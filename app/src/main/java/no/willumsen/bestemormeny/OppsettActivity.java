@@ -40,7 +40,7 @@ public class OppsettActivity extends Activity {
         });
         Uri pk = Uri.parse("package:" + getPackageName());
         krav(Settings.canDrawOverlays(this), "Vise knapp over andre apper", new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pk));
-        krav(KnappService.harBruk(this), "Se hvilken app som er åpen (for «Til bildene»)", new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+        krav(KnappService.harBruk(this), "Se hvilken app som er åpen (for «Hjem»)", new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
         krav(getPackageManager().canRequestPackageInstalls(), "Oppdatere seg selv", new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pk));
         krav(getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()), "Kjøre uten batterisparing", new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pk));
         List<String> mangler = Oppsett.manglendeApper(this);

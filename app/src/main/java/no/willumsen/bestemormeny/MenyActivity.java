@@ -42,6 +42,7 @@ public class MenyActivity extends Skjerm {
         List<Oppsett.Flis> vis = new ArrayList<>();
         for (Oppsett.Flis f : o.fliser)
             if (f.type.equals("taxi") && (Lokalt.les(this).optString("telefon").isEmpty() || Lokalt.les(this).optString("adresse").isEmpty())) continue; // vises først når den er satt opp
+            else if (f.type.equals("soppel") && Lokalt.les(this).optString("adresse").isEmpty()) continue;
             else if (!f.type.equals("app") || getPackageManager().getLaunchIntentForPackage(f.pakke) != null) vis.add(f);
 
         int luft = dp(this, 32);
@@ -63,13 +64,14 @@ public class MenyActivity extends Skjerm {
             return true;
         });
         topp.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView tilbake = pille(this, o.hjemTekst, 32, R.drawable.bilder);
+        TextView tilbake = pille(this, o.hjemTekst, 32, R.drawable.hjem);
         tilbake.setOnClickListener(v -> hjem(this));
         topp.addView(tilbake);
         rot.addView(topp);
 
         boolean staende = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT;
-        int kol = Math.max(1, Math.min(staende ? Math.min(2, o.kolonner) : o.kolonner, Math.max(1, vis.size())));
+        int onsket = vis.size() > 9 ? o.kolonner + 1 : o.kolonner; // plass til fire i bredden når det er mange
+        int kol = Math.max(1, Math.min(staende ? Math.min(vis.size() > 9 ? 3 : 2, onsket) : onsket, Math.max(1, vis.size())));
         int rader = (vis.size() + kol - 1) / kol;
         LinearLayout rutenett = new LinearLayout(this);
         rutenett.setOrientation(LinearLayout.VERTICAL);
@@ -161,6 +163,11 @@ public class MenyActivity extends Skjerm {
             else if (f.type.equals("idag")) startActivity(new Intent(this, IDagActivity.class));
             else if (f.type.equals("apent")) startActivity(new Intent(this, ApentActivity.class));
             else if (f.type.equals("spill")) startActivity(new Intent(this, SpillActivity.class));
+            else if (f.type.equals("soppel")) startActivity(new Intent(this, SoppelActivity.class));
+            else if (f.type.equals("horoskop")) startActivity(new Intent(this, HoroskopActivity.class));
+            else if (f.type.equals("video")) startActivity(new Intent(this, VideoActivity.class));
+            else if (f.type.equals("moro")) startActivity(new Intent(this, MoroActivity.class));
+            else if (f.type.equals("lupe")) startActivity(new Intent(this, KameraActivity.class).putExtra("lupe", true));
             else if (f.type.equals("taxi")) startActivity(new Intent(this, TaxiActivity.class));
             else if (f.type.equals("nyheter")) startActivity(new Intent(this, NyheterActivity.class));
             else
