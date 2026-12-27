@@ -18,6 +18,7 @@ final class Lokalt {
     static synchronized void skriv(Context c, JSONObject inn) throws IOException, JSONException {
         JSONObject ut = les(c); String gammel = ut.optString("adresse");
         for (String k : new String[]{"navn", "telefon", "adresse"}) if (inn.has(k)) ut.put(k, kutt(inn.getString(k), 120));
+        for (String k : new String[]{"sjakk", "sjakkNavn"}) if (inn.has(k)) { ut.put(k, kutt(inn.getString(k), 40)); new File(c.getCacheDir(), "sjakk.json").delete(); }
         if (!gammel.equals(ut.optString("adresse"))) { ut.remove("tommeId"); new File(c.getCacheDir(), "tomming.json").delete(); }
         if (inn.has("avtaler")) {
             JSONArray a = inn.getJSONArray("avtaler"), r = new JSONArray();
