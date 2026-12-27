@@ -89,6 +89,7 @@ public class OversiktActivity extends Skjerm {
         if (hylle != null) { alle(hyller.containsKey(hylle) ? hyller.get(hylle) : hyller.get(n.get(0))); return; }
         int sider = 1 + n.size() / 2; side = Math.max(0, Math.min(side, sider - 1)); int fra = side == 0 ? 0 : 2 * side - 1;
         if (topp) flate.addView(forslaget(), new LinearLayout.LayoutParams(-1, 0, 1.28f));
+        if (!topp) flate.addView(new Space(this), new LinearLayout.LayoutParams(1, d(16)));
         for (int i = fra; i < fra + (topp ? 1 : 2); i++) flate.addView(i < n.size() ? hylle(n.get(i), hyller.get(n.get(i))) : new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER); LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, d(72)); rp.topMargin = d(8);
         if (side > 0) r.addView(pil("Opp", R.drawable.opp, () -> { side--; bytt(-1); }), new LinearLayout.LayoutParams(-2, -1)); if (side < sider - 1) { LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -1); q.leftMargin = side > 0 ? d(20) : 0; r.addView(pil(side == 0 ? "Vis flere hyller" : "Flere", R.drawable.ned, () -> { side++; bytt(1); }), q); }
