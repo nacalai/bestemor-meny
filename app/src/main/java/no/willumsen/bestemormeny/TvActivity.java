@@ -45,10 +45,11 @@ public class TvActivity extends Skjerm {
             return;
         }
         if (visning.equals("temaer") || visning.equals("radiotemaer")) {
-            if (!lyd) bak.execute(() -> { try { List<Nrk.Program> a = Nrk.aktuelt(this); hoved.post(() -> { if (isDestroyed()) return; liste.addAll(0, a); tegn(); }); } catch (Exception e) { android.util.Log.w("Meny", "Aktuelt: " + e.getMessage()); } });
+            List<Nrk.Program> egne = lyd ? new ArrayList<>() : Nrk.fortsett(this, false); if (!egne.isEmpty()) { Nrk.Program p = new Nrk.Program(); p.type = "fortsett"; p.id = "mine"; p.tittel = "Programmene dine"; p.bilde = egne.get(0).bilde; liste.add(p); }
+            if (!lyd) bak.execute(() -> { try { List<Nrk.Program> a = Nrk.aktuelt(this); hoved.post(() -> { if (isDestroyed()) return; liste.addAll(egne.isEmpty() ? 0 : 1, a); tegn(); }); } catch (Exception e) { android.util.Log.w("Meny", "Aktuelt: " + e.getMessage()); } });
             for (String[] t : lyd ? Nrk.RADIOTEMAER : Nrk.TEMAER) { Nrk.Program p = new Nrk.Program(); p.type = lyd ? "radiotema" : "tema"; p.id = t[0]; p.tittel = t[1]; liste.add(p); }
             henter = false; side = Math.max(0, side);
-            for (Nrk.Program p : new ArrayList<>(liste)) bak.execute(() -> { try { List<Nrk.Program> l = lyd ? Nrk.podkaster(this, p.id) : Nrk.side(this, p.id); if (!l.isEmpty()) { p.bilde = l.get(0).bilde; hoved.post(this::tegn); } } catch (Exception ignorert) { } });
+            for (Nrk.Program p : new ArrayList<>(liste)) if (!p.type.equals("fortsett")) bak.execute(() -> { try { List<Nrk.Program> l = lyd ? Nrk.podkaster(this, p.id) : Nrk.side(this, p.id); if (!l.isEmpty()) { p.bilde = l.get(0).bilde; hoved.post(this::tegn); } } catch (Exception ignorert) { } });
             return;
         }
         if (hjem) hentKanaler();
@@ -174,17 +175,17 @@ public class TvActivity extends Skjerm {
         }
         v.addView(h); v.setContentDescription("Direkte på " + p.tittel + ": " + t.getText() + ". " + u.getText()); v.setOnClickListener(x -> apne(p)); return v;
     }
-    private static final int DUS_ = 0xFF6E5560; private int mineFra;
-    /** Programmene hennes, tre om gangen, med det siste først. Pilene blar rett på siden. */
+    private static final int DUS_ = 0xFF6E5560;
+    /** Programmene hennes, det siste først. Er det flere enn tre, åpner den siste flisen alle sammen. */
     private View mine(List<Nrk.Program> f) {
         List<Nrk.Program> vis = new ArrayList<>(f); int egne = vis.size(); for (Nrk.Program p : liste) { if (vis.size() >= 3) break; if (!vis.contains(p)) vis.add(p); } // for få: fyll opp med anbefalt
-        if (mineFra >= vis.size()) mineFra = 0; LinearLayout r = new LinearLayout(this); r.setClipChildren(false);
-        if (mineFra > 0) r.addView(pil(R.drawable.tilbake, "Forrige", () -> mineFra = Math.max(0, mineFra - 3)), pilmarg());
-        for (int i = mineFra; i < mineFra + 3; i++) r.addView(i < vis.size() ? lite(vis.get(i), i < egne) : new Space(this), marg(1));
-        if (mineFra + 3 < vis.size()) r.addView(pil(R.drawable.fram, "Flere", () -> mineFra += 3), pilmarg()); return r;
+        LinearLayout r = new LinearLayout(this); r.setClipChildren(false); for (int i = 0; i < 3; i++) r.addView(i < vis.size() ? lite(vis.get(i), i < egne) : new Space(this), marg(1));
+        if (egne > 3) {
+            LinearLayout v = ark(); v.setGravity(Gravity.CENTER); v.setBackground(MenyActivity.flate(this, MenyActivity.KORALL, 40)); TextView t = tekst("Se alle", 32), n = tekst(String.valueOf(egne), 58); t.setTextColor(Color.WHITE); n.setTextColor(Color.WHITE); n.setIncludeFontPadding(false); v.addView(t); v.addView(n); ImageView i = new ImageView(this); i.setImageResource(R.drawable.fram); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -2); q.topMargin = d(8); v.addView(i, q);
+            v.setContentDescription("Se alle " + egne + " programmene dine"); v.setOnClickListener(x -> startActivity(new Intent(this, TvActivity.class).putExtra("visning", "fortsett").putExtra("tittel", "Programmene dine"))); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(d(168), -1); p.setMargins(d(10), d(8), d(10), d(8)); r.addView(v, p);
+        }
+        return r;
     }
-    private LinearLayout.LayoutParams pilmarg() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(d(84), -1); p.setMargins(d(10), d(8), d(10), d(8)); return p; }
-    private View pil(int bilde, String navn, Runnable hva) { ImageView i = new ImageView(this); i.setImageResource(bilde); i.setScaleType(ImageView.ScaleType.CENTER); i.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 40)); i.setContentDescription(navn); i.setOnClickListener(v -> { hva.run(); tegn(); }); return i; }
     private View lite(Nrk.Program p, boolean egen) {
         if (egen) finnNavn(p); boolean startet = egen && p.sett > 0 && p.sek > 0; LinearLayout v = ark(); v.addView(bilde(p.bilde), new LinearLayout.LayoutParams(-1, 0, 1));
         if (startet) v.addView(strek(p.sett, p.sek), new LinearLayout.LayoutParams(-1, d(14)));

@@ -211,7 +211,7 @@ final class Nrk {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("tv\\.nrk\\.no/serie/([a-z0-9-]{1,80})(?:/sesong/(\\d{1,3})/episode/(\\d{1,4}))?").matcher(lenke); if (!m.find()) return null;
         Serie s = serie(c, m.group(1)); int nr = m.group(2) == null ? 1 : Integer.parseInt(m.group(3)), sesong = m.group(2) == null ? 1 : Integer.parseInt(m.group(2)), teller = 0; long na = System.currentTimeMillis();
         for (int i = 0; i < s.episoder.size(); i++) {
-            Program p = s.episoder.get(i); boolean rett = !p.under.startsWith("Sesong ") ? sesong == 1 : p.under.startsWith("Sesong " + sesong + ","); if (!rett || ++teller != nr) continue;
+            Program p = s.episoder.get(i); boolean rett = !p.under.startsWith("Sesong ") ? sesong == 1 : p.under.startsWith("Sesong " + sesong + ","); if (m.group(2) != null && (!rett || (p.tittel.matches("\\d+\\. .*") ? Integer.parseInt(p.tittel.substring(0, p.tittel.indexOf('.'))) : ++teller) != nr)) continue;
             for (int k = 0; k < i; k++) { Program f = s.episoder.get(k); f.navn = s.tittel; f.sett = f.sek; f.ferdig = true; legg(c, f, na - 1000L * (i - k)); }
             p.navn = s.tittel; p.neste = true; legg(c, p, na); return s.tittel + ": " + p.tittel;
         }
