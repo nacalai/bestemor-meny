@@ -19,7 +19,7 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newSingleThreadExecutor();
     private AudioManager lyd; private AudioFocusRequest fokus; private WifiManager.WifiLock wifi; private MediaPlayer spiller;
-    private boolean klar, samtale; private int forsok, runde; private long lagret, stille, pauset;
+    private boolean klar, samtale; private int forsok, runde; private long lagret, stille, pauset, tidde;
 
     static void spill(Context c, Nrk.Program p) {
         Nrk.Program f = p.type.equals("episode") ? Nrk.sett(c, p.id) : null;
@@ -76,28 +76,33 @@ public class RadioService extends Service implements AudioManager.OnAudioFocusCh
     private void settPause(boolean p) { pause = p; if (!p) lyd.requestAudioFocus(fokus); virk(); lagre(); meld(); }
     private void virk() {
         boolean spill = !pause && !samtale;
-        if (direkte() && spill && (!klar || !spiller.isPlaying())) { forsok = 0; last(); return; } // direkte: ta opp igjen der sendingen er nå
+        if (direkte() && spill && klar && !spiller.isPlaying() && tidde > 0 && SystemClock.elapsedRealtime() - tidde < 60_000) { // kort stopp: spill videre med en gang
+            tidde = 0; final int r = runde; final long fra = spiller.getCurrentPosition(); spiller.setVolume(1, 1); spiller.start();
+            hoved.postDelayed(() -> { if (r == runde && naa != null && !pause && !samtale && klar && spiller.getCurrentPosition() - fra < 500) { forsok = 0; last(); } }, 3000); // kom den ikke i gang, kobles den til på nytt
+            return;
+        }
+        if (direkte() && spill && (!klar || !spiller.isPlaying())) { tidde = 0; forsok = 0; last(); return; } // direkte: ta opp igjen der sendingen er nå
         if (!klar) return;
-        if (spill) spiller.start(); else if (spiller.isPlaying()) spiller.pause();
+        if (spill) spiller.start(); else if (spiller.isPlaying()) { spiller.pause(); tidde = SystemClock.elapsedRealtime(); }
     }
     @Override public void onAudioFocusChange(int f) {
         if (naa == null) return;
         if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) { if (klar) spiller.setVolume(.25f, .25f); }
         else if (f == AudioManager.AUDIOFOCUS_GAIN) { if (klar) spiller.setVolume(1, 1); }
         else { // Noe annet vil ha lyden. Er det en samtale, venter vi. Er det TV eller musikk, slår vi av.
-            if (klar && spiller.isPlaying()) spiller.pause();
+            if (klar && spiller.isPlaying()) { spiller.pause(); tidde = SystemClock.elapsedRealtime(); }
             if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) { samtale = true; stille = SystemClock.elapsedRealtime(); }
             else hoved.postDelayed(() -> { if (naa == null) return; if (KnappService.samtale || samtale || KnappService.hosGrandmaCall) { samtale = true; stille = SystemClock.elapsedRealtime(); } else if (!pause) { naa = null; slutt(); } }, 2500);
         }
     }
     private final Runnable puls = new Runnable() { @Override public void run() {
-        if (KnappService.samtale) { stille = SystemClock.elapsedRealtime(); if (!samtale && naa != null) { samtale = true; virk(); meld(); } }
+        if (KnappService.naaSamtale()) { stille = SystemClock.elapsedRealtime(); if (!samtale && naa != null) { samtale = true; virk(); meld(); } }
         else if (samtale && KnappService.hosGrandmaCall && lyd.isMusicActive()) stille = SystemClock.elapsedRealtime(); // det ringer
-        else if (samtale && SystemClock.elapsedRealtime() - stille > 4000) { samtale = false; if (!pause) lyd.requestAudioFocus(fokus); virk(); meld(); }
+        else if (samtale && SystemClock.elapsedRealtime() - stille > 1000) { samtale = false; if (!pause) lyd.requestAudioFocus(fokus); virk(); meld(); }
         if (klar && !direkte() && naa != null) { pos = spiller.getCurrentPosition() / 1000; if (Math.abs(pos - lagret) >= 10) lagre(); }
         // Glemt på pause: slå av etter ti minutter. Hun finner den igjen under radio.
         if (!pause) pauset = 0; else if (pauset == 0) pauset = SystemClock.elapsedRealtime(); else if (SystemClock.elapsedRealtime() - pauset > 600_000 && naa != null) { lagre(); naa = null; slutt(); return; }
-        hoved.postDelayed(this, 1000);
+        hoved.postDelayed(this, samtale ? 250 : 1000);
     } };
     private void lagre() { if (naa != null && !direkte() && pos > 20) { lagret = pos; Nrk.lagre(this, naa, pos, lengde, lengde > 0 && lengde - pos < 30); } }
     private void meld() { sendBroadcast(new Intent(ENDRET).setPackage(getPackageName())); }

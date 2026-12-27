@@ -22,7 +22,7 @@ public class MenyActivity extends Skjerm {
     }
     static int dp(Context c, float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics())); }
 
-    @Override protected void onCreate(Bundle b) { super.onCreate(b); registerReceiver(nytt, new IntentFilter(KnappService.NYTT_OPPSETT), RECEIVER_NOT_EXPORTED); }
+    @Override protected void onCreate(Bundle b) { super.onCreate(b); IntentFilter hva = new IntentFilter(KnappService.NYTT_OPPSETT); hva.addAction(RadioService.ENDRET); registerReceiver(nytt, hva, RECEIVER_NOT_EXPORTED); }
     @Override protected void onDestroy() { unregisterReceiver(nytt); super.onDestroy(); }
     @Override protected void onResume() { super.onResume(); tegn(); vent(); KnappService.fremme(this, this); }
     @Override protected void onPause() { hoved.removeCallbacks(hjem); KnappService.borte(this); super.onPause(); }
@@ -66,6 +66,7 @@ public class MenyActivity extends Skjerm {
         topp.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         TextView tilbake = pille(this, o.hjemTekst, 32, R.drawable.hjem);
         tilbake.setOnClickListener(v -> hjem(this));
+        if (RadioService.spiller()) { TextView s = stoppRadio(this, 32, () -> hoved.postDelayed(this::tegn, 200)); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2); sp.rightMargin = dp(this, 20); topp.addView(s, sp); }
         topp.addView(tilbake);
         rot.addView(topp);
 
@@ -108,6 +109,10 @@ public class MenyActivity extends Skjerm {
         if (k == null) return;
         k.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         k.hide(WindowInsets.Type.systemBars());
+    }
+    static TextView stoppRadio(Context c, int storrelse, Runnable etter) {
+        TextView s = pille(c, "Stopp radio", storrelse, R.drawable.stopp); s.setBackground(flate(c, PLOMME, 36)); s.setMinHeight(dp(c, storrelse < 32 ? 60 : 72));
+        s.setOnClickListener(v -> { RadioService.stopp(c); etter.run(); }); return s;
     }
     static final int PLOMME = 0xFF3C1F2D, KORALL = 0xFFFF6B57;
     static Typeface skrift(Context c) { return c.getResources().getFont(R.font.nunito); }

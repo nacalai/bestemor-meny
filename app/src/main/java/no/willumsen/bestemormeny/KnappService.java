@@ -57,7 +57,7 @@ public class KnappService extends Service {
         super.attachBaseContext(k == null ? c : c.createConfigurationContext(k));
     }
     @Override public void onCreate() {
-        super.onCreate(); Dev.ikon(this);
+        super.onCreate(); denne = this; Dev.ikon(this);
         NotificationManager n = getSystemService(NotificationManager.class);
         n.createNotificationChannel(new NotificationChannel("knapp", "Menyknapp", NotificationManager.IMPORTANCE_MIN));
         Notification v = new Notification.Builder(this, "knapp").setSmallIcon(R.drawable.ikon).setContentTitle("Menyknappen er på").build();
@@ -92,7 +92,7 @@ public class KnappService extends Service {
     }
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public void onDestroy() {
-        hoved.removeCallbacksAndMessages(null); kamera.unregisterAvailabilityCallback(kameraLytter); unregisterReceiver(skjermPa);
+        denne = null; hoved.removeCallbacksAndMessages(null); kamera.unregisterAvailabilityCallback(kameraLytter); unregisterReceiver(skjermPa);
         status.stopp(); bak.shutdownNow(); skjul(); if (foler != null) try { vindu.removeView(foler); } catch (RuntimeException ignorert) { } super.onDestroy();
     }
 
@@ -108,7 +108,10 @@ public class KnappService extends Service {
      * GrandmaCall rydder ikke alltid etter seg: lydmodus og mikrofon kan stå på lenge etter at samtalen er slutt.
      * Derfor er kamera og stemme i høyttaleren de eneste sikre tegnene. Lydmodus alene gjelder bare mens samtalen kobles opp.
      */
-    private long modusFra, tegnFra; static volatile String knappStatus = "";
+    private long modusFra, tegnFra; private boolean modusBrukt; private static KnappService denne;
+    /** Fersk måling, så radioen kommer raskt tilbake. Bare fra hovedtråden. */
+    static boolean naaSamtale() { KnappService k = denne; return k == null ? samtale : (samtale = k.iSamtale()); }
+    static volatile String knappStatus = "";
     private boolean kameraOpptatt() { return !kameraIBruk.isEmpty() && !KameraActivity.egetKamera; }
     private boolean stemme() {
         for (android.media.AudioPlaybackConfiguration a : lyd.getActivePlaybackConfigurations()) {
@@ -120,8 +123,9 @@ public class KnappService extends Service {
     /** Styrer om radioen skal tie, og hva statussiden sier. */
     boolean iSamtale() {
         long na = SystemClock.elapsedRealtime();
-        if (lyd.getMode() == AudioManager.MODE_NORMAL) modusFra = 0; else if (modusFra == 0) modusFra = na;
-        return RingerService.ringer || kameraOpptatt() || stemme() || modusFra != 0 && na - modusFra < 15_000;
+        if (lyd.getMode() == AudioManager.MODE_NORMAL) { modusFra = 0; modusBrukt = false; } else if (modusFra == 0) modusFra = na;
+        if (RingerService.ringer || kameraOpptatt() || stemme()) { modusBrukt = true; return true; }
+        return modusFra != 0 && !modusBrukt && na - modusFra < 15_000; // har samtalen vært i gang, er den slutt når bilde og lyd er borte
     }
     /** Knappen skal heller vises en gang for mye enn å bli borte. Uten både bilde og lyd skjules den i høyst ett minutt. */
     private boolean skalVike() {
@@ -162,7 +166,7 @@ public class KnappService extends Service {
             boolean plassholder = skjerm.endsWith("BestemorSkjermActivity");
             if (plassholder) prover = true; else if (!kjenner || forrest.equals(hjemPakke(this))) prover = false;
             if (!prover) { skjul(); return; }
-            if (plassholder) { vis(RadioService.spiller() ? "Stopp radio" : o.knappTekst, true); return; }
+            if (plassholder) { vis(o.knappTekst, true); return; }
         }
         // Egen skjerm er lukket, men Android har ikke meldt neste app ennå. Vent til neste runde.
         // Kommer det aldri noen melding, står hun på hjemskjermen.
@@ -171,20 +175,20 @@ public class KnappService extends Service {
         if (egen && t - egenFra < 4000) { knappStatus = "venter på neste app"; skjul(); return; }
         if (skjerm.toLowerCase(Locale.ROOT).contains("incoming")) { skjul(); return; }
         boolean hjemme = !kjenner || egen || forrest.isEmpty() || forrest.equals(hjemPakke(this));
-        vis(!hjemme ? o.hjemTekst : RadioService.spiller() ? "Stopp radio" : o.knappTekst, hjemme);
+        vis(hjemme ? o.knappTekst : o.hjemTekst, hjemme);
     }
 
+    /** Underholdning står alltid på sin plass. Spiller radioen, ligger en egen Stopp radio rett under. */
     private void vis(String tekst, boolean hjemme) {
+        boolean radio = hjemme && RadioService.spiller(); String merke = tekst + (radio ? " + Stopp radio" : "");
         if (knapp != null && !knapp.isAttachedToWindow() && SystemClock.elapsedRealtime() - lagtTil > 2000) skjul(); // Android har fjernet den: legg den til på nytt
-        if (knapp != null && tekst.equals(vistTekst)) { fullskjerm(); hvil(); knappStatus = "vises: " + tekst + (hviler ? " (borte mens bildene vises, kommer når hun tar på skjermen)" : pille.getVisibility() == View.VISIBLE ? "" : " (skjult over film til hun tar på skjermen)"); return; }
+        if (knapp != null && merke.equals(vistTekst)) { fullskjerm(); hvil(); knappStatus = "vises: " + merke + (hviler ? " (borte mens bildene vises, kommer når hun tar på skjermen)" : pille.getVisibility() == View.VISIBLE ? "" : " (skjult over film til hun tar på skjermen)"); return; }
         skjul();
         int str = o.storrelse.equals("liten") ? 26 : o.storrelse.equals("middels") ? 32 : 40;
-        TextView k = MenyActivity.pille(this, tekst, str, tekst.equals("Stopp radio") ? R.drawable.stopp : hjemme ? R.drawable.rutenett : R.drawable.hjem);
-        if (tekst.equals("Stopp radio")) k.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36));
+        TextView k = MenyActivity.pille(this, tekst, str, hjemme ? R.drawable.rutenett : R.drawable.hjem);
         k.setOnClickListener(v -> {
             sistTatt = System.currentTimeMillis();
             skjul();
-            if (tekst.equals("Stopp radio")) { RadioService.stopp(this); hoved.postDelayed(this::vurder, 300); return; }
             if (hjemme) startActivity(new Intent(this, MenyActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
             else MenyActivity.hjem(this);
         });
@@ -196,10 +200,16 @@ public class KnappService extends Service {
         if (o.plassering.equals("oppe-klokka")) { // ledig felt mellom hilsenen og klokka i GrandmaCall
             p.gravity = Gravity.TOP | Gravity.RIGHT; p.x = MenyActivity.dp(this, 272); p.y = MenyActivity.dp(this, 27);
         }
-        FrameLayout ramme = new FrameLayout(this); ramme.setMinimumWidth(1); ramme.setMinimumHeight(1); ramme.addView(k);
+        FrameLayout ramme = new FrameLayout(this); ramme.setMinimumWidth(1); ramme.setMinimumHeight(1); 
+        android.widget.LinearLayout rader = new android.widget.LinearLayout(this); rader.setOrientation(android.widget.LinearLayout.VERTICAL); rader.setGravity(Gravity.RIGHT); rader.addView(k, new android.widget.LinearLayout.LayoutParams(-2, -2));
+        if (radio) {
+            TextView st = MenyActivity.stoppRadio(this, str - 4, () -> { sistTatt = System.currentTimeMillis(); hoved.postDelayed(this::vurder, 200); });
+            android.widget.LinearLayout.LayoutParams sp = new android.widget.LinearLayout.LayoutParams(-2, -2); sp.topMargin = MenyActivity.dp(this, 10); rader.addView(st, sp);
+        }
+        ramme.addView(rader);
         ramme.setOnTouchListener((v, e) -> { if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { sistBerort = SystemClock.elapsedRealtime(); fullskjerm(); } return false; });
         overAnnen = !hjemme; sistBerort = SystemClock.elapsedRealtime();
-        try { vindu.addView(ramme, p); knapp = ramme; pille = k; vistTekst = tekst; lagtTil = SystemClock.elapsedRealtime(); knappStatus = "vises: " + tekst; hvil(); }
+        try { vindu.addView(ramme, p); knapp = ramme; pille = k; vistTekst = merke; lagtTil = SystemClock.elapsedRealtime(); knappStatus = "vises: " + merke; hvil(); }
         catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist knappen", e); return; }
         // Over film og TV blir knappen svakere etter litt, men den virker fortsatt.
         if (!hjemme && o.dempEtterSek > 0) hoved.postDelayed(demp, o.dempEtterSek * 1000L);
@@ -222,7 +232,7 @@ public class KnappService extends Service {
     private void hvil() {
         if (knapp == null || overAnnen) return;
         long na = System.currentTimeMillis();
-        boolean h = o.bilderEtterSek > 0 && hosGrandmaCall && vistTekst.equals(o.knappTekst) && na - Math.max(sistHosBildene, hjemSiden) >= o.bilderEtterSek * 1000L;
+        boolean h = o.bilderEtterSek > 0 && hosGrandmaCall && na - Math.max(sistHosBildene, hjemSiden) >= o.bilderEtterSek * 1000L;
         if (h == hviler && pille.getVisibility() == (h ? View.GONE : View.VISIBLE)) return;
         if (h && hviler) return; // toner bort nå
         hviler = h; final View k = pille; k.animate().cancel();
