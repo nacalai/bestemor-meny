@@ -157,7 +157,7 @@ final class Nrk {
         if (r.nyestForst && e.has("instalments")) leggTil(r, id, e.getJSONObject("instalments").getJSONObject("_embedded").getJSONArray("instalments"), "", 0);
         else for (int i = 0; sesonger != null && i < sesonger.length(); i++) {
             JSONObject x = sesonger.getJSONObject(i).optJSONObject("_embedded"); JSONArray ep = x == null ? null : x.optJSONArray("episodes"); if (ep == null) continue;
-            r.forsteSiste = r.episoder.size();
+            r.forsteSiste = r.episoder.size(); String rent = stort(sesonger.getJSONObject(i).optJSONArray("backdropImage")); if (!rent.isEmpty()) r.info.bakgrunn = rent; // uten serienavnet skrevet i bildet
             leggTil(r, id, ep, sesonger.length() > 1 ? "Sesong " + sesonger.getJSONObject(i).optInt("sequenceNumber", i + 1) + ", " : "", sesonger.length() > 1 ? sesonger.getJSONObject(i).optInt("sequenceNumber", i + 1) : 0);
         }
         // Lange dokumentarserier begynner på nyeste sesong, dramaserier fra start.

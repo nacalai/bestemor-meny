@@ -227,7 +227,7 @@ public class TvActivity extends Skjerm {
     private TextView merke(String s, int st, int farge) { TextView m = tekst(s, st); m.setTextColor(Color.WHITE); m.setPadding(d(18), d(6), d(20), d(6)); m.setBackground(MenyActivity.flate(this, farge, 26)); return m; }
 
     private View kort(Nrk.Program p) {
-        Nrk.Program sett = p.type.equals("program") || p.type.equals("episode") || p.type.equals("yt") ? Nrk.sett(this, p.id) : null;
+        Nrk.Program sett = p.type.equals("program") || p.type.equals("episode") || p.type.equals("yt") ? Nrk.sett(this, p.id) : null; boolean helSerie = !erSerie && !lyd && !video && p.type.equals("program") && !p.serie.isEmpty(); if (helSerie) sett = null; // kortet åpner serien, ikke episoden
         boolean kanal = p.type.equals("kanal") || p.type.equals("radio"), spilles = RadioService.naa != null && RadioService.naa.id.equals(p.id), horer = p.type.equals("episode");
         boolean ferdig = sett != null && sett.ferdig, startet = sett != null && !ferdig && sett.sett > 0 && sett.sek > 0;
         if (startet) finnNavn(sett); LinearLayout v = ark(); FrameLayout ramme = new FrameLayout(this); ramme.setBackgroundColor(0xFFF3E3D6);
@@ -240,7 +240,7 @@ public class TvActivity extends Skjerm {
         else if (erSerie && p.id.equals(nesteId)) ramme.addView(merke("Neste", 26, MenyActivity.KORALL), oppe);
         // Tida står på bildet, så hele feltet under kan brukes til tittelen.
         String[] linjer = p.under.split("\n"); String tid = startet ? Nrk.minutter(Math.max(0, sett.sek - sett.sett)) + " igjen" : linjer[0].matches(".*\\d+ (min|t).*") && linjer[0].length() <= 26 ? linjer[0] : "";
-        if (!kanal && !tid.isEmpty()) { FrameLayout.LayoutParams nede = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END); nede.setMargins(0, 0, d(12), d(10)); ramme.addView(merke(tid, 21, 0xE63C1F2D), nede); }
+        if (!kanal && !helSerie && !tid.isEmpty()) { FrameLayout.LayoutParams nede = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END); nede.setMargins(0, 0, d(12), d(10)); ramme.addView(merke(tid, 21, 0xE63C1F2D), nede); }
         v.addView(ramme, new LinearLayout.LayoutParams(-1, 0, 1));
         if (startet) v.addView(strek(sett.sett, sett.sek), new LinearLayout.LayoutParams(-1, d(14)));
         LinearLayout h = kol(); h.setPadding(d(18), d(6), d(18), d(8)); h.setGravity(Gravity.CENTER_VERTICAL);
