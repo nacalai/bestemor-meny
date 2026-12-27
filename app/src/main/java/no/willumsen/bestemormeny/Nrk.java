@@ -140,13 +140,19 @@ final class Nrk {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject x = a.getJSONObject(i); OffsetDateTime s = tid(x.getString("plannedStart"));
                 if (!s.isAfter(na) && s.plus(Duration.parse(x.getString("duration"))).isAfter(na)) { naa = x.getString("title"); JSONObject b = x.optJSONObject("image"); if (b != null) p.bilde = bilde(b.optJSONArray("webImages"), "imageUrl", "pixelWidth"); }
-                else if (s.isAfter(na)) { neste = String.format(Locale.ROOT, "%02d.%02d ", s.getHour(), s.getMinute()) + x.getString("title"); break; }
+                else if (s.isAfter(na)) {
+                    String kl = String.format(Locale.ROOT, "%02d.%02d", s.getHour(), s.getMinute()); if (naa.isEmpty()) { naa = "Klokka " + kl + ": " + x.getString("title"); JSONObject b = x.optJSONObject("image"); if (b != null) p.bilde = bilde(b.optJSONArray("webImages"), "imageUrl", "pixelWidth"); } // pause mellom to programmer
+                    else neste = kl + " " + x.getString("title"); break; }
             }
             p.under = naa + (neste.isEmpty() ? "" : "\n" + neste);
         } catch (IOException | JSONException | java.time.DateTimeException e) { android.util.Log.w("Meny", "Sendeplan mangler: " + e.getMessage()); }
         return p;
     }
 
+    /** Sekundet rulleteksten begynner, oppgitt av NRK. 0 hvis det ikke er kjent. */
+    static long rulletekst(Context c, String id) {
+        try { return new JSONObject(hent(c, "/playback/metadata/program/" + id, 7 * 86_400_000L)).getJSONObject("skipDialogInfo").optLong("startCreditsInSeconds"); } catch (IOException | JSONException e) { return 0; }
+    }
     /** 0 = kan spilles her, 1 = bare i NRK-appen, 2 = ikke tilgjengelig. */
     static int spillbar(String id, boolean kanal) {
         try {

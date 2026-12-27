@@ -69,6 +69,7 @@ public class SpillerActivity extends Skjerm {
         setContentView(rot); MenyActivity.rent(this);
         Nrk.Program for_ = kanal ? null : Nrk.sett(this, p.id); if (for_ != null && !for_.ferdig) pos = for_.sett;
         visKnapper();
+        if (!kanal) new Thread(() -> rulletekst = Nrk.rulletekst(this, p.id)).start();
         bak.execute(() -> { int k = Nrk.spillbar(p.id, kanal); hoved.post(() -> { if (isDestroyed()) return; if (k == 1) iAppen(); else if (k == 2) feil("Dette programmet er ikke tilgjengelig akkurat nå."); else last(); }); });
     }
     /** Knappene blir stående mens hun skrur på lyden. */
@@ -120,8 +121,9 @@ public class SpillerActivity extends Skjerm {
             hoved.postDelayed(puls, 1000);
         });
     } };
-    /** Bare rulleteksten igjen: regnes som sett, også når hun går ut før den er ferdig. */
-    private static boolean iSlutten(long t, long dd) { return dd > 0 && dd - t < Math.min(120, dd / 20); }
+    /** Sett først når rulleteksten har begynt. Går hun ut før det, om det så bare er ett minutt igjen, fortsetter hun der hun slapp. */
+    private volatile long rulletekst;
+    private boolean iSlutten(long t, long dd) { long r = rulletekst > dd * .8 && rulletekst < dd ? rulletekst : dd - 10; return dd > 0 && t >= r; }
     private void oppdater() {
         ((LinearLayout.LayoutParams) fylt.getLayoutParams()).weight = pos; ((LinearLayout.LayoutParams) rest.getLayoutParams()).weight = Math.max(1, lengde - pos); fylt.requestLayout();
         tid.setText(Nrk.minutter(Math.max(0, lengde - pos)) + " igjen");
