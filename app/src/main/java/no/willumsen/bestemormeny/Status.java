@@ -13,7 +13,7 @@ import org.json.*;
 /**
  * Liten statusside for familien, bare på Tailscale-adressen (100.64.0.0/10 på et tun-grensesnitt).
  * Viser teknisk drift: batteri, versjon, manglende apper og adb-port. Viser også om nettbrettet er i bruk og hva slags side som er oppe, men aldri kamera, lyd, eller hva hun ser og leser. Det står på nettbrettet at familien kan se dette.
- * Selve skjermen vises bare for den som har logget inn med passord (Inngang), og da står pekeren merket «Familien» framme hele tiden.
+ * Selve skjermen vises bare for den som har logget inn med passord (Inngang), og da står pekeren framme hele tiden.
  */
 final class Status extends Thread {
     static final int PORT = 8765;
