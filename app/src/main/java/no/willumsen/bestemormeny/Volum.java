@@ -19,7 +19,7 @@ final class Volum extends LinearLayout {
         super(c); mork = paaMorkt; lyd = c.getSystemService(AudioManager.class); setOrientation(VERTICAL); setGravity(Gravity.CENTER_HORIZONTAL); setClickable(true);
         setPadding(d(12), d(12), d(12), d(12)); setBackground(MenyActivity.flate(c, paaMorkt ? 0xCC1E1018 : 0xFFFFFFFF, 34)); if (!paaMorkt) { setElevation(d(4)); setOutlineSpotShadowColor(0x66B08060); }
         addView(knapp("+", "Høyere", 1)); soyle = new Soyle(c); LayoutParams p = new LayoutParams(d(46), d(168)); p.setMargins(0, d(12), 0, d(6)); addView(soyle, p);
-        TextView t = new TextView(c); t.setText("Lyd"); t.setTextSize(22); t.setTypeface(MenyActivity.skrift(c)); t.setTextColor(mork ? Color.WHITE : MenyActivity.PLOMME); t.setPadding(0, 0, 0, d(6)); addView(t);
+        TextView t = new TextView(c); t.setText("Lyd"); t.setTextSize(22); t.setTypeface(MenyActivity.skrift(c)); t.setTextColor(mork ? Color.WHITE : MenyActivity.PLOMME); t.setPadding(0, 0, 0, d(6)); t.setGravity(Gravity.CENTER); addView(t);
         addView(knapp("−", "Lavere", -1)); les();
     }
     private int d(int v) { return MenyActivity.dp(getContext(), v); }
