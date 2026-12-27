@@ -213,6 +213,8 @@ final class Nrk {
     static long rulletekst(Context c, String id) {
         try { return new JSONObject(hent(c, "/playback/metadata/program/" + id, 7 * 86_400_000L)).getJSONObject("skipDialogInfo").optLong("startCreditsInSeconds"); } catch (IOException | JSONException e) { return 0; }
     }
+    /** Adressen til oversikten over småbilder, tomt hvis programmet ikke har det. */
+    static String smaabilder(String id) throws IOException, JSONException { JSONObject o = new JSONObject(new String(Nyheter.last(API + "/playback/manifest/program/" + id, 500_000), StandardCharsets.UTF_8)).optJSONObject("playable"); o = o == null ? null : o.optJSONObject("thumbnail2D"); String u = o == null ? "" : o.optString("url"); return u.startsWith("https://") ? u : ""; }
     /** 0 = kan spilles her, 1 = bare i NRK-appen, 2 = ikke tilgjengelig. */
     static int spillbar(String id, boolean kanal) {
         try {

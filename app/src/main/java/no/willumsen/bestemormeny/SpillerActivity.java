@@ -20,7 +20,7 @@ public class SpillerActivity extends Skjerm {
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newSingleThreadExecutor();
     private Nrk.Program p; private boolean kanal, startet, pause, slutt, fram; private long pos, lengde, lagret, apnet;
-    private WebView nett; private FrameLayout rot; private LinearLayout topp, bunn; private Volum volum; private TextView tid, naa, venter; private ImageView spill; private LinearLayout midt; private Spoler spoler; private TextView stor, angre; private long hoppet;
+    private WebView nett; private FrameLayout rot; private LinearLayout topp, bunn; private Volum volum; private TextView tid, naa, venter; private ImageView spill; private LinearLayout midt; private Spoler spoler; private Forhand stor; private TextView angre; private long hoppet;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -44,7 +44,7 @@ public class SpillerActivity extends Skjerm {
         int bredde = Math.max(m.width(), m.height()), hoyde = Math.min(m.width(), m.height());
         rot.addView(nett, new FrameLayout.LayoutParams(-1, Math.min(hoyde, bredde * 9 / 16), Gravity.CENTER));
         // Fanger alle trykk, så de små knappene i nettspilleren aldri er i veien.
-        View fanger = new View(this); fanger.setOnClickListener(v -> { if (fram && !pause) skjul(); else visKnapper(); }); rot.addView(fanger, new FrameLayout.LayoutParams(-1, -1));
+        View fanger = new View(this); fanger.setOnClickListener(v -> { if (fram && !pause) skjul(); else { visKnapper(); if (!kanal) stor.klargjor(); } }); rot.addView(fanger, new FrameLayout.LayoutParams(-1, -1));
         venter = tekst("Starter …", 36); rot.addView(venter, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
 
         topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(36), d(16), d(28), d(12));
@@ -55,22 +55,22 @@ public class SpillerActivity extends Skjerm {
         bunn = new LinearLayout(this); bunn.setOrientation(LinearLayout.VERTICAL); bunn.setPadding(d(36), d(4), d(36), d(10));
         if (!kanal) {
             spoler = new Spoler(this, new Spoler.Lytter() {
-                @Override public void drar(long t, float x) { visKnapper(); hoved.removeCallbacks(skjuler); stor.setText(tidspunkt(t)); stor.setVisibility(View.VISIBLE); stor.measure(0, 0); float w = stor.getMeasuredWidth(); stor.setTranslationX(Math.max(d(16), Math.min(rot.getWidth() - w - d(16), bunn.getPaddingLeft() + x - w / 2))); stor.setTranslationY(-bunn.getHeight() + d(8)); angre.setVisibility(View.GONE); }
+                @Override public void drar(long t, float x) { visKnapper(); hoved.removeCallbacks(skjuler); stor.vis(t, tidspunkt(t)); stor.setVisibility(View.VISIBLE); midt.setVisibility(View.GONE); float w = stor.bredde(); stor.setTranslationX(Math.max(d(16), Math.min(rot.getWidth() - w - d(16), bunn.getPaddingLeft() + x - w / 2))); stor.setTranslationY(-bunn.getHeight() + d(4)); angre.setVisibility(View.GONE); }
                 @Override public void slapp(long fra, long til) { stor.setVisibility(View.GONE); visKnapper(); if (fra == til) return; hoppTil(til); if (Math.abs(til - fra) > 45) tilbyAngre(fra); }
             }); bunn.addView(spoler, new LinearLayout.LayoutParams(-1, d(74)));
         }
-        // Under streken: hvor hun er, og hvor mye som er igjen. I midten kommer «Tilbake dit du var» når hun har spolt.
+        // Under streken: hvor hun er, og hvor mye som er igjen. I midten kommer «Angre» når hun har spolt.
         FrameLayout rad = new FrameLayout(this); if (!kanal) bunn.addView(rad, new LinearLayout.LayoutParams(-1, d(66)));
         naa = tekst("", 27); naa.setPadding(d(16), 0, 0, 0); tid = tekst("", 27); tid.setPadding(0, 0, d(16), 0); rad.addView(naa, new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL)); rad.addView(tid, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL));
-        angre = MenyActivity.pille(this, "Tilbake dit du var", 29, R.drawable.tilbake); angre.setVisibility(View.GONE); angre.setMinHeight(d(64)); angre.setBackground(MenyActivity.flate(this, 0xFF6E5560, 34)); rad.addView(angre, new FrameLayout.LayoutParams(-2, d(64), Gravity.CENTER));
+        angre = MenyActivity.pille(this, "Angre", 30, R.drawable.tilbake); angre.setVisibility(View.GONE); angre.setMinHeight(d(64)); angre.setBackground(MenyActivity.flate(this, 0xFF6E5560, 34)); rad.addView(angre, new FrameLayout.LayoutParams(-2, d(64), Gravity.CENTER));
         // Midt i bildet, der hun er vant til å finne det.
         midt = new LinearLayout(this); midt.setGravity(Gravity.CENTER); midt.setVisibility(View.GONE);
         spill = new ImageView(this); spill.setScaleType(ImageView.ScaleType.CENTER); spill.setBackground(MenyActivity.flate(this, 0xF2FF6B57, 80)); spill.setOnClickListener(v -> settPause(!pause)); visSymbol();
         if (!kanal) midt.addView(hopp(-30), new LinearLayout.LayoutParams(d(108), d(108))); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(d(148), d(148)); sp.setMargins(d(54), 0, d(54), 0); midt.addView(spill, sp); if (!kanal) midt.addView(hopp(30), new LinearLayout.LayoutParams(d(108), d(108)));
         rot.addView(midt, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         rot.addView(bunn, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        // Tida følger fingeren, rett over håndtaket.
-        stor = tekst("", 44); stor.setTextColor(MenyActivity.PLOMME); stor.setIncludeFontPadding(false); stor.setPadding(d(26), d(10), d(26), d(12)); stor.setBackground(MenyActivity.flate(this, Color.WHITE, 30)); stor.setClickable(false); stor.setVisibility(View.GONE); rot.addView(stor, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
+        // Bildet og tida følger fingeren, rett over håndtaket.
+        stor = new Forhand(this); stor.setVisibility(View.GONE); stor.setElevation(d(8)); rot.addView(stor, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START)); if (!kanal) stor.finn(p.id);
         volum = new Volum(this, true); FrameLayout.LayoutParams vp = new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL); vp.rightMargin = d(28); rot.addView(volum, vp); hold(volum);
         setContentView(rot); MenyActivity.rent(this);
         Nrk.Program for_ = kanal ? null : Nrk.sett(this, p.id); if (for_ != null && !for_.ferdig) pos = for_.sett;
@@ -146,7 +146,7 @@ public class SpillerActivity extends Skjerm {
     private final Runnable angreBort = () -> angre.setVisibility(View.GONE);
     private void settPause(boolean paa) { pause = paa; js("var p=window.player;p&&p." + (paa ? "pause" : "play") + "()"); visSymbol(); visKnapper(); }
     private final Runnable skjuler = () -> { if (!pause && startet) skjul(); };
-    private void visKnapper() { boolean ny = !fram; fram = true; topp.setVisibility(View.VISIBLE); bunn.setVisibility(View.VISIBLE); volum.setVisibility(View.VISIBLE); if (startet) midt.setVisibility(View.VISIBLE); if (ny) { for (View v : new View[]{topp, bunn, volum, midt}) { v.setAlpha(0f); v.animate().alpha(1).setDuration(200); } } rot.post(() -> plasser(true)); hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
+    private void visKnapper() { boolean ny = !fram; fram = true; topp.setVisibility(View.VISIBLE); bunn.setVisibility(View.VISIBLE); volum.setVisibility(View.VISIBLE); if (startet && (spoler == null || !spoler.drar())) midt.setVisibility(View.VISIBLE); if (ny) { for (View v : new View[]{topp, bunn, volum, midt}) { v.setAlpha(0f); v.animate().alpha(1).setDuration(200); } } rot.post(() -> plasser(true)); hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
     private void skjul() { fram = false; topp.setVisibility(View.GONE); bunn.setVisibility(View.GONE); volum.setVisibility(View.GONE); midt.setVisibility(View.GONE); plasser(false); }
     /** Når knappene er framme, krymper bildet så de ligger rundt det. Da dekkes verken bildet eller teksten til det som blir sagt. */
     private void plasser(boolean lite) {
@@ -192,5 +192,5 @@ public class SpillerActivity extends Skjerm {
     // Ringer noen, legges denne i bakgrunnen. Da stopper programmet, og fortsetter når hun er tilbake.
     @Override protected void onPause() { slutter = 0; if (nett != null) { js("var p=window.player;p&&p.pause()"); if (startet && !kanal && pos > 30 && !slutt) Nrk.lagre(this, p, pos, lengde, iSlutten(pos, lengde)); } KnappService.borte(this); super.onPause(); }
     @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (startet && !pause && !slutt) js("var p=window.player;p&&p.play()"); }
-    @Override protected void onDestroy() { hoved.removeCallbacksAndMessages(null); bak.shutdownNow(); if (nett != null) nett.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { hoved.removeCallbacksAndMessages(null); bak.shutdownNow(); if (stor != null) stor.slipp(); if (nett != null) nett.destroy(); super.onDestroy(); }
 }
