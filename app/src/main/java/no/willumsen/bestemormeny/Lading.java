@@ -41,8 +41,8 @@ final class Lading {
     private void vis(String s, String under, int farge, long ms) {
         skjul(); if (!Settings.canDrawOverlays(c)) return; naar = SystemClock.elapsedRealtime();
         LinearLayout v = lag(c, s, under, farge); v.setElevation(MenyActivity.dp(c, 10)); v.setOnClickListener(x -> skjul());
-        FrameLayout r = new FrameLayout(c); int l = MenyActivity.dp(c, 16); r.setPadding(l, l, l, l); r.setClipToPadding(false); r.addView(v);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT); p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL; p.y = MenyActivity.dp(c, 96);
+        FrameLayout r = new FrameLayout(c); int l = MenyActivity.dp(c, 16); r.setPadding(l, l, l, l); r.setClipToPadding(false); r.addView(v, new FrameLayout.LayoutParams(-1, -2));
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(Math.min(MenyActivity.dp(c, 760), vindu.getMaximumWindowMetrics().getBounds().width()), -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT); p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL; p.y = MenyActivity.dp(c, 96);
         try { vindu.addView(r, p); kort = r; hoved.postDelayed(bort, ms); } catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist ladevarsel", e); }
     }
     private void skjul() { hoved.removeCallbacks(bort); if (kort != null) { try { vindu.removeView(kort); } catch (RuntimeException ignorert) { } kort = null; } }

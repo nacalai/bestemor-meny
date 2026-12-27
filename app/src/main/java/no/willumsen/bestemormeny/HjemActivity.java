@@ -62,8 +62,8 @@ public class HjemActivity extends MenyActivity {
             TextView t = tekst(p.tittel, 32); t.setPadding(d(20), 0, d(12), 0); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); s.addView(t, new LinearLayout.LayoutParams(0, -2, 1)); TextView st = pille(this, "Stopp radio", 30, 0); st.setBackground(flate(this, PLOMME, 36)); st.setOnClickListener(v -> { RadioService.stopp(this); hoved.postDelayed(this::tegn, 200); }); s.addView(st);
             s.setOnClickListener(v -> startActivity(new Intent(this, LydActivity.class))); bunn.addView(s, lp(0, -1, 1));
         }
-        List<Nrk.Program> f = Nrk.fortsett(this, false); if (!f.isEmpty()) bunn.addView(fortsett(f.get(0)), lp(0, -1, 1));
-        if (Lading.lavt()) { bunn.removeAllViews(); LinearLayout l = Lading.lag(this, "Sett meg til lading, er du snill", "Batteriet er på " + Lading.prosent + " %.", 0xFFD9363E); l.setElevation(d(5)); bunn.addView(l, lp(0, -1, 1)); } // viktigst akkurat da
+        List<Nrk.Program> f = Nrk.fortsett(this, false); if (!f.isEmpty() && !Lading.lavt()) bunn.addView(fortsett(f.get(0)), lp(0, -1, 1));
+        if (Lading.lavt()) { LinearLayout l = Lading.lag(this, bunn.getChildCount() > 0 ? "Sett meg til lading" : "Sett meg til lading, er du snill", "Batteriet er på " + Lading.prosent + " %.", 0xFFD9363E); l.setElevation(d(5)); bunn.addView(l, lp(0, -1, 1)); } // går foran det hun holder på å se
         if (bunn.getChildCount() > 0) rot.addView(bunn, new LinearLayout.LayoutParams(-1, d(136)));
         setContentView(rot); rent(this);
     }
