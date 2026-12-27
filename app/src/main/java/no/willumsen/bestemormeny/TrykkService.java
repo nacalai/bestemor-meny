@@ -1,7 +1,6 @@
 package no.willumsen.bestemormeny;
 
 import android.accessibilityservice.*;
-import android.content.Context;
 import android.graphics.*;
 import android.os.*;
 import android.view.WindowManager;
@@ -33,8 +32,7 @@ public class TrykkService extends AccessibilityService {
     private void visPeker(boolean ja) {
         if (ja == (peker != null)) return; WindowManager w = getSystemService(WindowManager.class);
         if (!ja) { try { w.removeViewImmediate(peker); } catch (RuntimeException ignorert) { } peker = null; slipp(); return; }
-        Context c = createWindowContext(getDisplay(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null); Peker k = new Peker(c);
-        try { w.addView(k, k.plass()); peker = k; } catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist pekeren", e); }
+        try { Peker k = new Peker(this); w.addView(k, k.plass()); peker = k; } catch (RuntimeException e) { android.util.Log.w("Meny", "Fikk ikke vist pekeren", e); }
     }
 
     /** Beskjeder fra den som hjelper til. Plass er andel av skjermen, 0 til 1. m flytter, d trykker ned, u slipper, w ruller. */
