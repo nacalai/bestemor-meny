@@ -106,6 +106,7 @@ public class MenyActivity extends Skjerm {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, 0, 1);
         rp.topMargin = dp(this, 12);
         rot.addView(rull, rp);
+        TextView apent = new TextView(this); apent.setText("Familien kan se om nettbrettet er i bruk, og om du for eksempel ser på TV eller hører på radio. Ikke hva du ser på."); apent.setTextSize(19); apent.setTextColor(0xFF6E5560); apent.setGravity(Gravity.CENTER); apent.setPadding(0, dp(this, 12), 0, 0); rot.addView(apent);
         setContentView(rot);
         rent(this);
     }

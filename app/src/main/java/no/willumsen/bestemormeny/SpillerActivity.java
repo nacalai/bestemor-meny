@@ -107,6 +107,7 @@ public class SpillerActivity extends Skjerm {
                 JSONObject o = new JSONObject((String) new JSONTokener(svar).nextValue());
                 boolean gar = o.getBoolean("g"); long t = (long) o.getDouble("t"), dd = (long) o.getDouble("d");
                 if (gar && !startet) { startet = true; venter.setVisibility(View.GONE); hoved.postDelayed(skjuler, 5000); }
+                slutter = !gar ? 0 : kanal ? p.slutt : dd > 0 ? System.currentTimeMillis() + (dd - t) * 1000 : 0;
                 if (startet && !kanal && dd > 0) {
                     pos = t; lengde = dd; oppdater();
                     boolean ferdig = o.getBoolean("e") || iSlutten(t, dd);
@@ -123,6 +124,8 @@ public class SpillerActivity extends Skjerm {
     } };
     /** Sett først når rulleteksten har begynt. Går hun ut før det, om det så bare er ett minutt igjen, fortsetter hun der hun slapp. */
     private volatile long rulletekst;
+    /** Når programmet hun ser på er ferdig. Brukes bare til å vise andre når det passer å ringe. */
+    static volatile long slutter;
     private boolean iSlutten(long t, long dd) { long r = rulletekst > dd * .8 && rulletekst < dd ? rulletekst : dd - 10; return dd > 0 && t >= r; }
     private void oppdater() {
         ((LinearLayout.LayoutParams) fylt.getLayoutParams()).weight = pos; ((LinearLayout.LayoutParams) rest.getLayoutParams()).weight = Math.max(1, lengde - pos); fylt.requestLayout();
@@ -169,7 +172,7 @@ public class SpillerActivity extends Skjerm {
     private int d(int v) { return MenyActivity.dp(this, v); }
 
     // Ringer noen, legges denne i bakgrunnen. Da stopper programmet, og fortsetter når hun er tilbake.
-    @Override protected void onPause() { if (nett != null) { js("var p=window.player;p&&p.pause()"); if (startet && !kanal && pos > 30 && !slutt) Nrk.lagre(this, p, pos, lengde, iSlutten(pos, lengde)); } KnappService.borte(this); super.onPause(); }
+    @Override protected void onPause() { slutter = 0; if (nett != null) { js("var p=window.player;p&&p.pause()"); if (startet && !kanal && pos > 30 && !slutt) Nrk.lagre(this, p, pos, lengde, iSlutten(pos, lengde)); } KnappService.borte(this); super.onPause(); }
     @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (startet && !pause && !slutt) js("var p=window.player;p&&p.play()"); }
     @Override protected void onDestroy() { hoved.removeCallbacksAndMessages(null); bak.shutdownNow(); if (nett != null) nett.destroy(); super.onDestroy(); }
 }

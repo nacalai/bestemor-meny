@@ -62,7 +62,21 @@ final class Nrk {
         List<Program> r = new ArrayList<>(); Set<String> sett = new HashSet<>();
         for (int i = 0; i < s.length(); i++) {
             JSONObject inn = s.getJSONObject(i).optJSONObject("included"); JSONArray p = inn == null || bare != null && !bare.equals(inn.optString("title")) ? null : inn.optJSONArray("plugs");
-            for (int k = 0; p != null && k < p.length(); k++) {
+            if (p != null) plugger(p, r, sett);
+        }
+        return r;
+    }
+    /** Hyllene NRK selv deler et tema inn i, for eksempel «Krim» og «Norske serier». Enkeltkort uten hylle samles under «Utvalgt». */
+    static LinkedHashMap<String, List<Program>> hyller(Context c, String id) throws IOException, JSONException {
+        JSONArray s = new JSONObject(hent(c, "/tv/pages/" + id, 30 * 60_000L)).getJSONArray("sections"); LinkedHashMap<String, List<Program>> r = new LinkedHashMap<>(); List<Program> utvalgt = new ArrayList<>(); Set<String> ut = new HashSet<>();
+        for (int i = 0; i < s.length(); i++) {
+            JSONObject inn = s.getJSONObject(i).optJSONObject("included"); JSONArray p = inn == null ? null : inn.optJSONArray("plugs"); if (p == null) continue; String t = tom(inn, "title"); List<Program> l = new ArrayList<>(); plugger(p, t.isEmpty() ? utvalgt : l, t.isEmpty() ? ut : new HashSet<>());
+            if (t.isEmpty() || t.toLowerCase(Locale.ROOT).contains("logg deg") || l.size() < 3) continue; if (!r.containsKey(t)) r.put(t, l);
+        }
+        if (utvalgt.size() >= 4) { LinkedHashMap<String, List<Program>> x = new LinkedHashMap<>(); x.put("Utvalgt", utvalgt); x.putAll(r); return x; } return r;
+    }
+    private static void plugger(JSONArray p, List<Program> r, Set<String> sett) throws JSONException {
+            for (int k = 0; k < p.length(); k++) {
                 JSONObject x = p.getJSONObject(k), v = x.optJSONObject("displayContractContent"); String t = x.optString("targetType");
                 JSONObject m = x.optJSONObject(t); if (m == null || v == null) continue;
                 Program q = new Program();
@@ -75,8 +89,6 @@ final class Nrk {
                 if (b != null) q.bilde = bilde(b.optJSONArray("webImages"), "uri", "width");
                 if (!q.id.isEmpty() && !q.tittel.isEmpty() && sett.add(q.id)) r.add(q);
             }
-        }
-        return r;
     }
 
     /** Podkaster fra en side i NRK Radio. Enkeltepisoder blir til podkasten de hører til. */

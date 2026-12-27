@@ -27,6 +27,7 @@ public class KnappService extends Service {
     private FrameLayout knapp; private TextView pille; private boolean overAnnen; private long sistBerort; private Oppsett o; private String vistTekst = "", forrest = "", skjerm = ""; private long sistHentet, sistSpurt;
     private Status status, lett; private Lading lading; private View foler; private boolean prover;
     /** Når noen sist tok på skjermen (klokkeslett). Bare tidspunktet, aldri hvor eller i hvilken app. */
+    private android.net.ConnectivityManager.NetworkCallback nettlogg;
     static volatile long sistTatt; static volatile boolean samtale, hosGrandmaCall;
 
     /** Hvilken av våre egne skjermer som er fremme. Settes av skjermene selv, uten forsinkelse. */
@@ -66,7 +67,7 @@ public class KnappService extends Service {
         kamera = getSystemService(CameraManager.class); bruk = getSystemService(UsageStatsManager.class);
         o = Oppsett.les(this);
         kamera.registerAvailabilityCallback(kameraLytter, hoved);
-        status = new Status(this, this::hent, Status.PORT); status.start(); lett = new Status(this, this::hent, 8080); lett.start(); // 8080 er lettere å huske
+        Logg.oppstart(this); nettlogg = Logg.nett(this); status = new Status(this, this::hent, Status.PORT); status.start(); lett = new Status(this, this::hent, 8080); lett.start(); // 8080 er lettere å huske
         OppdaterJobb.planlegg(this); lading = new Lading(this);
         registerReceiver(skjermPa, new IntentFilter(Intent.ACTION_SCREEN_ON));
         hoved.post(puls);
@@ -92,7 +93,7 @@ public class KnappService extends Service {
     }
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public void onDestroy() {
-        denne = null; hoved.removeCallbacksAndMessages(null); kamera.unregisterAvailabilityCallback(kameraLytter); unregisterReceiver(skjermPa);
+        denne = null; hoved.removeCallbacksAndMessages(null); kamera.unregisterAvailabilityCallback(kameraLytter); unregisterReceiver(skjermPa); if (nettlogg != null) getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(nettlogg);
         lading.stopp(); status.stopp(); lett.stopp(); bak.shutdownNow(); skjul(); if (foler != null) try { vindu.removeView(foler); } catch (RuntimeException ignorert) { } super.onDestroy();
     }
 

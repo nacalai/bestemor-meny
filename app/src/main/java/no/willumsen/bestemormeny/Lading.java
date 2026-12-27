@@ -17,7 +17,7 @@ final class Lading {
     static boolean lavt() { return !lader && prosent <= LAVT; }
 
     private final KnappService c; private final Handler hoved = new Handler(Looper.getMainLooper()); private final WindowManager vindu;
-    private View kort; private int sistVist = 101; private long naar; private boolean varslet;
+    private View kort; private int sistVist = 101; private long naar; private boolean varslet, kjent; private int forrige = 100;
     private final BroadcastReceiver nytt = new BroadcastReceiver() { @Override public void onReceive(Context x, Intent i) { les(i); } };
     private final Runnable bort = this::skjul;
 
@@ -27,6 +27,7 @@ final class Lading {
     private void les(Intent i) {
         if (i == null) return; boolean ladet = lader, varLavt = lavt();
         prosent = 100 * i.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)); lader = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+        if (kjent && lader != ladet) Logg.skriv(c, "strom", (lader ? "Begynte å lade" : "Koblet fra laderen") + " på " + prosent + " %"); if (kjent && !lader && prosent < forrige && (prosent == 20 || prosent == 10 || prosent == 5)) Logg.skriv(c, "strom", "Lite strøm: " + prosent + " %"); forrige = prosent; kjent = true;
         if (lader && !ladet && varslet) { varslet = false; vis("Takk! Nå lader jeg.", "Batteriet er på " + prosent + " %.", 0xFF2F6B45, 5000); }
         if (!lavt()) sistVist = 101; if (varLavt != lavt()) c.sendBroadcast(new Intent(KnappService.NYTT_OPPSETT).setPackage(c.getPackageName())); // hjemskjermen tegnes på nytt
         sjekk();

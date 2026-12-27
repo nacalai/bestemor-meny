@@ -148,6 +148,7 @@ final class Oppsett {
                 .putLong("hentet", System.currentTimeMillis()).putString("hentFeil", "").apply();
             return true;
         } catch (Exception e) {
+            if (p.getString("hentFeil", "").isEmpty()) Logg.skriv(c, "feil", "Fikk ikke hentet oppsettet: " + e.getMessage());
             p.edit().putString("hentFeil", String.valueOf(e.getMessage())).apply();
             return null;
         }

@@ -12,7 +12,7 @@ import org.json.*;
 
 /**
  * Liten statusside for familien, bare på Tailscale-adressen (100.64.0.0/10 på et tun-grensesnitt).
- * Viser teknisk drift: batteri, versjon, manglende apper og adb-port. Viser også om nettbrettet er i bruk, men aldri skjerm, kamera, lyd eller hva hun bruker.
+ * Viser teknisk drift: batteri, versjon, manglende apper og adb-port. Viser også om nettbrettet er i bruk og hva slags side som er oppe, men aldri skjerm, kamera, lyd, eller hva hun ser og leser. Det står på nettbrettet at familien kan se dette.
  */
 final class Status extends Thread {
     static final int PORT = 8765;
@@ -63,20 +63,22 @@ final class Status extends Thread {
         try {
             if (!egen || lengde < 0 || lengde > 4_000_000) { kode = 403; b = tekst("{\"feil\":\"avvist\"}"); }
             else if (metode.equals("GET") && sti.equals("/status")) b = tekst(status().toString(2));
-            else if (metode.equals("GET") && sti.equals("/")) { b = tekst(side()); type = "text/html"; }
+            else if (metode.equals("GET") && sti.equals("/")) { try (InputStream f = c.getAssets().open("panel.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
+            else if (metode.equals("GET") && sti.equals("/logg")) b = tekst(Logg.les(c).toString());
+            else if (metode.equals("GET") && (sti.equals("/andre/status") || sti.equals("/andre/logg")) || metode.equals("POST") && sti.equals("/andre/hent")) try { b = andre(metode, sti.substring(6)); } catch (IOException e) { kode = 502; b = tekst("{\"feil\":\"ingen kontakt\"}"); }
             else if (metode.equals("GET") && sti.equals("/styr")) { try (InputStream f = c.getAssets().open("styr.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
             else if (metode.equals("GET") && sti.equals("/lokalt")) b = tekst(Lokalt.les(c).put("prove", Dev.pa(c)).toString());
             else if (metode.equals("GET") && sti.equals("/bilder")) { JSONArray a = new JSONArray(); for (File f : Lokalt.bilder(c)) a.put(f.getName()); b = tekst(a.toString()); }
             else if (metode.equals("GET") && sti.matches("/bilde/\\d+\\.jpg")) { File f = new File(Lokalt.bildemappe(c), sti.substring(7)); if (f.isFile()) { b = java.nio.file.Files.readAllBytes(f.toPath()); type = "image/jpeg"; } else { kode = 404; b = new byte[0]; } }
-            else if (metode.equals("POST") && sti.equals("/lokalt")) { Lokalt.skriv(c, new JSONObject(new String(kropp(inn, lengde), StandardCharsets.UTF_8))); b = tekst("{\"ok\":true}"); }
+            else if (metode.equals("POST") && sti.equals("/lokalt")) { Lokalt.skriv(c, new JSONObject(new String(kropp(inn, lengde), StandardCharsets.UTF_8))); Logg.skriv(c, "fjern", "Avtaler eller opplysninger endret"); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/bilde")) {
                 byte[] x = kropp(inn, lengde); android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options(); o.inJustDecodeBounds = true; android.graphics.BitmapFactory.decodeByteArray(x, 0, x.length, o);
                 if (!"image/jpeg".equals(o.outMimeType) || o.outWidth > 2000 || o.outHeight > 2000 || Lokalt.bilder(c).size() >= 40) { kode = 400; b = tekst("{\"feil\":\"bilde\"}"); }
-                else { java.nio.file.Files.write(new File(Lokalt.bildemappe(c), System.currentTimeMillis() + ".jpg").toPath(), x); b = tekst("{\"ok\":true}"); }
+                else { java.nio.file.Files.write(new File(Lokalt.bildemappe(c), System.currentTimeMillis() + ".jpg").toPath(), x); Logg.skriv(c, "fjern", "Nytt familiebilde lagt inn"); b = tekst("{\"ok\":true}"); }
             }
             else if (metode.equals("POST") && sti.matches("/slettbilde/\\d+\\.jpg")) { new File(Lokalt.bildemappe(c), sti.substring(12)).delete(); b = tekst("{\"ok\":true}"); }
-            else if (metode.equals("POST") && sti.equals("/serie")) { String n = null; try { n = Nrk.leggInn(c, new String(kropp(inn, lengde), StandardCharsets.UTF_8)); } catch (IOException e) { android.util.Log.w("Meny", "Serie: " + e.getMessage()); } if (n == null) kode = 400; b = tekst(new JSONObject().put("lagtInn", n == null ? "" : n).toString()); if (n != null) c.sendBroadcast(new android.content.Intent(KnappService.NYTT_OPPSETT).setPackage(c.getPackageName())); }
-            else if (metode.equals("POST") && sti.equals("/hent")) { hent.run(); b = tekst("{\"ok\":true}"); }
+            else if (metode.equals("POST") && sti.equals("/serie")) { String n = null; try { n = Nrk.leggInn(c, new String(kropp(inn, lengde), StandardCharsets.UTF_8)); } catch (IOException e) { android.util.Log.w("Meny", "Serie: " + e.getMessage()); } if (n == null) kode = 400; b = tekst(new JSONObject().put("lagtInn", n == null ? "" : n).toString()); if (n != null) Logg.skriv(c, "fjern", "TV-program lagt inn"); if (n != null) c.sendBroadcast(new android.content.Intent(KnappService.NYTT_OPPSETT).setPackage(c.getPackageName())); }
+            else if (metode.equals("POST") && sti.equals("/hent")) { hent.run(); Logg.skriv(c, "fjern", "Oppsettet hentet på nytt"); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/oppdater")) { OppdaterJobb.na(c); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/adb")) b = tekst(new JSONObject().put("slattPa", sikreAdb(c)).put("porter", new JSONArray(apnePorter())).toString());
             else { kode = 404; b = tekst("{\"feil\":\"ukjent\"}"); }
@@ -96,28 +98,28 @@ final class Status extends Thread {
         if (t > 0 && System.currentTimeMillis() - t < 5 * 60_000L) return "i bruk";
         return c.getSystemService(android.media.AudioManager.class).isMusicActive() ? "kanskje" : "ledig";
     }
-    private static String siden(long t) {
-        if (t == 0) return "Ingen har tatt på skjermen siden appen startet.";
-        long m = (System.currentTimeMillis() - t) / 60_000;
-        return "Sist tatt på skjermen: " + (m < 1 ? "nå nettopp" : m < 60 ? "for " + m + " min siden" : "for " + m / 60 + " t " + m % 60 + " min siden");
+    /** Hva slags ting hun holder på med akkurat nå, så ingen forstyrrer. Aldri hvilket program eller hvilken sak, og det lagres ikke. */
+    private String gjor() {
+        Object x = KnappService.egenSkjerm; String r = "";
+        if (x instanceof SpillerActivity) r = "Ser på TV"; else if (x instanceof YtActivity) r = "Ser på video"; else if (x instanceof TvActivity || x instanceof KinoActivity || x instanceof EpisoderActivity) r = "Velger noe å se på eller høre på"; else if (x instanceof NyheterActivity || x instanceof NettActivity) r = "Leser nyheter"; else if (x instanceof VaerActivity) r = "Ser på været"; else if (x instanceof HjemActivity) r = "På hjemskjermen"; else if (x != null) r = "Bruker en av de andre sidene"; else if (KnappService.hosGrandmaCall) r = "Bildene eller ringeskjermen";
+        return RadioService.lyder() ? (r.isEmpty() || x == null ? "Hører på radio" : r + ", med radio på") : r;
     }
-    private static String tailscaleTekst() { try { InetAddress a = tailscale(); return a == null ? "?" : a.getHostAddress(); } catch (SocketException e) { return "?"; } }
-    private String side() throws JSONException {
-        JSONObject j = status(); String t = j.getString("tilstand");
-        String tekst = t.equals("samtale") ? "Hun er i en samtale" : t.equals("i bruk") ? "I bruk nå" : t.equals("kanskje") ? "Ser eller hører kanskje på noe" : "Ledig";
-        String farge = t.equals("ledig") ? "#2E7D4F" : t.equals("kanskje") ? "#A86400" : "#B3261E";
-        return "<!doctype html><html lang=no><meta charset=utf-8><meta name=viewport content='width=device-width'><meta http-equiv=refresh content=10><title>" + (Dev.pa(c) ? "Prøvenettbrettet" : "Bestemors nettbrett") + "</title>"
-            + "<body style='margin:0;padding:32px 24px;font:20px/1.5 system-ui;background:#FFF4EA;color:#3C1F2D'><h1 style='font-size:40px;line-height:1.15;color:" + farge + "'>" + tekst + "</h1><p>" + siden(KnappService.sistTatt)
-            + "</p><p>Skjermen er " + (j.getBoolean("skjermPa") ? "på" : "av") + ".<br>Batteri: " + j.getInt("batteriProsent") + " %, " + (j.getBoolean("lader") ? "lader" : "<b>lader ikke</b>") + ".<br>Versjon " + j.getInt("versjonskode") + (j.getString("oppsettFeil").isEmpty() ? "" : ", <b>oppsettet har en feil</b>") + ".</p>"
-            + "<p><a style='display:block;max-width:420px;padding:16px 22px;border-radius:32px;background:#A0301F;color:#fff;font-weight:700;text-align:center;text-decoration:none' href=/styr>Styr: avtaler, taxi og bilder</a></p>"
-            + "<p>Se og styre skjermen: åpne RustDesk og koble til <b>" + (tailscaleTekst()) + "</b></p></body></html>";
+    /** Spør det andre nettbrettet over Tailscale. Bare de faste adressene under kan nås. */
+    private byte[] andre(String metode, String sti) throws IOException {
+        InetAddress a = InetAddress.getByName(Dev.pa(c) ? "bestemortablet" : "8483a"); if (!erTailscale(a)) throw new IOException("ikke på Tailscale");
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(a, PORT), 4000); s.setSoTimeout(6000); s.getOutputStream().write((metode + " " + sti + " HTTP/1.1\r\nHost: " + a.getHostAddress() + ":" + PORT + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII)); s.getOutputStream().flush();
+            InputStream i = new BufferedInputStream(s.getInputStream()); if (!linje(i).contains(" 200 ")) throw new IOException("avvist"); while (!linje(i).isEmpty()) { } byte[] b = Oppsett.les(i, 300_000);
+            if (!sti.equals("/status")) return b; try { return tekst(new JSONObject(new String(b, StandardCharsets.UTF_8)).put("adresse", a.getHostAddress()).toString()); } catch (JSONException e) { throw new IOException(e); }
+        }
     }
 
+    private static String adresse() { try { InetAddress a = tailscale(); return a == null ? "" : a.getHostAddress(); } catch (SocketException e) { return ""; } }
     private JSONObject status() throws JSONException {
         Intent b = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         SharedPreferences p = Oppsett.lager(c);
         return new JSONObject()
-            .put("tilstand", tilstand()).put("skjermPa", c.getSystemService(PowerManager.class).isInteractive())
+            .put("tilstand", tilstand()).put("gjor", gjor()).put("ferdigOm", SpillerActivity.slutter > System.currentTimeMillis() ? (SpillerActivity.slutter - System.currentTimeMillis()) / 60_000 + 1 : 0).put("adresse", adresse()).put("skjermPa", c.getSystemService(PowerManager.class).isInteractive())
             .put("sistTatt", KnappService.sistTatt == 0 ? "" : new Date(KnappService.sistTatt).toString())
             .put("prove", Dev.pa(c))
             .put("versjon", BuildConfig.VERSION_NAME).put("versjonskode", BuildConfig.VERSION_CODE)

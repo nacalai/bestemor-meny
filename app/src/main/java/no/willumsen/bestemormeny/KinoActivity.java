@@ -44,7 +44,7 @@ public class KinoActivity extends Skjerm {
     private void bygg() {
         rot = new FrameLayout(this); om = null; rot.setBackgroundColor(NATT); bakgrunn = bakteppe(this, rot);
         visBilde(p.bilde);
-        tekster = new LinearLayout(this); tekster.setOrientation(LinearLayout.VERTICAL); FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(d(760), -1); tp.setMargins(d(46), d(38), 0, d(262)); rot.addView(tekster, tp);
+        tekster = new LinearLayout(this); tekster.setOrientation(LinearLayout.VERTICAL); FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(d(1100), -1); tp.setMargins(d(46), d(38), 0, d(262)); rot.addView(tekster, tp);
         nede = new LinearLayout(this); nede.setOrientation(LinearLayout.VERTICAL); FrameLayout.LayoutParams np = new FrameLayout.LayoutParams(-1, d(228), Gravity.BOTTOM); np.setMargins(d(46), 0, d(46), d(18)); rot.addView(nede, np);
         TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setOnClickListener(v -> finish()); FrameLayout.LayoutParams q = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END); q.setMargins(0, d(26), d(32), 0); rot.addView(til, q);
         setContentView(rot); getWindow().setNavigationBarColor(NATT); MenyActivity.rent(this); tegnNede();
@@ -66,7 +66,7 @@ public class KinoActivity extends Skjerm {
         if (tekster == null) return; tekster.removeAllViews(); if (info != null && !info.bakgrunn.isEmpty()) visBilde(info.bakgrunn);
         String navn = info != null && !info.tittel.isEmpty() ? info.tittel : p.navn.isEmpty() ? p.tittel : p.navn;
         Nrk.Program n = null; int sp = -1; if (s != null && !s.episoder.isEmpty()) { sp = Nrk.nesteAv(this, s); n = s.episoder.get(Math.max(0, sp < 0 ? s.forsteSiste : sp)); }
-        TextView t = tekst(navn, 62); t.setIncludeFontPadding(false); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); t.setLineSpacing(0, .95f); boolean lang = navn.length() > 20; if (lang) t.setTextSize(navn.length() > 44 ? 42 : 50); LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2); tp.rightMargin = d(20); tekster.addView(t, tp);
+        TextView t = tekst(navn, 62); t.setIncludeFontPadding(false); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); t.setLineSpacing(0, .95f); boolean lang = navn.length() > 20; if (lang) t.setTextSize(navn.length() > 44 ? 42 : 50); LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(d(740), -2); tekster.addView(t, tp);
         List<String> m = new ArrayList<>(); if (info != null) { if (!info.sjanger.isEmpty()) m.add(info.sjanger);
             if (serie && n != null) { if (n.sesong > 0 && s.sesonger().size() > 0) m.add("Sesong " + n.sesong); int a = 0; for (Nrk.Program x : s.episoder) if (x.sesong == n.sesong) a++; m.add(a == 1 ? "1 episode" : a + " episoder"); }
             else m.addAll(info.fakta); }
