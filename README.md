@@ -49,6 +49,10 @@ Appen fyller ut nettskjemaet til Nordland Taxi (07550.no), og bestemor trykker s
 
 Slås på med `"hjem": {"eget": true, "bilderEtterSek": 60, "fliser": [...]}` i oppsettet. GrandmaCall er fortsatt Androids hjemskjerm og viser familiebildene. Tar hun på bildene, åpnes vår hjemskjerm. «Ring familien» går til ansiktene i GrandmaCall. `TrykkService` gjør at det holder med ett trykk, og må slås på som tilgjengelighetstjeneste per nettbrett. Uten den må hun ta på bildene først.
 
+## Lading
+
+GrandmaCall ber om lading ved 20 prosent når den er framme, og oppgir at familien får beskjed. I våre egne sider og i andre apper viser `Lading` et eget varsel ved 20, 15 og 10 prosent, deretter for hver prosent og ellers hvert tiende minutt. Det stopper ikke TV eller radio.
+
 ## Når det ringer
 
 `RingerService` ser etter anropsvarsel fra GrandmaCall og åpner GrandmaCalls egen ringeskjerm over det hun holder på med. Radio, TV og video tier. Den svarer aldri selv og leser ikke varsler fra andre apper. Slås på én gang per nettbrett:

@@ -25,7 +25,7 @@ public class KnappService extends Service {
     private final Set<String> kameraIBruk = new HashSet<>();
     private WindowManager vindu; private AudioManager lyd; private CameraManager kamera; private UsageStatsManager bruk;
     private FrameLayout knapp; private TextView pille; private boolean overAnnen; private long sistBerort; private Oppsett o; private String vistTekst = "", forrest = "", skjerm = ""; private long sistHentet, sistSpurt;
-    private Status status, lett; private View foler; private boolean prover;
+    private Status status, lett; private Lading lading; private View foler; private boolean prover;
     /** Når noen sist tok på skjermen (klokkeslett). Bare tidspunktet, aldri hvor eller i hvilken app. */
     static volatile long sistTatt; static volatile boolean samtale, hosGrandmaCall;
 
@@ -46,7 +46,7 @@ public class KnappService extends Service {
     private final Runnable demp = () -> { if (knapp != null) knapp.animate().alpha(.6f).setDuration(600); };
     private final Runnable puls = new Runnable() {
         @Override public void run() {
-            try { folg(); samtale = iSamtale(); vurder(); } catch (RuntimeException e) { android.util.Log.e("Meny", "Knappen", e); } // pulsen må aldri stoppe
+            try { folg(); samtale = iSamtale(); vurder(); lading.sjekk(); } catch (RuntimeException e) { android.util.Log.e("Meny", "Knappen", e); } // pulsen må aldri stoppe
             if (SystemClock.elapsedRealtime() - sistHentet > HENT_HVERT) hent();
             hoved.postDelayed(this, getSystemService(PowerManager.class).isInteractive() ? 1000 : 15000);
         }
@@ -67,7 +67,7 @@ public class KnappService extends Service {
         o = Oppsett.les(this);
         kamera.registerAvailabilityCallback(kameraLytter, hoved);
         status = new Status(this, this::hent, Status.PORT); status.start(); lett = new Status(this, this::hent, 8080); lett.start(); // 8080 er lettere å huske
-        OppdaterJobb.planlegg(this);
+        OppdaterJobb.planlegg(this); lading = new Lading(this);
         registerReceiver(skjermPa, new IntentFilter(Intent.ACTION_SCREEN_ON));
         hoved.post(puls);
     }
@@ -93,7 +93,7 @@ public class KnappService extends Service {
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public void onDestroy() {
         denne = null; hoved.removeCallbacksAndMessages(null); kamera.unregisterAvailabilityCallback(kameraLytter); unregisterReceiver(skjermPa);
-        status.stopp(); lett.stopp(); bak.shutdownNow(); skjul(); if (foler != null) try { vindu.removeView(foler); } catch (RuntimeException ignorert) { } super.onDestroy();
+        lading.stopp(); status.stopp(); lett.stopp(); bak.shutdownNow(); skjul(); if (foler != null) try { vindu.removeView(foler); } catch (RuntimeException ignorert) { } super.onDestroy();
     }
 
     void hent() {

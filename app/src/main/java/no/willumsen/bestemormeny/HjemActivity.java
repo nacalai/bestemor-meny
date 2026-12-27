@@ -63,6 +63,7 @@ public class HjemActivity extends MenyActivity {
             s.setOnClickListener(v -> startActivity(new Intent(this, LydActivity.class))); bunn.addView(s, lp(0, -1, 1));
         }
         List<Nrk.Program> f = Nrk.fortsett(this, false); if (!f.isEmpty()) bunn.addView(fortsett(f.get(0)), lp(0, -1, 1));
+        if (Lading.lavt()) { bunn.removeAllViews(); LinearLayout l = Lading.lag(this, "Sett meg til lading, er du snill", "Batteriet er på " + Lading.prosent + " %.", 0xFFD9363E); l.setElevation(d(5)); bunn.addView(l, lp(0, -1, 1)); } // viktigst akkurat da
         if (bunn.getChildCount() > 0) rot.addView(bunn, new LinearLayout.LayoutParams(-1, d(136)));
         setContentView(rot); rent(this);
     }
