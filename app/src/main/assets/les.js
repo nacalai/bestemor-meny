@@ -34,7 +34,7 @@ function lesArtikkel(dokument) {
   d.querySelectorAll('script,style,iframe,form,button,input,svg,video,audio,object,embed,noscript,source').forEach(function (x) { x.remove(); });
   // Fra «Temaer i artikkelen» og nedover er det bare reklame for avisen selv.
   d.querySelectorAll('h2,h3,h4,p,strong').forEach(function (x) { if (!x.isConnected || !/^(temaer i artikkelen|emner|les mer om|mer om saken|flere saker|siste nytt|følg det du er interessert i.*)$/i.test(ren(x.textContent))) return; var y = x; while (y.parentElement && y.parentElement !== d.body && ren(y.parentElement.textContent).length < 260 && y.parentElement.querySelectorAll('p').length < 3) y = y.parentElement; y.remove(); });
-  d.querySelectorAll('p,div,span,li,h2,h3').forEach(function (x) { if (/^(annonse|annonsørinnhold|les også:?.*|del|kopier lenke|innhold|innholdsfortegnelse|foto:?|vis mer|nyhetstips|vet du noe om saken\?.*|tilknyttede emner til denne saken|artikkelen er oppdatert|har du tips\?.*|har du tips, bilder eller video\?.*|logg inn på .* og finn artiklene på.*|saken fortsetter under annonsen\.?|artikkelen fortsetter under annonsen\.?)$/i.test(ren(x.textContent)) && ren(x.textContent).length < 160) x.remove(); });
+  d.querySelectorAll('p,div,span,li,h2,h3').forEach(function (x) { if (/^(annonse|annonsørinnhold|les også:?.*|del|kopier lenke|innhold|innholdsfortegnelse|foto:?|vis mer|nyhe(i)?tstips|(vet|veit) du no(e|ko) om sak(en|a)\?.*|tv 2 play|tilknyttede emner til denne saken|artikkelen er oppdatert|har du tips\?.*|har du tips, bilder eller video\?.*|logg inn på .* og finn artiklene på.*|saken fortsetter under annonsen\.?|artikkelen fortsetter under annonsen\.?)$/i.test(ren(x.textContent)) && ren(x.textContent).length < 160) x.remove(); });
   // Lister som bare er lenker, er menyer eller emner og ikke tekst.
   d.querySelectorAll('ul,ol').forEach(function (x) { var l = Array.from(x.querySelectorAll('a')).reduce(function (n, y) { return n + y.textContent.trim().length; }, 0); if (l > x.textContent.trim().length * .7) x.remove(); });
   d.querySelectorAll('h1').forEach(function (x) { x.remove(); });
@@ -43,6 +43,22 @@ function lesArtikkel(dokument) {
   // Tomme rester gir store hull, og overskrifter uten tekst under er løse ender.
   for (var r = 0; r < 4; r++) d.body.querySelectorAll('p,div,span,section,header,figure,figcaption,li,ul,strong,em,h2,h3,h4,blockquote').forEach(function (x) { if (!ren(x.textContent) && !x.querySelector('img')) x.remove(); });
   d.querySelectorAll('h2,h3,h4').forEach(function (x) { if (ren(x.textContent) === tittel) x.remove(); });
+  // «Hei! Har du tips?»-bokser fra journalisten.
+  d.querySelectorAll('h2,h3').forEach(function (x) { if (!/^(hei!?|har du tips.*|tips oss.*|kontakt oss.*)$/i.test(ren(x.textContent))) return; var y = x; while (y.parentElement && y.parentElement !== d.body && ren(y.parentElement.textContent).length < 300) y = y.parentElement; y.remove(); });
+  // Bildetekster og personkort som står løst i teksten, blir små bildetekster.
+  var blad = function (x) { return Array.from(x.querySelectorAll('p,h2,h3,h4,span,figcaption,div')).filter(function (y) { return !y.querySelector('p,h2,h3,h4,span,figcaption,div') && ren(y.textContent); }); };
+  Array.from(d.querySelectorAll('p,span,div')).forEach(function (x) {
+    if (!x.isConnected || x.closest('figcaption') || x.querySelector('p,div,img') || ren(x.textContent).length > 350 || !/(^|\s)foto(montasje)?:\s?.{2,70}$/i.test(ren(x.textContent))) return;
+    var y = x; while (y.parentElement && y.parentElement !== d.body && !y.parentElement.querySelector('img') && ren(y.parentElement.textContent).length < 250) y = y.parentElement;
+    var deler = y === x ? [] : blad(y).map(function (z) { return ren(z.textContent); }), c = d.createElement('figcaption'), hel = ren(y.textContent);
+    c.textContent = deler.length > 1 && deler.join('').replace(/\s/g, '').length === hel.replace(/\s/g, '').length ? deler.map(function (z) { return /[.!?:]$/.test(z) ? z : z + '.'; }).join(' ').replace(/\.$/, '') : hel; y.replaceWith(c);
+  });
+  // Mellomtitler som er satt som vanlige avsnitt.
+  d.querySelectorAll('p').forEach(function (x) { var t = ren(x.textContent), e = x.nextElementSibling, f = x.previousElementSibling; if (t.length > 3 && t.length < 34 && !/[.!?:;,…»"]$/.test(t) && !/^[–-]/.test(t) && !/:/.test(t) && !x.querySelector('img') && f && e && e.tagName === 'P' && ren(e.textContent).length > 40 && !x.closest('li,figure,blockquote')) { var h = d.createElement('h2'); h.textContent = t; x.replaceWith(h); } });
+  // Emneliste, løs henvisning eller «Hør mer:» helt til slutt, og en enslig stikktittel først.
+  var ytterst = function (siste) { var l = Array.from(d.body.querySelectorAll('p,ul,ol,h2,h3,h4,img,figcaption')).filter(function (x) { return !x.closest('li') && (x.tagName === 'IMG' || ren(x.textContent)); }); return siste ? l[l.length - 1] : l[0]; };
+  for (var q = 0; q < 3; q++) { var z = ytterst(true); if (!z) break; if (/^[UO]L$/.test(z.tagName) ? Array.from(z.children).every(function (y) { return ren(y.textContent).length < 26 && !/[.!?]$/.test(ren(y.textContent)); }) : /^H\d$/.test(z.tagName) || (z.tagName === 'P' && /:$/.test(ren(z.textContent)))) z.remove(); else break; }
+  var y1 = ytterst(false); if (y1 && y1.tagName === 'P' && /:$/.test(ren(y1.textContent)) && ren(y1.textContent).length < 30) y1.remove();
   // Ingressen: den avisen selv oppgir, eller første avsnitt. Vises større.
   var lik = function (s) { return ren(s).toLowerCase().replace(/[^a-zæøå0-9]/g, '').slice(0, 45); }, ing = meta('og:description') || meta('description'), avsnitt = Array.from(d.querySelectorAll('p')).filter(function (x) { return ren(x.textContent).length > 25; }), forste = avsnitt[0];
   if (ing.length < 30 || ing.length > 340 || /…$|\.\.\.$/.test(ing)) ing = '';
@@ -52,9 +68,17 @@ function lesArtikkel(dokument) {
   var bilde = meta('og:image'), ord = ren(d.body.textContent + ' ' + ingress);
   if (ord.length < 150) return { ok: false };
   try { bilde = new URL(bilde, base).href; } catch (e) { bilde = ''; }
+  // Det første bildet løftes ut, så det kan stå ved siden av tittelen.
+  var forst = d.querySelector('img'), bildetekst = '';
+  if (forst) {
+    bilde = forst.getAttribute('src'); var fig = forst.closest('figure');
+    if (fig && fig.querySelectorAll('img').length === 1 && ren(fig.textContent).length < 400) { var ft = fig.querySelector('figcaption'); bildetekst = ren((ft || fig).textContent); fig.remove(); } else forst.remove();
+    // Bildeteksten kan ligge utenfor bildet. Er det første i saken en bildetekst, hører den til her.
+    var ff = ytterst(false); if (!bildetekst && ff && ff.tagName === 'FIGCAPTION') { bildetekst = ren(ff.textContent); ff.remove(); }
+  } else if (/logo|favicon|gfx\/|\/api\/og\/|\.svg/i.test(bilde)) bilde = '';
   var navn = ren(a.byline || '').replace(/^(av|tekst|foto|journalist):?\s+/i, ''); if (/^(TV 2 AS|NRK|VG|VOL)$/i.test(navn)) navn = '';
   return { ok: true, tittel: tittel, ingress: ingress, forfatter: navn.slice(0, 120), html: d.body.innerHTML, ord: ord.split(/\s+/).length,
-    bilde: (bilde && !d.querySelector('img') && !/logo|favicon|gfx\/|\/api\/og\/|\.svg/i.test(bilde)) ? bilde : '', harBilde: !!d.querySelector('img') };
+    bilde: bilde, bildetekst: bildetekst };
 }
 function lesHtml(html, adresse) {
   try { var d = new DOMParser().parseFromString(html, 'text/html'), b = d.createElement('base'); b.href = adresse; d.head.insertBefore(b, d.head.firstChild); return JSON.stringify(lesArtikkel(d)); } catch (e) { return JSON.stringify({ ok: false }); }

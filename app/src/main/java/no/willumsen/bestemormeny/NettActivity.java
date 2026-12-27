@@ -1,5 +1,6 @@
 package no.willumsen.bestemormeny;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.os.*;
 import android.view.*;
@@ -53,6 +54,7 @@ public class NettActivity extends Skjerm {
         s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMediaPlaybackRequiresUserGesture(false);
         nett.setBackgroundColor(getColor(R.color.bunn));
         nett.setWebViewClient(new WebViewClient() {
+            @SuppressLint("ResourceType") // skrifter kan åpnes som rådata
             @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r) {
                 if ("skrift.invalid".equals(r.getUrl().getHost())) return new WebResourceResponse("font/ttf", null, 200, "OK", Collections.singletonMap("Access-Control-Allow-Origin", "*"), getResources().openRawResource(R.font.nunito));
                 return !r.isForMainFrame() && erReklame(r.getUrl().getHost()) ? new WebResourceResponse("text/plain", "utf-8", 204, "No Content", null, new ByteArrayInputStream(new byte[0])) : null;
@@ -130,15 +132,15 @@ public class NettActivity extends Skjerm {
             Nyheter.merkLast(this, adresse); venter.setPadding(60, 0, 60, 0); venter.setText("Denne saken går det ikke an å lese her.\n\nTrykk på Tilbake for å lese noe annet."); nett.loadUrl("about:blank"); return;
         }
         if (!o.optBoolean("ok")) { nett.getSettings().setTextZoom(120); vis(); return; }
-        String bilde = o.optString("bilde"), egne = String.valueOf(getIntent().getStringExtra("bilde")); if (bilde.isEmpty() && !o.optBoolean("harBilde") && !egne.equals("null")) bilde = egne; long tid = getIntent().getLongExtra("tid", 0);
+        String bilde = o.optString("bilde"), egne = String.valueOf(getIntent().getStringExtra("bilde")); if (bilde.isEmpty() && !egne.equals("null")) bilde = egne; long tid = getIntent().getLongExtra("tid", 0);
         String naar = tid > 0 ? Nyheter.naar(tid) : "", navn = o.optString("forfatter"), hvem = navn.isEmpty() ? naar : naar.isEmpty() ? navn : navn + ", " + naar;
         String side = "<!doctype html><html lang=no><meta charset=utf-8><meta http-equiv=Content-Security-Policy content=\"script-src 'none'\"><meta name=viewport content='width=device-width,initial-scale=1'>"
-            + "<style>@font-face{font-family:N;src:url(https://skrift.invalid/n.ttf);font-display:swap}body{margin:0 auto;padding:8px 40px 60px;max-width:920px;background:#FFF4EA;color:#3C1F2D;font:27px/1.6 sans-serif;overflow-wrap:break-word}"
+            + "<style>@font-face{font-family:N;src:url(https://skrift.invalid/n.ttf);font-display:swap}body{margin:0;padding:8px 40px 60px;background:#FFF4EA;color:#3C1F2D;font:27px/1.6 sans-serif;overflow-wrap:break-word}"
             + "h1{font:800 46px/1.18 N,sans-serif;margin:10px 0 14px}h2,h3,h4{font:800 32px/1.25 N,sans-serif;margin:38px 0 8px}.i{font-size:31px;line-height:1.45;font-weight:600;margin:0 0 20px}.f{font-size:21px;line-height:1.4;color:#6E5560;margin:0 0 22px}"
             + "img{display:block;margin:0 auto 26px;max-width:100%;max-height:60vh;width:auto;height:auto;border-radius:24px}figure{margin:28px 0}figure img{margin-bottom:0}figcaption,figcaption *{font-size:20px;line-height:1.4;color:#6E5560;margin:8px 0 0}"
-            + "p{margin:0 0 24px}ul,ol{padding-left:32px}li{margin-bottom:10px}blockquote{margin:28px 0;padding:4px 0 4px 26px;border-left:6px solid #FF6B57;font-size:30px}</style>"
-            + "<h1>" + trygg(o.optString("tittel")) + "</h1>" + (o.optString("ingress").isEmpty() ? "" : "<p class=i>" + trygg(o.optString("ingress")) + "</p>") + (hvem.isEmpty() ? "" : "<p class=f>" + trygg(hvem) + "</p>")
-            + (bilde.startsWith("https://") ? "<img src=\"" + trygg(bilde) + "\">" : "") + o.optString("html");
+            + "p{margin:0 0 24px}ul,ol{padding-left:32px}li{margin-bottom:10px}blockquote{margin:28px 0;padding:4px 0 4px 26px;border-left:6px solid #FF6B57;font-size:30px}.t{display:flex;gap:36px;align-items:flex-start;margin:6px 0 26px}.t>div{flex:1 1 0;min-width:0}.t>figure{flex:0 0 46%;margin:4px 0 0}.t img{margin:0;width:100%;max-height:64vh;object-fit:cover}.t .f{margin:0}.b{max-width:980px}.b figcaption{margin-bottom:28px}@media(max-width:700px){.t{display:block}}</style>"
+            + "<div class=t><div><h1>" + trygg(o.optString("tittel")) + "</h1>" + (o.optString("ingress").isEmpty() ? "" : "<p class=i>" + trygg(o.optString("ingress")) + "</p>") + (hvem.isEmpty() ? "" : "<p class=f>" + trygg(hvem) + "</p>")
+            + "</div>" + (bilde.startsWith("https://") ? "<figure><img src=\"" + trygg(bilde) + "\">" + (o.optString("bildetekst").isEmpty() ? "" : "<figcaption>" + trygg(o.optString("bildetekst")) + "</figcaption>") + "</figure>" : "") + "</div><div class=b>" + o.optString("html") + "</div>";
         vises = true; nett.loadDataWithBaseURL(adresse, side, "text/html", "utf-8", null); int ord = o.optInt("ord", 200);
         hoved.postDelayed(() -> { nett.clearHistory(); vis(); folgMed(ord); }, 700); // reserve hvis nettvisningen ikke sier fra
     }
