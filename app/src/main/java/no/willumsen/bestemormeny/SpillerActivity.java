@@ -20,7 +20,7 @@ public class SpillerActivity extends Skjerm {
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newSingleThreadExecutor();
     private Nrk.Program p; private boolean kanal, startet, pause, slutt, fram; private long pos, lengde, lagret, apnet;
-    private WebView nett; private FrameLayout rot; private LinearLayout topp, bunn; private TextView spill, tid, venter; private View fylt, rest;
+    private WebView nett; private FrameLayout rot; private LinearLayout topp, bunn; private Volum volum; private TextView spill, tid, venter; private View fylt, rest;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -65,11 +65,14 @@ public class SpillerActivity extends Skjerm {
         bunn.addView(r);
         tid = tekst("", 24); tid.setGravity(Gravity.CENTER); tid.setPadding(0, d(10), 0, 0); if (!kanal) bunn.addView(tid);
         rot.addView(bunn, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        volum = new Volum(this, true); FrameLayout.LayoutParams vp = new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL); vp.rightMargin = d(28); rot.addView(volum, vp); hold(volum);
         setContentView(rot); MenyActivity.rent(this);
         Nrk.Program for_ = kanal ? null : Nrk.sett(this, p.id); if (for_ != null && !for_.ferdig) pos = for_.sett;
         visKnapper();
         bak.execute(() -> { int k = Nrk.spillbar(p.id, kanal); hoved.post(() -> { if (isDestroyed()) return; if (k == 1) iAppen(); else if (k == 2) feil("Dette programmet er ikke tilgjengelig akkurat nå."); else last(); }); });
     }
+    /** Knappene blir stående mens hun skrur på lyden. */
+    private void hold(ViewGroup v) { v.setOnTouchListener((w, e) -> { visKnapper(); return false; }); for (int i = 0; i < v.getChildCount(); i++) v.getChildAt(i).setOnTouchListener((w, e) -> { visKnapper(); return false; }); }
     private TextView knapp(String s, int hopp) {
         TextView t = MenyActivity.pille(this, s, 30, 0); t.setPadding(d(34), 0, d(34), 0); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36));
         t.setOnClickListener(v -> { js("var p=window.player;p&&p.seekTo(Math.max(0,p.currentTime()+(" + hopp + ")))"); visKnapper(); }); return t;
@@ -123,8 +126,8 @@ public class SpillerActivity extends Skjerm {
     }
     private void settPause(boolean paa) { pause = paa; js("var p=window.player;p&&p." + (paa ? "pause" : "play") + "()"); spill.setText(paa ? "Spill av" : "Pause"); visKnapper(); }
     private final Runnable skjuler = () -> { if (!pause && startet) skjul(); };
-    private void visKnapper() { fram = true; topp.setVisibility(View.VISIBLE); bunn.setVisibility(View.VISIBLE); hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
-    private void skjul() { fram = false; topp.setVisibility(View.GONE); bunn.setVisibility(View.GONE); }
+    private void visKnapper() { fram = true; topp.setVisibility(View.VISIBLE); bunn.setVisibility(View.VISIBLE); volum.setVisibility(View.VISIBLE); hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
+    private void skjul() { fram = false; topp.setVisibility(View.GONE); bunn.setVisibility(View.GONE); volum.setVisibility(View.GONE); }
 
     /** Ingen automatisk start av neste: hun velger selv. */
     private void ferdigSett() {
