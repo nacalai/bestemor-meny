@@ -45,6 +45,7 @@ public class TvActivity extends Skjerm {
             return;
         }
         if (visning.equals("temaer") || visning.equals("radiotemaer")) {
+            if (!lyd) { Nrk.Program p = new Nrk.Program(); p.type = "tema"; p.id = "frontpage"; p.tittel = "Anbefalt nå"; liste.add(p); }
             for (String[] t : lyd ? Nrk.RADIOTEMAER : Nrk.TEMAER) { Nrk.Program p = new Nrk.Program(); p.type = lyd ? "radiotema" : "tema"; p.id = t[0]; p.tittel = t[1]; liste.add(p); }
             henter = false; side = Math.max(0, side);
             for (Nrk.Program p : liste) bak.execute(() -> { try { List<Nrk.Program> l = lyd ? Nrk.podkaster(this, p.id) : Nrk.side(this, p.id); if (!l.isEmpty()) { p.bilde = l.get(0).bilde; hoved.post(this::tegn); } } catch (Exception ignorert) { } });
@@ -79,9 +80,12 @@ public class TvActivity extends Skjerm {
     private void tegn() {
         LinearLayout rot = kol(); int l = d(32); rot.setPadding(l, d(26), l, d(14));
         LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL);
-        TextView navn = tekst(tittel, 44); navn.setPadding(d(14), 0, d(16), 0); navn.setMaxLines(1); navn.setEllipsize(TextUtils.TruncateAt.END);
+        List<Nrk.Program> paagang = hjem && !lyd ? Nrk.fortsett(this, false) : new ArrayList<>(); boolean foran = !paagang.isEmpty() && side <= 0;
+        TextView navn = tekst(foran ? "Fortsett å se" : tittel, foran ? 52 : 44); navn.setPadding(d(14), 0, d(16), 0); navn.setMaxLines(1); navn.setEllipsize(TextUtils.TruncateAt.END);
         topp.addView(navn, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setOnClickListener(v -> finish()); topp.addView(til);
+        TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setOnClickListener(v -> finish());
+        if (foran && paagang.size() > 2) { TextView x = MenyActivity.pille(this, "Vis alle " + paagang.size(), 30, 0); x.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36)); x.setOnClickListener(v -> startActivity(new Intent(this, TvActivity.class).putExtra("visning", "fortsett").putExtra("tittel", "Fortsett å se"))); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -2); q.rightMargin = d(20); topp.addView(x, q); }
+        topp.addView(til);
         rot.addView(topp);
 
         int s = Math.max(0, side), sider;
@@ -89,12 +93,12 @@ public class TvActivity extends Skjerm {
         if (hjem) {
             List<Nrk.Program> f = Nrk.fortsett(this, lyd);
             if (lyd && !f.isEmpty()) { visListe = new ArrayList<>(f); visListe.addAll(liste); }
-            sider = 1 + (visListe.size() + perSide - 1) / perSide; s = Math.min(s, sider - 1);
+            sider = lyd ? 1 + (visListe.size() + perSide - 1) / perSide : 1; // resten av TV-programmene ligger under Alle programmer s = Math.min(s, sider - 1);
             if (s == 0) {
                 if (!lyd && !f.isEmpty()) { // det hun holder på med, størst og øverst
-                    rot.addView(skille("Fortsett å se")); LinearLayout r = new LinearLayout(this); r.setClipChildren(false);
+                    LinearLayout r = new LinearLayout(this); r.setClipChildren(false);
                     r.addView(stort(f.get(0)), marg(1)); r.addView(f.size() > 1 ? stort(f.get(1)) : liste.isEmpty() ? new Space(this) : stort(liste.get(0)), marg(1)); rot.addView(r, new LinearLayout.LayoutParams(-1, 0, 1));
-                    rot.addView(skille("Direkte nå")); LinearLayout k = new LinearLayout(this); k.setClipChildren(false); for (int i = 0; i < 3; i++) k.addView(i < kanaler.size() ? smal(kanaler.get(i)) : new Space(this), marg(1)); rot.addView(k, new LinearLayout.LayoutParams(-1, d(124)));
+                    rot.addView(skille("Direkte nå")); LinearLayout k = new LinearLayout(this); k.setClipChildren(false); for (int i = 0; i < 3; i++) k.addView(i < kanaler.size() ? smal(kanaler.get(i)) : new Space(this), marg(1)); rot.addView(k, new LinearLayout.LayoutParams(-1, d(182)));
                 }
                 else { rot.addView(skille("Direkte nå")); rot.addView(rad(kanaler, 0, 3), new LinearLayout.LayoutParams(-1, 0, 1)); }
                 if (lyd) rot.addView(rad(kanaler, 3, 3), new LinearLayout.LayoutParams(-1, 0, 1));
@@ -113,11 +117,17 @@ public class TvActivity extends Skjerm {
         if (s > 0) bunn.addView(forrige, new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL));
         if (s < sider - 1) bunn.addView(neste, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL));
         if (hjem) {
-            TextView t = MenyActivity.pille(this, "Velg tema", 30, R.drawable.rutenett); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36));
-            t.setOnClickListener(v -> startActivity(new Intent(this, TvActivity.class).putExtra("visning", lyd ? "radiotemaer" : "temaer").putExtra("tittel", "Velg tema")));
+            if (!lyd) { // inngangen til hele katalogen, like bred som siden
+                LinearLayout k = new LinearLayout(this); k.setGravity(Gravity.CENTER); k.setBackground(MenyActivity.flate(this, MenyActivity.KORALL, 42)); ImageView i = new ImageView(this); i.setImageResource(R.drawable.rutenett); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); k.addView(i, new LinearLayout.LayoutParams(d(40), d(40)));
+                TextView a = tekst("Alle programmer", 38), b = tekst("Serier, film, natur, humor og mye mer", 26); a.setTextColor(Color.WHITE); b.setTextColor(Color.WHITE); a.setPadding(d(20), 0, d(28), 0); k.addView(a); k.addView(b);
+                k.setOnClickListener(v -> startActivity(new Intent(this, TvActivity.class).putExtra("visning", "temaer").putExtra("tittel", "Alle programmer"))); bunn.addView(k, new FrameLayout.LayoutParams(-1, d(84)));
+            } else {
+            TextView t = MenyActivity.pille(this, "Alle podkaster", 30, R.drawable.rutenett); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36));
+            t.setOnClickListener(v -> startActivity(new Intent(this, TvActivity.class).putExtra("visning", "radiotemaer").putExtra("tittel", "Alle podkaster")));
             LinearLayout m = new LinearLayout(this); int antall = Nrk.fortsett(this, lyd).size();
             if (antall > (lyd ? 0 : 2) && s == 0) { TextView x = MenyActivity.pille(this, (lyd ? "Fortsett å høre (" : "Fortsett å se (") + antall + ")", 30, 0); x.setOnClickListener(v -> startActivity(new Intent(this, TvActivity.class).putExtra("visning", lyd ? "fortsettlyd" : "fortsett").putExtra("tittel", lyd ? "Fortsett å høre" : "Fortsett å se"))); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -2); q.rightMargin = d(20); m.addView(x, q); }
             m.addView(t); bunn.addView(m, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+            }
         } else if (sider > 1) bunn.addView(tekst("Side " + (s + 1) + " av " + sider, 26), new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         bunn.setMinimumHeight(d(76)); rot.addView(bunn);
         setContentView(rot); MenyActivity.rent(this);
@@ -145,8 +155,8 @@ public class TvActivity extends Skjerm {
     private void finnNavn(Nrk.Program p) { if (!p.serie.isEmpty() && p.navn.isEmpty() && spurt.add(p.id)) bak.execute(() -> { if (Nrk.finnNavn(this, p, lyd)) hoved.post(() -> { if (!isDestroyed()) { if (igang) liste = Nrk.fortsett(this, lyd); tegn(); } }); }); }
     /** Kanal som smal knapp, når det hun holder på med har fått hovedplassen. */
     private View smal(Nrk.Program p) {
-        LinearLayout v = ark(); v.setOrientation(LinearLayout.HORIZONTAL); v.setGravity(Gravity.CENTER_VERTICAL); v.addView(bilde(p.bilde), new LinearLayout.LayoutParams(d(128), -1));
-        LinearLayout h = kol(); h.setPadding(d(16), 0, d(12), 0); h.setGravity(Gravity.CENTER_VERTICAL); TextView n = tekst(p.tittel, 30), t = tekst(p.under.split("\n")[0], 21); n.setIncludeFontPadding(false); t.setTextColor(0xFF6E5560); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); t.setLineSpacing(0, .9f); h.addView(n); if (t.length() > 0) h.addView(t);
+        LinearLayout v = ark(); v.setOrientation(LinearLayout.HORIZONTAL); v.setGravity(Gravity.CENTER_VERTICAL); v.addView(bilde(p.bilde), new LinearLayout.LayoutParams(d(166), -1));
+        LinearLayout h = kol(); h.setPadding(d(16), 0, d(12), 0); h.setGravity(Gravity.CENTER_VERTICAL); TextView n = tekst(p.tittel, 42), t = tekst(p.under.split("\n")[0], 26); n.setIncludeFontPadding(false); t.setTextColor(0xFF6E5560); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); t.setLineSpacing(0, .9f); h.addView(n); if (t.length() > 0) h.addView(t);
         v.addView(h, new LinearLayout.LayoutParams(0, -1, 1)); v.setContentDescription(p.tittel + ". " + t.getText()); v.setOnClickListener(x -> apne(p)); return v;
     }
     /** Det hun holder på med: stort bilde, og under det avspillingssymbol, navn, tid igjen og tydelig framdrift. Ett trykk fortsetter. */
@@ -206,7 +216,7 @@ public class TvActivity extends Skjerm {
             else startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("spotify:" + p.id.replace('/', ':') + ":play")).setPackage("com.spotify.music").putExtra(Intent.EXTRA_REFERRER, android.net.Uri.parse("android-app://" + getPackageName())));
         } catch (RuntimeException e) { Toast.makeText(this, "Det gikk ikke å åpne musikken", Toast.LENGTH_LONG).show(); }
     }
-    private TextView skille(String s) { TextView t = tekst(s, 28); t.setPadding(d(16), d(2), 0, 0); t.setIncludeFontPadding(false); return t; }
+    private TextView skille(String s) { TextView t = tekst(s, 36); t.setPadding(d(16), d(6), 0, d(2)); t.setIncludeFontPadding(false); return t; }
     private LinearLayout kol() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); v.setClipChildren(false); return v; }
     private TextView tekst(String s, int st) { TextView t = new TextView(this); t.setText(s); t.setTextSize(st); t.setTextColor(MenyActivity.PLOMME); t.setTypeface(MenyActivity.skrift(this)); return t; }
     private int d(int v) { return MenyActivity.dp(this, v); }

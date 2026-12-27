@@ -19,10 +19,12 @@ final class Oppsett {
     static final class Kilde { String navn, adresse, gruppe, logo; boolean abonnement; }
     List<String> kanaler = new ArrayList<>(Arrays.asList("nrk1_nordland", "nrk2", "nrk3")); List<String> radiokanaler = new ArrayList<>(Arrays.asList("p1_nordland", "p1pluss", "klassisk", "folkemusikk", "jazz", "alltid_nyheter")); final List<Nrk.Program> musikk = new ArrayList<>(); final List<ApentActivity.Sted> apent = new ArrayList<>(); final List<String[]> taxi = new ArrayList<>(); final List<Video> video = new ArrayList<>();
     static final class Video { String navn, ikon; final List<String> kilder = new ArrayList<>(); }
-    String sted = "Sortland"; double lat = 68.6934, lon = 15.413;
+    /** Første sted er hjemme. De andre vises ved siden av. */
+    static final class Sted { String tittel, navn, hos; double lat, lon; Sted(String t, String n, String h, double la, double lo) { tittel = t; navn = n; hos = h; lat = la; lon = lo; } }
+    final List<Sted> steder = new ArrayList<>(Collections.singletonList(new Sted("Været på Sortland", "Sortland", "", 68.6934, 15.413)));
     final List<Kilde> kilder = new ArrayList<>();
     boolean knappVis; String knappTekst, hjemTekst, plassering, storrelse; int dempEtterSek, bilderEtterSek;
-    boolean egetHjem; int hjemSek = 60; final List<String> hjemFliser = new ArrayList<>();
+    boolean egetHjem; int hjemSek = 60, soppelDager = 2; final List<String> hjemFliser = new ArrayList<>();
     String tittel; int kolonner, tilbakeEtterMin; String oppdatering;
     final List<Flis> fliser = new ArrayList<>();
 
@@ -48,13 +50,16 @@ final class Oppsett {
         r.plassering = k.optString("plassering", "nede-hoyre");
         r.storrelse = k.optString("storrelse", "stor");
         r.dempEtterSek = Math.max(0, k.optInt("dempEtterSek", 0)); r.bilderEtterSek = Math.max(0, k.optInt("bilderEtterSek", 30));
-        JSONObject hj = o.optJSONObject("hjem"); if (hj != null) { r.egetHjem = hj.optBoolean("eget", false); r.hjemSek = Math.max(20, hj.optInt("bilderEtterSek", 60)); JSONArray hf = hj.optJSONArray("fliser"); for (int i = 0; hf != null && i < hf.length(); i++) r.hjemFliser.add(hf.optString(i)); }
+        JSONObject hj = o.optJSONObject("hjem"); if (hj != null) { r.egetHjem = hj.optBoolean("eget", false); r.hjemSek = Math.max(20, hj.optInt("bilderEtterSek", 60)); r.soppelDager = hj.optInt("tommingDager", 2); JSONArray hf = hj.optJSONArray("fliser"); for (int i = 0; hf != null && i < hf.length(); i++) r.hjemFliser.add(hf.optString(i)); }
         r.tittel = m.optString("tittel", "Hva har du lyst til?");
         r.kolonner = Math.max(1, Math.min(5, m.optInt("kolonner", 3)));
         r.tilbakeEtterMin = Math.max(0, m.optInt("tilbakeEtterMin", 3));
         r.oppdatering = o.optString("oppdatering", "natt");
         JSONObject vr = o.optJSONObject("vaer");
-        if (vr != null) { r.sted = vr.getString("sted"); r.lat = vr.getDouble("lat"); r.lon = vr.getDouble("lon"); }
+        if (vr != null) {
+            r.steder.set(0, new Sted("Været på " + vr.getString("sted"), vr.getString("sted"), "", vr.getDouble("lat"), vr.getDouble("lon"))); JSONArray fl = vr.optJSONArray("flere");
+            for (int i = 0; fl != null && i < fl.length(); i++) { JSONObject x = fl.getJSONObject(i); r.steder.add(new Sted("Været i " + x.getString("sted"), x.getString("sted"), x.optString("hos"), x.getDouble("lat"), x.getDouble("lon"))); }
+        }
         JSONObject tv = o.optJSONObject("tv"); JSONArray kan = tv == null ? null : tv.optJSONArray("kanaler");
         if (kan != null && kan.length() > 0) { r.kanaler.clear(); for (int i = 0; i < kan.length(); i++) r.kanaler.add(kan.getString(i)); }
         JSONObject ra = o.optJSONObject("radio"); JSONArray rk = ra == null ? null : ra.optJSONArray("kanaler");

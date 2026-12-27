@@ -20,24 +20,26 @@ public class VaerActivity extends Skjerm {
     private static final Locale NB = new Locale("nb", "NO");
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private final ExecutorService bak = Executors.newSingleThreadExecutor();
-    private Oppsett o; private boolean henter;
+    private Oppsett o; private Oppsett.Sted her; private int nr; private boolean henter; private String[] borte;
     /** Null: fikk ikke sjekket. Tom: ingen farevarsler. */
     private List<String[]> varsler; private boolean varslerSjekket;
 
     private static final class Tid { ZonedDateTime naar; double temp, vind, regn; int timer; String symbol = ""; }
     private static final class Dag { LocalDate dato; double maks = -99, min = 99, regn; String symbol = ""; int avstand = 99; }
 
-    @Override protected void onCreate(Bundle b) { super.onCreate(b); o = Oppsett.les(this); }
-    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); hent(); tegn(); }
+    @Override protected void onCreate(Bundle b) { super.onCreate(b); o = Oppsett.les(this); nr = Math.max(0, Math.min(o.steder.size() - 1, getIntent().getIntExtra("sted", 0))); her = o.steder.get(nr); }
+    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); hent(); tegn(); if (nr == 0 && o.steder.size() > 1) bak.execute(() -> { String[] v = naa(this, 1); hoved.post(() -> { borte = v; if (!isDestroyed()) tegn(); }); }); }
     @Override protected void onPause() { KnappService.borte(this); super.onPause(); }
     @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration k) { super.onConfigurationChanged(k); tegn(); }
 
-    private File fil() { return new File(getCacheDir(), "vaer.json"); }
-    private String sted() { return String.format(Locale.ROOT, "?lat=%.4f&lon=%.4f", o.lat, o.lon); }
+    private static File fil(android.content.Context c, int nr) { return new File(c.getCacheDir(), nr == 0 ? "vaer.json" : "vaer" + nr + ".json"); }
+    private File fil() { return fil(this, nr); }
+    private String sted() { return String.format(Locale.ROOT, "?lat=%.4f&lon=%.4f", her.lat, her.lon); }
     /** Kort om været nå, til «I dag»: tegn, grader og beskrivelse. Null hvis vi ikke har ferskt varsel. Kalles utenfor hovedtråden. */
-    static String[] naa(android.content.Context c) {
-        File f = new File(c.getCacheDir(), "vaer.json"); Oppsett o = Oppsett.les(c);
+    static String[] naa(android.content.Context c) { return naa(c, 0); }
+    static String[] naa(android.content.Context c, int nr) {
+        List<Oppsett.Sted> alle = Oppsett.les(c).steder; if (nr >= alle.size()) return null; File f = fil(c, nr); Oppsett.Sted o = alle.get(nr);
         if (System.currentTimeMillis() - f.lastModified() > 30 * 60_000L) try {
             String t = last("https://api.met.no/weatherapi/locationforecast/2.0/compact" + String.format(Locale.ROOT, "?lat=%.4f&lon=%.4f", o.lat, o.lon));
             if (!tider(t).isEmpty()) Files.write(f.toPath(), t.getBytes(StandardCharsets.UTF_8));
@@ -102,7 +104,7 @@ public class VaerActivity extends Skjerm {
     private void tegn() {
         LinearLayout rot = kol(); int l = d(32); rot.setPadding(l, l, l, d(16));
         LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL);
-        TextView navn = tekst("Været på " + o.sted, 46); navn.setPadding(d(14), 0, 0, 0);
+        TextView navn = tekst(her.tittel, 46); navn.setPadding(d(14), 0, 0, 0);
         topp.addView(navn, new LinearLayout.LayoutParams(0, -2, 1));
         TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setOnClickListener(v -> finish()); topp.addView(til);
         rot.addView(topp);
@@ -126,17 +128,23 @@ public class VaerActivity extends Skjerm {
         }
 
         Tid n = alle.get(i);
-        LinearLayout stor = kort(); stor.setOrientation(LinearLayout.HORIZONTAL); stor.setPadding(d(36), d(8), d(36), d(8));
-        TextView bilde = tekst(ikon(n.symbol), 100); bilde.setIncludeFontPadding(false); stor.addView(bilde);
-        TextView grad = tekst(grader(n.temp), 104); grad.setIncludeFontPadding(false); grad.setPadding(d(32), 0, d(40), 0); stor.addView(grad);
+        LinearLayout stor = kort(); stor.setOrientation(LinearLayout.HORIZONTAL); boolean to = nr == 0 && borte != null; stor.setPadding(d(to ? 28 : 36), d(8), d(to ? 16 : 36), d(8));
+        TextView bilde = tekst(ikon(n.symbol), to ? 78 : 100); bilde.setIncludeFontPadding(false); stor.addView(bilde);
+        TextView grad = tekst(grader(n.temp), to ? 88 : 104); grad.setIncludeFontPadding(false); grad.setPadding(d(to ? 22 : 32), 0, d(to ? 26 : 40), 0); stor.addView(grad);
         LinearLayout ord = kol(); ord.setGravity(Gravity.CENTER_VERTICAL);
-        ord.addView(tekst("Nå: " + beskriv(n.symbol).toLowerCase(NB), 38));
-        ord.addView(dus(vind(n.vind) + ", " + Math.round(n.vind) + " meter i sekundet", 27));
+        ord.addView(tekst(to ? beskriv(n.symbol) : "Nå: " + beskriv(n.symbol).toLowerCase(NB), to ? 34 : 38));
+        ord.addView(dus(vind(n.vind) + (to ? "" : ", " + Math.round(n.vind) + " meter i sekundet"), to ? 25 : 27));
         double seks = 0; int timer = 0;
         for (int k = i; k < alle.size() && timer < 6; k++) { seks += alle.get(k).regn; timer += alle.get(k).timer; }
-        ord.addView(dus(seks < .1 ? "Opphold de neste timene" : "Nedbør de neste timene: " + mm(seks), 27));
+        ord.addView(dus(seks < .1 ? "Opphold framover" : "Nedbør framover: " + mm(seks), to ? 25 : 27));
         stor.addView(ord, new LinearLayout.LayoutParams(0, -1, 1));
-        LinearLayout r1 = new LinearLayout(this); r1.setClipChildren(false); leggTil(r1, stor); rot.addView(r1, new LinearLayout.LayoutParams(-1, 0, 11));
+        LinearLayout r1 = new LinearLayout(this); r1.setClipChildren(false); leggTil(r1, stor);
+        if (to) { // hvordan har de det der borte? Trykk gir hele varselet
+            ((LinearLayout.LayoutParams) stor.getLayoutParams()).weight = 1.45f; LinearLayout b = kort(); b.setBackground(MenyActivity.flate(this, 0xFFDDEBF7, 40)); b.setPadding(d(26), d(8), d(16), d(8)); Oppsett.Sted s = o.steder.get(1);
+            TextView e = tekst(borte[0], 62); e.setIncludeFontPadding(false); b.addView(e); LinearLayout q = kol(); q.setGravity(Gravity.CENTER_VERTICAL); q.setPadding(d(22), 0, 0, 0); q.addView(tekst(s.navn + (s.hos.isEmpty() ? "" : ", " + s.hos), 28)); TextView g = tekst(borte[1], 54); g.setIncludeFontPadding(false); q.addView(g); TextView u = dus(borte[2].split(",")[0], 25); u.setMaxLines(1); q.addView(u);
+            b.addView(q, new LinearLayout.LayoutParams(0, -1, 1)); b.setOnClickListener(x -> startActivity(new android.content.Intent(this, VaerActivity.class).putExtra("sted", 1))); leggTil(r1, b);
+        }
+        rot.addView(r1, new LinearLayout.LayoutParams(-1, 0, 11));
 
         rot.addView(skille(na.getHour() >= 21 ? "I natt" : na.getHour() >= 12 ? "I dag og i kveld" : "I dag"));
         LinearLayout r2 = new LinearLayout(this); r2.setClipChildren(false);
