@@ -77,7 +77,7 @@ public class HjemActivity extends MenyActivity {
     }
     private View radio(Nrk.Program p) {
         LinearLayout s = ark(LinearLayout.HORIZONTAL); s.setPadding(d(24), 0, d(14), 0); ImageView w = new ImageView(this); w.setImageDrawable(new Bolge(d(48), KORALL)); w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); s.addView(w);
-        TextView t = tekst(p.tittel, 30); t.setPadding(d(16), 0, d(8), 0); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); s.addView(t, new LinearLayout.LayoutParams(0, -2, 1)); TextView st = pille(this, "Stopp radio", 28, 0); st.setPadding(d(24), 0, d(24), 0); st.setBackground(flate(this, PLOMME, 36)); st.setOnClickListener(v -> { RadioService.stopp(this); hoved.postDelayed(this::tegn, 200); }); s.addView(st);
+        TextView t = tekst(p.tittel, 30); t.setPadding(d(16), 0, d(8), 0); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); s.addView(t, new LinearLayout.LayoutParams(0, -2, 1)); TextView st = pille(this, "Stopp radio", 28, 0); st.setPadding(d(24), 0, d(24), 0); st.setBackground(flate(this, PLOMME, 20)); st.setOnClickListener(v -> { RadioService.stopp(this); hoved.postDelayed(this::tegn, 200); }); s.addView(st);
         s.setOnClickListener(v -> startActivity(new Intent(this, LydActivity.class))); return s;
     }
     /** Bare når det nærmer seg. Null ellers. */

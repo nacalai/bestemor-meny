@@ -123,7 +123,7 @@ public class MenyActivity extends Skjerm {
         TextView t = pille(c, "✓ " + s, 28, 0); t.setMinHeight(0); t.setPadding(dp(c, 20), dp(c, 9), dp(c, 24), dp(c, 9)); t.setBackground(flate(c, 0xFF2F6B45, 28)); t.setClickable(false); t.setFocusable(false); return t;
     }
     static TextView stoppRadio(Context c, int storrelse, Runnable etter) {
-        TextView s = pille(c, "Stopp radio", storrelse, 0); s.setBackground(flate(c, PLOMME, 36)); s.setPadding(dp(c, 30), 0, dp(c, 34), 0); s.setCompoundDrawablePadding(dp(c, 18));
+        TextView s = pille(c, "Stopp radio", storrelse, 0); s.setBackground(flate(c, PLOMME, 20)); s.setPadding(dp(c, 30), 0, dp(c, 34), 0); s.setCompoundDrawablePadding(dp(c, 18));
         s.setCompoundDrawablesRelativeWithIntrinsicBounds(new Bolge(dp(c, 44), KORALL), null, null, null);
         s.setOnClickListener(v -> { RadioService.stopp(c); etter.run(); }); return s;
     }
@@ -136,7 +136,7 @@ public class MenyActivity extends Skjerm {
         t.setGravity(Gravity.CENTER); t.setIncludeFontPadding(false);
         t.setMinHeight(dp(c, 72)); t.setPadding(dp(c, 28), 0, dp(c, 34), 0);
         t.setCompoundDrawablesRelativeWithIntrinsicBounds(symbol, 0, 0, 0); t.setCompoundDrawablePadding(dp(c, 14));
-        t.setBackground(flate(c, KORALL, 36));
+        t.setBackground(flate(c, KORALL, 20));
         t.setClickable(true); t.setFocusable(true);
         return t;
     }
@@ -174,7 +174,7 @@ public class MenyActivity extends Skjerm {
         try {
             if (f.type.equals("nett"))
                 startActivity(new Intent(this, NettActivity.class).putExtra("adresse", f.adresse).putExtra("tekst", f.tekst));
-            else if (f.type.equals("tv")) startActivity(new Intent(this, TvActivity.class));
+            else if (f.type.equals("tv")) startActivity(new Intent(this, OversiktActivity.class));
             else if (f.type.equals("radio")) startActivity(RadioService.spiller() ? new Intent(this, LydActivity.class) : new Intent(this, TvActivity.class).putExtra("visning", "radio").putExtra("tittel", "Radio"));
             else if (f.pakke.equals("com.spotify.music") && !Oppsett.les(this).musikk.isEmpty()) startActivity(new Intent(this, TvActivity.class).putExtra("visning", "musikk").putExtra("tittel", f.tekst));
             else if (f.type.equals("vaer")) startActivity(new Intent(this, VaerActivity.class));

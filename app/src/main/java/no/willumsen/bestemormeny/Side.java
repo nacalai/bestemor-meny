@@ -20,7 +20,7 @@ abstract class Side extends Skjerm {
     TextView dus(String s, int st) { TextView t = tekst(s, st); t.setTextColor(DUS); return t; }
     LinearLayout kol() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); v.setClipChildren(false); return v; }
     LinearLayout kort() { LinearLayout v = kol(); v.setBackground(MenyActivity.kort(this)); v.setElevation(d(5)); v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060); return v; }
-    TextView mork(String s, int st, View.OnClickListener v) { TextView t = MenyActivity.pille(this, s, st, 0); t.setPadding(d(34), 0, d(34), 0); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36)); t.setOnClickListener(v); return t; }
+    TextView mork(String s, int st, View.OnClickListener v) { TextView t = MenyActivity.pille(this, s, st, 0); t.setPadding(d(34), 0, d(34), 0); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 20)); t.setOnClickListener(v); return t; }
     TextView lys(String s, int st, View.OnClickListener v) { TextView t = MenyActivity.pille(this, s, st, 0); t.setPadding(d(40), 0, d(40), 0); t.setOnClickListener(v); return t; }
     LinearLayout.LayoutParams lp(int b, int h, float vekt, int marg) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(b, h, vekt); p.setMargins(d(marg), d(marg), d(marg), d(marg)); return p; }
     /** Hele siden med overskrift og Tilbake. Innholdet legges i det som returneres. */

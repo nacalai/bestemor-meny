@@ -62,7 +62,7 @@ public class SpillerActivity extends Skjerm {
         // Under streken: hvor hun er, og hvor mye som er igjen. I midten kommer «Angre» når hun har spolt.
         FrameLayout rad = new FrameLayout(this); if (!kanal) bunn.addView(rad, new LinearLayout.LayoutParams(-1, d(66)));
         naa = tekst("", 27); naa.setPadding(d(16), 0, 0, 0); tid = tekst("", 27); tid.setPadding(0, 0, d(16), 0); rad.addView(naa, new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL)); rad.addView(tid, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL));
-        angre = MenyActivity.pille(this, "Angre", 30, R.drawable.tilbake); angre.setVisibility(View.GONE); angre.setMinHeight(d(64)); angre.setBackground(MenyActivity.flate(this, 0xFF6E5560, 34)); rad.addView(angre, new FrameLayout.LayoutParams(-2, d(64), Gravity.CENTER));
+        angre = MenyActivity.pille(this, "Angre", 30, R.drawable.tilbake); angre.setVisibility(View.GONE); angre.setMinHeight(d(64)); angre.setBackground(MenyActivity.flate(this, 0xFF6E5560, 20)); rad.addView(angre, new FrameLayout.LayoutParams(-2, d(64), Gravity.CENTER));
         // Midt i bildet, der hun er vant til å finne det.
         midt = new LinearLayout(this); midt.setGravity(Gravity.CENTER); midt.setVisibility(View.GONE);
         spill = new ImageView(this); spill.setScaleType(ImageView.ScaleType.CENTER); spill.setBackground(MenyActivity.flate(this, 0xF2FF6B57, 80)); spill.setOnClickListener(v -> settPause(!pause)); visSymbol();
@@ -177,7 +177,7 @@ public class SpillerActivity extends Skjerm {
     }
     private void rad(LinearLayout v, TextView k) {
         LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER); r.setPadding(0, d(36), 0, 0);
-        TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setBackground(MenyActivity.flate(this, 0xFF6E5560, 36)); til.setOnClickListener(x -> finish());
+        TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setBackground(MenyActivity.flate(this, 0xFF6E5560, 20)); til.setOnClickListener(x -> finish());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.rightMargin = d(32); r.addView(til, lp); r.addView(k); v.addView(r);
     }
     private void iAppen() {

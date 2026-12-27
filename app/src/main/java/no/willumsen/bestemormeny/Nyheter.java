@@ -198,6 +198,14 @@ final class Nyheter {
         }
         bilder.put("k:" + adr, b); return b;
     }
+    static Bitmap radIMinnet(String adr) { return bilder.get("r:" + adr); }
+    /** Lite, lett bilde til radene i TV-delen, der mange vises samtidig. Lagres på nettbrettet. */
+    static Bitmap radBilde(String adr) {
+        Bitmap b = radIMinnet(adr); if (b != null) return b; File f = kortmappe == null ? null : new File(kortmappe, "r" + Integer.toHexString(adr.hashCode()) + "-" + adr.length() + ".webp"); BitmapFactory.Options o = new BitmapFactory.Options(); o.inPreferredConfig = Bitmap.Config.RGB_565;
+        if (f != null && f.exists()) b = BitmapFactory.decodeFile(f.getPath(), o);
+        if (b == null) { Bitmap s = bilde(adr); if (s == null) return null; bilder.remove(adr); b = s.getWidth() > 440 ? Bitmap.createScaledBitmap(s, 440, Math.max(1, Math.round(s.getHeight() * 440f / s.getWidth())), true) : s; if (f != null) try (OutputStream u = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.WEBP_LOSSY, 85, u); } catch (IOException ignorert) { f.delete(); } Bitmap l = b.copy(Bitmap.Config.RGB_565, false); if (l != null) b = l; }
+        bilder.put("r:" + adr, b); return b;
+    }
     static void ryddKort(Context c) { File[] l = new File(c.getCacheDir(), "kort").listFiles(); if (l != null) for (File x : l) if (System.currentTimeMillis() - x.lastModified() > 4 * 86_400_000L) x.delete(); }
     static boolean erLukket(Context c, String lenke) { return c.getSharedPreferences("laste", Context.MODE_PRIVATE).getBoolean(lenke, false); }
     /** Leser bare til merket dukker opp, for å spare 4G-data. */

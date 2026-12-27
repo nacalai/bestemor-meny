@@ -45,7 +45,7 @@ public class KinoActivity extends Skjerm {
         rot = new FrameLayout(this); om = null; rot.setBackgroundColor(NATT); bakgrunn = bakteppe(this, rot);
         visBilde(p.bilde);
         tekster = new LinearLayout(this); tekster.setOrientation(LinearLayout.VERTICAL); FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(d(1100), -1); tp.setMargins(d(46), d(38), 0, d(262)); rot.addView(tekster, tp);
-        nede = new LinearLayout(this); nede.setOrientation(LinearLayout.VERTICAL); FrameLayout.LayoutParams np = new FrameLayout.LayoutParams(-1, d(228), Gravity.BOTTOM); np.setMargins(d(46), 0, d(46), d(18)); rot.addView(nede, np);
+        nede = new LinearLayout(this); nede.setOrientation(LinearLayout.VERTICAL); FrameLayout.LayoutParams np = new FrameLayout.LayoutParams(-1, d(228), Gravity.BOTTOM); np.setMargins(0, 0, 0, d(14)); rot.addView(nede, np);
         TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setOnClickListener(v -> finish()); FrameLayout.LayoutParams q = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END); q.setMargins(0, d(26), d(32), 0); rot.addView(til, q);
         setContentView(rot); getWindow().setNavigationBarColor(NATT); MenyActivity.rent(this); tegnNede();
     }
@@ -89,17 +89,9 @@ public class KinoActivity extends Skjerm {
         if (b != null) { LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -1); q.leftMargin = d(18); r.addView(b, q); }
     }
     private void tegnNede() {
-        nede.removeAllViews(); if (lignende.isEmpty()) return; TextView t = tekst("Mer som dette", 30); t.setIncludeFontPadding(false); nede.addView(t, new LinearLayout.LayoutParams(-1, d(44)));
-        LinearLayout r = new LinearLayout(this);
-        for (int i = 0; i < 4; i++) {
-            LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(0, -1, 1); q.rightMargin = i < 3 ? d(22) : 0; if (i >= lignende.size()) { r.addView(new Space(this), q); continue; }
-            Nrk.Program x = lignende.get(i); LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); ImageView b = new ImageView(this); b.setScaleType(ImageView.ScaleType.CENTER_CROP); b.setBackground(MenyActivity.flate(this, GLASS, 24)); b.setClipToOutline(true); b.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); last(b, x.bilde); v.addView(b, new LinearLayout.LayoutParams(-1, 0, 1));
-            TextView n = tekst(x.tittel, 26); n.setMaxLines(1); n.setEllipsize(TextUtils.TruncateAt.END); n.setIncludeFontPadding(false); n.setGravity(Gravity.CENTER_VERTICAL); n.setPadding(d(4), 0, 0, 0); v.addView(n, new LinearLayout.LayoutParams(-1, d(46))); v.setContentDescription(x.tittel); v.setOnClickListener(z -> apne(this, x)); r.addView(v, q);
-        }
-        nede.addView(r, new LinearLayout.LayoutParams(-1, 0, 1));
+        nede.removeAllViews(); if (lignende.isEmpty()) return; Rad r = new Rad(this, bak, "Mer som dette", 278, 134, 46); List<Rad.Kort> l = new ArrayList<>(); for (Nrk.Program x : lignende) l.add(new Rad.Kort(x.tittel, x.bilde, () -> apne(this, x))); r.sett(l); nede.addView(r);
         if (nede.getAlpha() == 1 && nede.getTag() == null) { nede.setTag(1); nede.setAlpha(0f); nede.animate().alpha(1).setDuration(250); }
     }
-    private void last(ImageView i, String u) { Bitmap alt = Nyheter.stortIMinnet(u); if (alt != null) i.setImageBitmap(alt); else if (!u.isEmpty()) bak.execute(() -> { Bitmap b = Nyheter.bilde(u); if (b != null) hoved.post(() -> i.setImageBitmap(b)); }); }
 
     /** Hvem som har laget filmen og hvem som er med. */
     private void visOm(String navn) {
@@ -113,7 +105,7 @@ public class KinoActivity extends Skjerm {
 
     static LinearLayout framdrift(Context c, long sett, long sek, int bunn) { LinearLayout s = new LinearLayout(c); s.setBackground(MenyActivity.flate(c, bunn, 6)); s.setClipToOutline(true); View f = new View(c); f.setBackgroundColor(MenyActivity.KORALL); s.addView(f, new LinearLayout.LayoutParams(0, -1, Math.max(sett, sek / 40f))); s.addView(new Space(c), new LinearLayout.LayoutParams(0, -1, Math.max(0, sek - sett))); return s; }
     static LinearLayout knapp(Context c, String s, int symbol, int farge) {
-        LinearLayout k = new LinearLayout(c); k.setGravity(Gravity.CENTER); k.setPadding(MenyActivity.dp(c, 32), 0, MenyActivity.dp(c, 38), 0); k.setBackground(MenyActivity.flate(c, farge, 46)); k.setMinimumHeight(MenyActivity.dp(c, 92));
+        LinearLayout k = new LinearLayout(c); k.setGravity(Gravity.CENTER); k.setPadding(MenyActivity.dp(c, 32), 0, MenyActivity.dp(c, 38), 0); k.setBackground(MenyActivity.flate(c, farge, Rad.RUND)); k.setMinimumHeight(MenyActivity.dp(c, 92));
         if (symbol != 0) { ImageView i = new ImageView(c); i.setImageResource(symbol); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); k.addView(i, new LinearLayout.LayoutParams(MenyActivity.dp(c, 36), MenyActivity.dp(c, 36))); }
         TextView t = new TextView(c); t.setText(s); t.setTextSize(35); t.setTextColor(Color.WHITE); t.setTypeface(MenyActivity.skrift(c)); t.setMaxLines(1); t.setPadding(symbol == 0 ? 0 : MenyActivity.dp(c, 16), 0, 0, 0); k.addView(t); return k;
     }

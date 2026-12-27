@@ -65,7 +65,7 @@ public class LydActivity extends Skjerm {
         status.setText(!RadioService.feil.isEmpty() ? RadioService.feil : RadioService.starter ? "Starter …" : e ? Nrk.minutter(Math.max(0, RadioService.lengde - RadioService.pos)) + " igjen" : "Spiller nå. Radioen fortsetter selv om du går hjem.");
         if (fylt != null) { ((LinearLayout.LayoutParams) fylt.getLayoutParams()).weight = RadioService.pos; ((LinearLayout.LayoutParams) rest.getLayoutParams()).weight = Math.max(1, RadioService.lengde - RadioService.pos); fylt.requestLayout(); }
     }
-    private TextView mork(String s, View.OnClickListener v) { TextView t = MenyActivity.pille(this, s, 30, 0); t.setPadding(d(34), 0, d(34), 0); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 36)); t.setOnClickListener(v); return t; }
+    private TextView mork(String s, View.OnClickListener v) { TextView t = MenyActivity.pille(this, s, 30, 0); t.setPadding(d(34), 0, d(34), 0); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 20)); t.setOnClickListener(v); return t; }
     private TextView tekst(String s, int st) { TextView t = new TextView(this); t.setText(s); t.setTextSize(st); t.setTextColor(MenyActivity.PLOMME); t.setTypeface(MenyActivity.skrift(this)); return t; }
     private int d(int v) { return MenyActivity.dp(this, v); }
 }
