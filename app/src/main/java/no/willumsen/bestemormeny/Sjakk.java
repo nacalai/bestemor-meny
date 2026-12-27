@@ -17,41 +17,37 @@ final class Sjakk {
     /** Det ferskeste først, så litt av hvert som bytter fra dag til dag. Tom liste når ingen er lagt inn. Kalles utenfor hovedtråden. */
     static List<String> nytt(Context c) {
         JSONObject l = Lokalt.les(c); String id = l.optString("sjakk").toLowerCase(Locale.ROOT), n = l.optString("sjakkNavn"); if (!id.matches("[a-z0-9_-]{2,30}") || n.isEmpty()) return new ArrayList<>();
-        File f = new File(c.getCacheDir(), "sjakk.json");
+        File f = new File(c.getCacheDir(), "sjakk2.json");
         if (System.currentTimeMillis() - f.lastModified() > 3600_000L) try {
             JSONArray p = new JSONArray(); for (String s : last("https://lichess.org/api/games/user/" + id + "?max=100&rated=true&since=" + (System.currentTimeMillis() - 7 * 86_400_000L), "application/x-ndjson").split("\n")) if (!s.trim().isEmpty()) {
                 JSONObject g = new JSONObject(s), h = g.getJSONObject("players").getJSONObject("white"); boolean hvit = h.has("user") && h.getJSONObject("user").optString("id").equals(id); String v = g.optString("winner"); if (g.optString("status").matches("created|started|aborted|noStart")) continue;
-                p.put(new JSONObject().put("t", g.getLong("lastMoveAt")).put("r", v.isEmpty() ? 0 : v.equals("white") == hvit ? 1 : -1).put("trekk", (g.optString("moves").split(" ").length + 1) / 2).put("diff", g.getJSONObject("players").getJSONObject(hvit ? "white" : "black").optInt("ratingDiff")));
+                p.put(new JSONObject().put("t", g.getLong("lastMoveAt")).put("r", v.isEmpty() ? 0 : v.equals("white") == hvit ? 1 : -1).put("trekk", (g.optString("moves").split(" ").length + 1) / 2).put("diff", g.getJSONObject("players").getJSONObject(hvit ? "white" : "black").optInt("ratingDiff")).put("slutt", g.optString("status")).put("jeg", g.getJSONObject("players").getJSONObject(hvit ? "white" : "black").optInt("rating")).put("mot", g.getJSONObject("players").getJSONObject(hvit ? "black" : "white").optInt("rating")));
             }
-            JSONObject u = new JSONObject(last("https://lichess.org/api/user/" + id, "application/json")), k = u.getJSONObject("count");
-            Files.write(f.toPath(), new JSONObject().put("id", id).put("p", p).put("alle", k.optInt("all")).put("vant", k.optInt("win")).put("tapte", k.optInt("loss")).put("tid", u.optJSONObject("playTime") == null ? 0 : u.getJSONObject("playTime").optLong("total")).toString().getBytes(StandardCharsets.UTF_8));
+            Files.write(f.toPath(), new JSONObject().put("id", id).put("p", p).toString().getBytes(StandardCharsets.UTF_8));
         } catch (IOException | JSONException e) { android.util.Log.w("Meny", "Sjakk: " + e.getMessage()); }
         try { JSONObject o = new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)); return o.optString("id").equals(id) ? lag(n, o, System.currentTimeMillis()) : new ArrayList<>(); } catch (IOException | JSONException e) { return new ArrayList<>(); }
     }
 
+    /** Bare tapene. Seirene kan han fortelle om selv når hun ringer. */
     static List<String> lag(String n, JSONObject o, long na) throws JSONException {
-        List<String> r = new ArrayList<>(), mer = new ArrayList<>(); JSONArray p = o.getJSONArray("p"); int v = 0, t = 0, u = 0, diff = 0, rekke = 0, kortest = 999, lengst = 0; boolean brutt = false; long tapDag = 0, lang = 0, siste = 0;
+        List<String> r = new ArrayList<>(), mer = new ArrayList<>(); JSONArray p = o.getJSONArray("p"); int dogn = 0, uke = 0, diff = 0, rad = 0, kortest = 999, lengst = 0, tid = 0, gaOpp = 0, matt = 0, under = 0; boolean brutt = false; long kortDag = 0, langDag = 0, underDag = 0, siste = 0;
         for (int i = 0; i < p.length(); i++) { // nyeste først
-            JSONObject g = p.getJSONObject(i); int s = g.getInt("r"), trekk = g.getInt("trekk"); long nar = g.getLong("t"); siste = Math.max(siste, nar); diff += g.optInt("diff");
-            if (na - nar < 86_400_000L) { if (s > 0) v++; else if (s < 0) t++; else u++; }
-            if (!brutt && s != 0 && (rekke == 0 || Integer.signum(rekke) == s)) rekke += s; else brutt = true;
-            if (s < 0 && trekk > 1 && trekk < kortest) { kortest = trekk; tapDag = nar; } if (trekk > lengst) { lengst = trekk; lang = nar; }
+            JSONObject g = p.getJSONObject(i); int trekk = g.getInt("trekk"); long nar = g.getLong("t"); String slutt = g.optString("slutt"); boolean tap = g.getInt("r") < 0; siste = Math.max(siste, nar); diff += g.optInt("diff"); if (!tap) { brutt = true; continue; }
+            uke++; if (na - nar < 86_400_000L) dogn++; if (!brutt) rad++; if (trekk > 1 && trekk < kortest) { kortest = trekk; kortDag = nar; } if (trekk > lengst) { lengst = trekk; langDag = nar; }
+            if (slutt.equals("outoftime")) tid++; else if (slutt.equals("resign")) gaOpp++; else if (slutt.equals("mate")) matt++; int f = g.optInt("jeg") - g.optInt("mot"); if (g.optInt("mot") > 0 && f > under) { under = f; underDag = nar; }
         }
-        int alle = v + t + u;
-        if (alle == 1) r.add(n + " spilte sjakk det siste døgnet" + (v == 1 ? " og vant!" : t == 1 ? " og tapte." : ". Det ble uavgjort."));
-        else if (alle > 1) r.add(n + (v == alle ? " vant alle " + tall(alle) + " sjakkpartiene sine det siste døgnet!" : t == alle ? " tapte alle " + tall(alle) + " sjakkpartiene sine det siste døgnet." : " spilte sjakk " + tall(alle) + " ganger det siste døgnet. " + (t == 0 ? "Ingen tap." : "Han tapte " + tall(t) + (v > 0 ? " og vant " + tall(v) : "") + ".")));
-        else if (siste > 0) r.add(n + " har ikke spilt sjakk siden " + dag(siste) + ".");
-        if (rekke >= 3) r.add(tall(rekke, true) + " seire på rad i sjakk for " + n + "!"); else if (rekke <= -3) r.add(n + " har tapt " + tall(-rekke) + " sjakkpartier på rad. Kanskje han trenger en telefon?");
-        if (kortest <= 25) mer.add(n + " tapte i sjakk på bare " + tall(kortest) + " trekk " + dag(tapDag) + "."); if (lengst >= 60) mer.add(n + " spilte et sjakkparti på hele " + lengst + " trekk " + dag(lang) + ".");
-        if (Math.abs(diff) >= 5) mer.add(n + " har " + (diff > 0 ? "gått opp " : "gått ned ") + tall(Math.abs(diff)) + " poeng på sjakklista denne uka.");
-        int a = o.getInt("alle"), w = o.getInt("vant"), x = o.getInt("tapte"); if (a > 200) { mer.add(n + " har tapt " + stort(x) + " sjakkpartier på nettet."); if (w != x) mer.add(n + " har spilt sjakk " + stort(a) + " ganger. Han har vunnet " + stort(Math.abs(w - x)) + (w > x ? " flere enn han har tapt." : " færre enn han har tapt.")); }
-        long dogn = o.optLong("tid") / 86_400; if (dogn >= 3) mer.add(n + " har sittet " + dogn + " hele døgn med sjakk på nettet.");
+        if (dogn > 0) r.add(n + " har tapt " + tall(dogn) + (dogn == 1 ? " sjakkparti" : " sjakkpartier") + " det siste døgnet.");
+        if (rad >= 3) r.add(n + " har tapt " + tall(rad) + " sjakkpartier på rad. Kanskje han trenger en telefon?");
+        if (uke > dogn && uke > 1) mer.add(n + " har tapt " + tall(uke) + " ganger i sjakk denne uka.");
+        if (kortest <= 25) mer.add(n + " tapte i sjakk på bare " + tall(kortest) + " trekk " + dag(kortDag) + "."); if (lengst >= 50 && lengst != kortest) mer.add(n + " kjempet i hele " + lengst + " trekk " + dag(langDag) + ", og tapte likevel.");
+        if (matt > 0) mer.add(n + " er blitt satt sjakkmatt " + ganger(matt) + " denne uka."); if (gaOpp > 1) mer.add(n + " har gitt opp i sjakk " + ganger(gaOpp) + " denne uka."); if (tid > 0) mer.add(n + " glemte klokka og tapte i sjakk " + ganger(tid) + " denne uka.");
+        if (under >= 40) mer.add(n + " tapte i sjakk " + dag(underDag) + ", mot en som egentlig er dårligere enn ham."); if (diff <= -10) mer.add(n + " har rast " + tall(-diff) + " poeng ned på sjakklista denne uka.");
+        if (siste > 0 && na - siste > 2 * 86_400_000L) mer.add(n + " har ikke turt å spille sjakk siden " + dag(siste) + ".");
         if (!mer.isEmpty()) Collections.rotate(mer, -(int) (LocalDate.now(Kalender.NORGE).toEpochDay() % mer.size())); r.addAll(mer); return r;
     }
+    private static String ganger(int n) { return n == 1 ? "én gang" : tall(n) + " ganger"; }
     private static final String[] TALL = {"null", "ett", "to", "tre", "fire", "fem", "seks", "sju", "åtte", "ni", "ti", "elleve", "tolv"};
     private static String tall(int n) { return n < TALL.length ? TALL[n] : String.valueOf(n); }
-    private static String tall(int n, boolean stor) { return Kalender.stor(tall(n)); }
-    private static String stort(int n) { return n < 1000 ? String.valueOf(n) : n / 1000 + "\u00a0" + String.format(Locale.ROOT, "%03d", n % 1000); }
     private static String dag(long t) { LocalDate d = Instant.ofEpochMilli(t).atZone(Kalender.NORGE).toLocalDate(), i = LocalDate.now(Kalender.NORGE); return d.equals(i) ? "i dag" : d.equals(i.minusDays(1)) ? "i går" : "på " + Kalender.dag(d).toLowerCase(Locale.ROOT); }
     private static String last(String u, String type) throws IOException {
         HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection(); h.setConnectTimeout(8000); h.setReadTimeout(15_000); h.setRequestProperty("Accept", type); h.setRequestProperty("User-Agent", "bestemor-meny (familieprosjekt)");
