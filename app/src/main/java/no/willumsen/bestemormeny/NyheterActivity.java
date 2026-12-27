@@ -29,7 +29,7 @@ public class NyheterActivity extends Skjerm {
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("side", side); }
     @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (!saker.isEmpty()) { List<Nyheter.Sak> l = Nyheter.fraLager(this); if (!l.isEmpty()) saker = l; tegn(); } }
     @Override protected void onPause() { KnappService.borte(this); super.onPause(); }
-    @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
+    @Override protected void onDestroy() { bak.shutdownNow(); if (isFinishing()) { Leser.slipp(); new Thread(() -> Leser.rydd(getApplicationContext())).start(); } super.onDestroy(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration k) { super.onConfigurationChanged(k); tegn(); }
 
     private void hent() {
@@ -97,6 +97,8 @@ public class NyheterActivity extends Skjerm {
         rot.addView(bunn);
         setContentView(rot);
         MenyActivity.rent(this);
+        // Sakene hun ser nå, og de på neste side, gjøres klare så de åpner med en gang.
+        for (int i = side * PER_SIDE; i < Math.min(saker.size(), (side + 2) * PER_SIDE); i++) if (!saker.get(i).abonnement) Leser.hos(this).forbered(saker.get(i).lenke);
     }
 
     private View kort(Nyheter.Sak s) {
@@ -136,7 +138,7 @@ public class NyheterActivity extends Skjerm {
         h.addView(bunn);
         v.addView(h, new LinearLayout.LayoutParams(0, -1, 3));
         v.setContentDescription(s.tittel + ". " + s.kilde + (lest ? ". Lest" : ""));
-        v.setOnClickListener(x -> startActivity(new Intent(this, NettActivity.class).putExtra("adresse", s.lenke).putExtra("tekst", s.kilde).putExtra("les", true).putExtra("abonnement", s.abonnement)));
+        v.setOnClickListener(x -> startActivity(new Intent(this, NettActivity.class).putExtra("adresse", s.lenke).putExtra("tekst", s.kilde).putExtra("les", true).putExtra("abonnement", s.abonnement).putExtra("bilde", s.bilde).putExtra("tid", s.tid)));
         if (!lest) return v;
         // Merket ligger oppå bildet, så det ikke stjeler plass fra teksten.
         FrameLayout ramme = new FrameLayout(this); ramme.setClipChildren(false);

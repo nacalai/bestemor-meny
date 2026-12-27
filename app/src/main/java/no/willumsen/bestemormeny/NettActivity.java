@@ -23,7 +23,7 @@ public class NettActivity extends Skjerm {
     private final Handler hoved = new Handler(Looper.getMainLooper());
     private WebView nett; private TextView venter, videre; private LinearLayout bunn;
     private View fullskjerm; private WebChromeClient.CustomViewCallback fullSvar;
-    private boolean les, ferdig; private String adresse;
+    private boolean les, ferdig, vises; private String adresse;
 
     static boolean erReklame(String vert) {
         if (vert == null) return false;
@@ -54,9 +54,11 @@ public class NettActivity extends Skjerm {
         nett.setBackgroundColor(getColor(R.color.bunn));
         nett.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r) {
+                if ("skrift.invalid".equals(r.getUrl().getHost())) return new WebResourceResponse("font/ttf", null, 200, "OK", Collections.singletonMap("Access-Control-Allow-Origin", "*"), getResources().openRawResource(R.font.nunito));
                 return !r.isForMainFrame() && erReklame(r.getUrl().getHost()) ? new WebResourceResponse("text/plain", "utf-8", 204, "No Content", null, new ByteArrayInputStream(new byte[0])) : null;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return !"https".equals(r.getUrl().getScheme()) || (r.isForMainFrame() && erReklame(r.getUrl().getHost())); }
+            @Override public void onPageCommitVisible(WebView w, String u) { if (vises) vis(); }
             @Override public void onPageFinished(WebView w, String u) { if (les && !ferdig) hoved.postDelayed(() -> rens(), 400); }
             @Override public void onReceivedError(WebView w, WebResourceRequest r, WebResourceError e) {
                 if (!r.isForMainFrame()) return;
@@ -95,11 +97,17 @@ public class NettActivity extends Skjerm {
         setContentView(rot);
         MenyActivity.rent(this);
         if (adresse == null || !adresse.startsWith("https://")) { finish(); return; }
+        // Med abonnement må avisens egen innlogging være med, og da åpnes siden i nettleseren.
+        if (les && !getIntent().getBooleanExtra("abonnement", false)) Leser.hos(this).les(adresse, o -> { if (isDestroyed()) return; if (o == null) apneSiden(); else { ferdig = true; visSak(o); } });
+        else apneSiden();
+    }
+    private void apneSiden() {
         nett.loadUrl(adresse);
         if (les) hoved.postDelayed(this::rens, 12_000);
     }
 
-    private void vis() { venter.setVisibility(View.GONE); bunn.setVisibility(View.VISIBLE); }
+    private final long start = SystemClock.elapsedRealtime(); private boolean malt;
+    private void vis() { if (!malt) { malt = true; android.util.Log.i("Meny", "Saken framme etter " + (SystemClock.elapsedRealtime() - start) + " ms" + (vises ? "" : ", avisens side")); } venter.setVisibility(View.GONE); bunn.setVisibility(View.VISIBLE); }
 
     private void rens() {
         if (ferdig || isDestroyed()) return;
@@ -112,29 +120,27 @@ public class NettActivity extends Skjerm {
         nett.evaluateJavascript(kode, svar -> {
             if (isDestroyed()) return;
             try {
-                JSONObject o = new JSONObject((String) new JSONTokener(svar).nextValue());
-                // Uten abonnement vises aldri kjøpstilbud eller reklamesider. Saken fjernes også fra lista.
-                if (!o.getBoolean("ok") && !getIntent().getBooleanExtra("abonnement", false)) {
-                    Nyheter.merkLast(this, adresse);
-                    venter.setPadding(60, 0, 60, 0);
-                    venter.setText("Denne saken går det ikke an å lese her.\n\nTrykk på Tilbake for å lese noe annet.");
-                    nett.loadUrl("about:blank"); return;
-                }
-                if (!o.getBoolean("ok")) { nett.getSettings().setTextZoom(120); vis(); return; }
-                String bilde = o.getString("bilde");
-                String side = "<!doctype html><meta charset=utf-8><meta http-equiv=Content-Security-Policy content=\"script-src 'none'\"><meta name=viewport content='width=device-width,initial-scale=1'>"
-                    + "<style>body{margin:0 auto;padding:12px 36px 60px;max-width:900px;background:#FFF4EA;color:#3C1F2D;font:27px/1.6 sans-serif;overflow-wrap:anywhere}"
-                    + "h1{font-size:44px;line-height:1.2;margin:8px 0 18px}h2,h3{font-size:32px;line-height:1.25;margin:36px 0 8px}img{display:block;margin:0 auto;max-width:100%;max-height:58vh;width:auto;height:auto;border-radius:24px}"
-                    + "figure{margin:22px 0}figcaption,.f{font-size:20px;color:#6E5560}p{margin:0 0 24px}ul,ol{padding-left:30px}</style>"
-                    + "<h1>" + trygg(o.getString("tittel")) + "</h1>"
-                    + (o.getString("forfatter").isEmpty() ? "" : "<p class=f>" + trygg(o.getString("forfatter")) + "</p>")
-                    + (bilde.startsWith("https://") ? "<img src=\"" + trygg(bilde) + "\">" : "")
-                    + o.getString("html");
-                nett.loadDataWithBaseURL(adresse, side, "text/html", "utf-8", null);
-                int ord = o.optInt("ord", 200);
-                hoved.postDelayed(() -> { nett.clearHistory(); vis(); folgMed(ord); }, 350);
+                visSak(new JSONObject((String) new JSONTokener(svar).nextValue()));
             } catch (JSONException | ClassCastException e) { vis(); }
         });
+    }
+    private void visSak(JSONObject o) {
+        // Uten abonnement vises aldri kjøpstilbud eller reklamesider. Saken fjernes også fra lista.
+        if (!o.optBoolean("ok") && !getIntent().getBooleanExtra("abonnement", false)) {
+            Nyheter.merkLast(this, adresse); venter.setPadding(60, 0, 60, 0); venter.setText("Denne saken går det ikke an å lese her.\n\nTrykk på Tilbake for å lese noe annet."); nett.loadUrl("about:blank"); return;
+        }
+        if (!o.optBoolean("ok")) { nett.getSettings().setTextZoom(120); vis(); return; }
+        String bilde = o.optString("bilde"), egne = String.valueOf(getIntent().getStringExtra("bilde")); if (bilde.isEmpty() && !o.optBoolean("harBilde") && !egne.equals("null")) bilde = egne; long tid = getIntent().getLongExtra("tid", 0);
+        String naar = tid > 0 ? Nyheter.naar(tid) : "", navn = o.optString("forfatter"), hvem = navn.isEmpty() ? naar : naar.isEmpty() ? navn : navn + ", " + naar;
+        String side = "<!doctype html><html lang=no><meta charset=utf-8><meta http-equiv=Content-Security-Policy content=\"script-src 'none'\"><meta name=viewport content='width=device-width,initial-scale=1'>"
+            + "<style>@font-face{font-family:N;src:url(https://skrift.invalid/n.ttf);font-display:swap}body{margin:0 auto;padding:8px 40px 60px;max-width:920px;background:#FFF4EA;color:#3C1F2D;font:27px/1.6 sans-serif;overflow-wrap:break-word}"
+            + "h1{font:800 46px/1.18 N,sans-serif;margin:10px 0 14px}h2,h3,h4{font:800 32px/1.25 N,sans-serif;margin:38px 0 8px}.i{font-size:31px;line-height:1.45;font-weight:600;margin:0 0 20px}.f{font-size:21px;line-height:1.4;color:#6E5560;margin:0 0 22px}"
+            + "img{display:block;margin:0 auto 26px;max-width:100%;max-height:60vh;width:auto;height:auto;border-radius:24px}figure{margin:28px 0}figure img{margin-bottom:0}figcaption,figcaption *{font-size:20px;line-height:1.4;color:#6E5560;margin:8px 0 0}"
+            + "p{margin:0 0 24px}ul,ol{padding-left:32px}li{margin-bottom:10px}blockquote{margin:28px 0;padding:4px 0 4px 26px;border-left:6px solid #FF6B57;font-size:30px}</style>"
+            + "<h1>" + trygg(o.optString("tittel")) + "</h1>" + (o.optString("ingress").isEmpty() ? "" : "<p class=i>" + trygg(o.optString("ingress")) + "</p>") + (hvem.isEmpty() ? "" : "<p class=f>" + trygg(hvem) + "</p>")
+            + (bilde.startsWith("https://") ? "<img src=\"" + trygg(bilde) + "\">" : "") + o.optString("html");
+        vises = true; nett.loadDataWithBaseURL(adresse, side, "text/html", "utf-8", null); int ord = o.optInt("ord", 200);
+        hoved.postDelayed(() -> { nett.clearHistory(); vis(); folgMed(ord); }, 700); // reserve hvis nettvisningen ikke sier fra
     }
     /**
      * Saken regnes som lest først når hun har vært nederst, og har hatt den åpen så lenge at teksten kan være lest:
