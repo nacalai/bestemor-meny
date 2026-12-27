@@ -30,6 +30,7 @@ async function koble(){rydd();kort("Kobler til …","");const p=pc=new RTCPeerCo
 function borte(h){if(!pc)return;rydd();kort(h||"Forbindelsen er slutt",h?"Nettbrettet svarte ikke som det skulle.":"Skjermen ble slått av, eller nettet falt ut.","Koble til igjen",koble)}
 const sted=e=>{const r=v.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)),r]},tall=a=>a[0].toFixed(4)+","+a[1].toFixed(4);
 function vis(e){const a=sted(e),s=Math.min(a[2].width,a[2].height)/800;pil.toggleAttribute("hidden",e.pointerType=="touch");pil.style.transform=`translate(${a[0]*a[2].width}px,${a[1]*a[2].height}px) scale(${s})`;pil.style.transformOrigin="0 0";return a}
+const plass=()=>{const f=$("f"),b=f.clientWidth-24,h=f.clientHeight,w=v.videoWidth,q=v.videoHeight;if(!w||!b)return;const m=Math.min(b/w,h/q);v.style.width=Math.floor(w*m)+"px";v.style.height=Math.floor(q*m)+"px"};v.onresize=v.onloadedmetadata=plass;new ResizeObserver(plass).observe($("f"));
 v.onpointermove=e=>{const f=vent==null;vent=vis(e);if(f)requestAnimationFrame(()=>{if(vent)send("m,"+tall(vent));vent=null})};
 v.onpointerdown=e=>{if(e.button==2){send("b");return}if(e.button)return;v.setPointerCapture(e.pointerId);const a=vis(e);vent=null;if(bare)send("m,"+tall(a));else{nede=true;send("d,"+tall(a))}};
 const opp=e=>{if(!nede)return;nede=false;const a=sted(e);vent=null;send("u,"+tall(a))};v.onpointerup=opp;v.onpointercancel=opp;v.onpointerleave=()=>{if(!nede)pil.toggleAttribute("hidden",true)};v.oncontextmenu=e=>e.preventDefault();

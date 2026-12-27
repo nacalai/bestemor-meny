@@ -28,6 +28,7 @@ public class TrykkService extends AccessibilityService {
     private Rect skjerm() { return getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds(); }
 
     private Peker peker;
+    static void vekkFra(String pakke) { TrykkService t = denne; if (t != null && KnappService.erForrest(pakke)) t.performGlobalAction(GLOBAL_ACTION_BACK); }
     static void peker(boolean ja) { hoved.post(() -> { TrykkService t = denne; if (t != null) t.visPeker(ja); }); }
     private void visPeker(boolean ja) {
         if (ja == (peker != null)) return; WindowManager w = getSystemService(WindowManager.class);

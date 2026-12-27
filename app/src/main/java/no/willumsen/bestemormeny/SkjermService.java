@@ -68,7 +68,7 @@ public class SkjermService extends Service {
         opptak.initialize(flate, getApplicationContext(), kilde.getCapturerObserver()); opptak.startCapture(maal.width(), maal.height(), 60);
         RtpSender s = pc.addTrack(fabrikk.createVideoTrack("skjerm", kilde), Collections.singletonList("skjerm"));
         v = new Vent(); pc.createAnswer(v, new MediaConstraints()); SessionDescription a = v.vent(); v = new Vent(); pc.setLocalDescription(v, a); v.vent();
-        RtpParameters p = s.getParameters(); p.degradationPreference = RtpParameters.DegradationPreference.MAINTAIN_FRAMERATE; for (RtpParameters.Encoding e : p.encodings) { e.maxBitrateBps = 5_000_000; e.maxFramerate = 60; } s.setParameters(p);
+        RtpParameters p = s.getParameters(); p.degradationPreference = RtpParameters.DegradationPreference.MAINTAIN_RESOLUTION; for (RtpParameters.Encoding e : p.encodings) { e.maxBitrateBps = 5_000_000; e.maxFramerate = 60; } s.setParameters(p);
         pc.setBitrate(400_000, 3_000_000, 6_000_000); veier.await(4, TimeUnit.SECONDS);
         snu = new DisplayManager.DisplayListener() {
             @Override public void onDisplayAdded(int i) { } @Override public void onDisplayRemoved(int i) { }
@@ -92,6 +92,8 @@ public class SkjermService extends Service {
         if (koblet) Logg.skriv(this, "fjern", "Hjelpen på skjermen er avsluttet"); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf();
         // Android lar bare én app vise skjermen om gangen, så RustDesk mistet den da vi begynte. Be den ta den tilbake, så den er klar som reserve.
         Context c = getApplicationContext(); hoved.postDelayed(() -> { if (denne == null && !KnappService.samtale) c.sendBroadcast(new Intent("com.carriez.flutter_hbb.DEBUG_BOOT_COMPLETED").setClassName("com.carriez.flutter_hbb", "com.carriez.flutter_hbb.BootReceiver").addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)); }, "rustdesk", 6000);
+        // Den kan legge sitt eget vindu framme når den gjør det. Da går vi tilbake til det som sto der.
+        for (int ms = 8000; ms <= 11_000; ms += 1000) hoved.postDelayed(() -> { if (denne == null) TrykkService.vekkFra("com.carriez.flutter_hbb"); }, "rustdesk", ms);
     }
 
     private final class Lytter implements PeerConnection.Observer {

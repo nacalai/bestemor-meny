@@ -158,6 +158,7 @@ public class KnappService extends Service {
         for (Map.Entry<String, String> x : iGang.entrySet()) { skjerm = x.getKey(); forrest = x.getValue(); } hosGrandmaCall = forrest.equals(RingerService.GRANDMACALL); // tom liste: behold det vi visste
     }
 
+    static boolean erForrest(String pakke) { KnappService k = denne; if (k == null || !harBruk(k)) return false; k.finnForrest(); return k.forrest.equals(pakke); }
     private long egenFra, lagtTil;
     private void vurder() {
         if (!Settings.canDrawOverlays(this) || !o.knappVis || egenSkjerm != null || skalVike()) { knappStatus = egenSkjerm != null ? "egen skjerm" : !o.knappVis ? "av i oppsettet" : !Settings.canDrawOverlays(this) ? "mangler tillatelse" : "samtale"; skjul(); return; }
