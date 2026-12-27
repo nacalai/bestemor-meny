@@ -31,8 +31,8 @@ final class Nytt {
     }
     private static Nytt sol(Context c, LocalDate i, double bredde) {
         double t = soltimer(i, bredde); Runnable v = () -> c.startActivity(new Intent(c, VaerActivity.class));
-        if (t == 0 || t == 24) { int n = 1; while (n < 200 && soltimer(i.plusDays(n), bredde) == t) n++; if (n >= 200) return null; String om = n == 1 ? "i morgen" : "om " + n + " dager"; return t == 0 ? new Nytt("🌅", "Sola er tilbake " + om, "Da er mørketida over", v) : new Nytt("☀️", "Midnattssol", "Sola går ikke ned før " + om, v); }
-        for (int n = 1; n <= 21; n++) { double x = soltimer(i.plusDays(n), bredde); if (x == 24) return new Nytt("☀️", "Midnattssol " + (n == 1 ? "i morgen" : "om " + n + " dager"), "Snart går ikke sola ned", v); }
+        if (t == 0 || t == 24) { int n = 1; while (n < 200 && soltimer(i.plusDays(n), bredde) == t) n++; if (n >= 200) return null; String om = n == 1 ? "i morgen" : "om " + n + " dager"; return t == 0 ? new Nytt("🌅", "Sola er tilbake", Kalender.stor(om), v) : new Nytt("☀️", "Midnattssol", "Sola går ikke ned før " + om, v); }
+        for (int n = 1; n <= 21; n++) { double x = soltimer(i.plusDays(n), bredde); if (x == 24) return new Nytt("☀️", "Snart midnattssol", n == 1 ? "I morgen" : "Om " + n + " dager", v); }
         int uke = (int) Math.round((soltimer(i.plusDays(7), bredde) - t) * 60); if (uke < 20) return null; // bare når det går mot lysere tider
         return new Nytt("🌤️", "Det blir lysere", "Om en uke er dagen " + uke + " minutter lengre", v);
     }
