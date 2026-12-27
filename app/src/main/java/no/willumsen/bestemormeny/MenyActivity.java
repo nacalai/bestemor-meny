@@ -46,7 +46,7 @@ public class MenyActivity extends Skjerm {
         Oppsett o = Oppsett.les(this);
         minutter = o.tilbakeEtterMin;
         List<Oppsett.Flis> vis = new ArrayList<>();
-        for (Oppsett.Flis f : o.fliser)
+        for (Oppsett.Flis f : o.fliser) if (!f.type.equals("sted") || Sted.noen(this)) // vises bare når noen deler
             if (f.type.equals("taxi") && (Lokalt.les(this).optString("telefon").isEmpty() || Lokalt.les(this).optString("adresse").isEmpty())) continue; // vises først når den er satt opp
             else if (f.type.equals("soppel") && Lokalt.les(this).optString("adresse").isEmpty()) continue;
             else if (!f.type.equals("app") || getPackageManager().getLaunchIntentForPackage(f.pakke) != null) vis.add(f);
@@ -179,6 +179,7 @@ public class MenyActivity extends Skjerm {
             else if (f.pakke.equals("com.spotify.music") && !Oppsett.les(this).musikk.isEmpty()) startActivity(new Intent(this, TvActivity.class).putExtra("visning", "musikk").putExtra("tittel", f.tekst));
             else if (f.type.equals("vaer")) startActivity(new Intent(this, VaerActivity.class));
             else if (f.type.equals("idag")) startActivity(new Intent(this, VaerActivity.class));
+            else if (f.type.equals("sted")) startActivity(new Intent(this, StedActivity.class));
             else if (f.type.equals("apent")) startActivity(new Intent(this, ApentActivity.class));
             else if (f.type.equals("spill")) startActivity(new Intent(this, SpillActivity.class));
             else if (f.type.equals("soppel")) startActivity(new Intent(this, SoppelActivity.class));

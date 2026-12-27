@@ -51,6 +51,8 @@
         <service android:name=".RadioService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
         <activity android:name=".LydActivity" android:exported="false" android:taskAffinity=".meny" android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".StedActivity" android:exported="false" android:taskAffinity=".meny"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".KalenderActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".ApentActivity" android:exported="false" android:taskAffinity=".meny"

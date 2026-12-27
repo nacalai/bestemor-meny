@@ -43,9 +43,13 @@ public class VaerActivity extends Skjerm {
     /** Kort om været nå, til «I dag»: tegn, grader og beskrivelse. Null hvis vi ikke har ferskt varsel. Kalles utenfor hovedtråden. */
     static String[] naa(android.content.Context c) { return naa(c, 0); }
     static String[] naa(android.content.Context c, int nr) {
-        List<Oppsett.Sted> alle = Oppsett.les(c).steder; if (nr >= alle.size()) return null; File f = fil(c, nr); Oppsett.Sted o = alle.get(nr);
+        List<Oppsett.Sted> alle = Oppsett.les(c).steder; return nr >= alle.size() ? null : naa(fil(c, nr), alle.get(nr).lat, alle.get(nr).lon);
+    }
+    /** Været der en i familien er. Flytter de seg, hentes det på nytt. */
+    static String[] ved(android.content.Context c, String id, double lat, double lon) { String p = "vaer-" + id + "-"; File f = new File(c.getCacheDir(), p + String.format(Locale.ROOT, "%.1f_%.1f", lat, lon) + ".json"); File[] g = c.getCacheDir().listFiles((d, n) -> n.startsWith(p) && !n.equals(f.getName())); if (g != null) for (File x : g) x.delete(); return naa(f, lat, lon); }
+    private static String[] naa(File f, double lat, double lon) {
         if (System.currentTimeMillis() - f.lastModified() > 30 * 60_000L) try {
-            String t = last("https://api.met.no/weatherapi/locationforecast/2.0/compact" + String.format(Locale.ROOT, "?lat=%.4f&lon=%.4f", o.lat, o.lon));
+            String t = last("https://api.met.no/weatherapi/locationforecast/2.0/compact" + String.format(Locale.ROOT, "?lat=%.4f&lon=%.4f", lat, lon));
             if (!tider(t).isEmpty()) Files.write(f.toPath(), t.getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) { android.util.Log.w("Meny", "Været svarte ikke: " + e.getMessage()); }
         if (System.currentTimeMillis() - f.lastModified() > 12 * 3600_000L) return null;

@@ -82,6 +82,7 @@ final class Status extends Thread {
                 else { java.nio.file.Files.write(new File(Lokalt.bildemappe(c), System.currentTimeMillis() + ".jpg").toPath(), x); Logg.skriv(c, "fjern", "Nytt familiebilde lagt inn"); b = tekst("{\"ok\":true}"); }
             }
             else if (metode.equals("POST") && sti.matches("/slettbilde/\\d+\\.jpg")) { new File(Lokalt.bildemappe(c), sti.substring(12)).delete(); b = tekst("{\"ok\":true}"); }
+            else if (metode.equals("POST") && sti.matches("/sted/[a-z]{2,20}")) { if (lengde > 20_000 || !fra.isEmpty() || !Sted.mottatt(c.getApplicationContext(), sti.substring(6), new String(kropp(inn, lengde), StandardCharsets.UTF_8))) { kode = 403; b = tekst("[]"); } else b = tekst("[]"); }
             else if (metode.equals("POST") && sti.equals("/serie")) { String n = null; try { n = Nrk.leggInn(c, new String(kropp(inn, lengde), StandardCharsets.UTF_8)); } catch (IOException e) { android.util.Log.w("Meny", "Serie: " + e.getMessage()); } if (n == null) kode = 400; b = tekst(new JSONObject().put("lagtInn", n == null ? "" : n).toString()); if (n != null) Logg.skriv(c, "fjern", "TV-program lagt inn"); if (n != null) c.sendBroadcast(new android.content.Intent(KnappService.NYTT_OPPSETT).setPackage(c.getPackageName())); }
             else if (metode.equals("POST") && sti.equals("/hent")) { hent.run(); Logg.skriv(c, "fjern", "Oppsettet hentet på nytt"); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/oppdater")) { OppdaterJobb.na(c); b = tekst("{\"ok\":true}"); }
@@ -119,12 +120,14 @@ final class Status extends Thread {
         }
     }
 
+    /** Hvem som kan dele hvor de er. Aldri hvor de er. */
+    private JSONObject folk() { JSONObject f = Lokalt.les(c).optJSONObject("folk"); return f == null ? new JSONObject() : f; }
     private static String adresse() { try { InetAddress a = tailscale(); return a == null ? "" : a.getHostAddress(); } catch (SocketException e) { return ""; } }
     private JSONObject status() throws JSONException {
         Intent b = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         SharedPreferences p = Oppsett.lager(c);
         return new JSONObject()
-            .put("skjerm", SkjermService.kan(c)).put("deler", SkjermService.deler()).put("tilstand", tilstand()).put("gjor", gjor()).put("ferdigOm", SpillerActivity.slutter > System.currentTimeMillis() ? (SpillerActivity.slutter - System.currentTimeMillis()) / 60_000 + 1 : 0).put("adresse", adresse()).put("skjermPa", c.getSystemService(PowerManager.class).isInteractive())
+            .put("skjerm", SkjermService.kan(c)).put("deler", SkjermService.deler()).put("folk", folk()).put("tilstand", tilstand()).put("gjor", gjor()).put("ferdigOm", SpillerActivity.slutter > System.currentTimeMillis() ? (SpillerActivity.slutter - System.currentTimeMillis()) / 60_000 + 1 : 0).put("adresse", adresse()).put("skjermPa", c.getSystemService(PowerManager.class).isInteractive())
             .put("sistTatt", KnappService.sistTatt == 0 ? "" : new Date(KnappService.sistTatt).toString())
             .put("prove", Dev.pa(c))
             .put("versjon", BuildConfig.VERSION_NAME).put("versjonskode", BuildConfig.VERSION_CODE)

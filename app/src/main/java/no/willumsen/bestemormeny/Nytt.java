@@ -18,6 +18,7 @@ final class Nytt {
                 if (om > 7 && t.slag != Dager.BURSDAG || n >= 3 || om == 0 && !t.tid.isEmpty() && LocalTime.parse(t.tid.replace('.', ':')).plusHours(1).isBefore(na)) continue; n++;
                 Nytt x = new Nytt(t.ikon, t.tekst, Kalender.naar(d, idag) + (t.tid.isEmpty() ? "" : " klokka " + t.tid), () -> c.startActivity(new Intent(c, VaerActivity.class).putExtra("dato", d.toString()))); x.haster = om == 0; r.add(x);
             } }
+        for (Sted.Person p : Sted.alle(c)) if (!p.gammelt) r.add(new Nytt(p.ikon, p.ikon.equals("🏠") ? p.navn + " er hjemme" : p.ikon.equals("🚗") ? p.navn + " er på farten" : p.ikon.equals("✈️") ? p.navn + " er i lufta" : p.navn + ": " + p.sted, p.ikon.equals("📍") ? p.avstand : p.sted + ", " + p.avstand.toLowerCase(Locale.ROOT), () -> c.startActivity(new Intent(c, StedActivity.class))));
         if (!sjakk.isEmpty()) { Nytt x = new Nytt("♟", sjakk.get(Math.floorMod(sjakkNr, sjakk.size())), "", nesteSjakk); x.lang = true; r.add(x); }
         return r;
     }
