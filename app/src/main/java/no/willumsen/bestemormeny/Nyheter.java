@@ -161,8 +161,7 @@ final class Nyheter {
     static String ekte(String u) { return u.startsWith("https://") && !u.matches("(?i).*(logo|favicon|/gfx/|/api/og/|\\.svg).*") ? u : ""; }
     /** Saker uten bilde i RSS får bildet fra selve artikkelen, men først når kortet vises. */
     static String finnBilde(Sak s) {
-        if (!s.bilde.isEmpty() || s.sjekketBilde) return s.bilde;
-        s.sjekketBilde = true;
+        String k = kjentBilde(s); if (k != null) return k;
         try {
             HttpURLConnection h = (HttpURLConnection) new URL(s.lenke).openConnection();
             h.setConnectTimeout(8_000); h.setReadTimeout(8_000); h.setRequestProperty("User-Agent", "BestemorsMeny/1.0 (privat RSS-leser)");
@@ -173,9 +172,34 @@ final class Nyheter {
                     if (m.find()) { s.bilde = ekte(m.group(1).replace("&amp;", "&")); break; }
                 }
             } finally { h.disconnect(); }
+            s.sjekketBilde = true; if (funnet != null) funnet.edit().putString(s.lenke, s.bilde).apply();
         } catch (IOException ignorert) { }
         return s.bilde;
     }
+    private static android.content.SharedPreferences funnet; private static File kortmappe;
+    /** Husker hvilke saker som har bilde, og tar vare på småbildene, så sidene ikke må hente alt på nytt. */
+    static void klargjor(Context c) {
+        if (funnet != null) return; c = c.getApplicationContext(); funnet = c.getSharedPreferences("sakbilder", Context.MODE_PRIVATE);
+        if (funnet.getAll().size() > 2000) funnet.edit().clear().apply(); kortmappe = new File(c.getCacheDir(), "kort"); kortmappe.mkdirs();
+    }
+    /** Bildeadressen hvis den er kjent, tomt hvis saken ikke har bilde, null hvis det ikke er sjekket. */
+    static String kjentBilde(Sak s) { if (!s.bilde.isEmpty() || s.sjekketBilde) return s.bilde; String k = funnet == null ? null : funnet.getString(s.lenke, null); if (k != null) { s.bilde = k; s.sjekketBilde = true; } return k; }
+    /** Småbildet hvis det alt ligger i minnet. */
+    static Bitmap iMinnet(String adr) { return bilder.get("k:" + adr); }
+    /** Bilde i passe størrelse til et kort. Lagres på nettbrettet. */
+    static Bitmap kortBilde(String adr) {
+        Bitmap b = iMinnet(adr); if (b != null) return b;
+        File f = kortmappe == null ? null : new File(kortmappe, Integer.toHexString(adr.hashCode()) + "-" + adr.length() + ".webp");
+        if (f != null && f.exists()) b = BitmapFactory.decodeFile(f.getPath());
+        if (b == null) {
+            b = bilde(adr); if (b == null) return null; bilder.remove(adr);
+            if (b.getWidth() > 600) b = Bitmap.createScaledBitmap(b, 600, Math.max(1, Math.round(b.getHeight() * 600f / b.getWidth())), true);
+            if (f != null) try (OutputStream u = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.WEBP_LOSSY, 85, u); } catch (IOException ignorert) { f.delete(); }
+        }
+        bilder.put("k:" + adr, b); return b;
+    }
+    static void ryddKort(Context c) { File[] l = new File(c.getCacheDir(), "kort").listFiles(); if (l != null) for (File x : l) if (System.currentTimeMillis() - x.lastModified() > 4 * 86_400_000L) x.delete(); }
+    static boolean erLukket(Context c, String lenke) { return c.getSharedPreferences("laste", Context.MODE_PRIVATE).getBoolean(lenke, false); }
     /** Leser bare til merket dukker opp, for å spare 4G-data. */
     private static boolean erLast(String adr) throws IOException {
         HttpURLConnection h = (HttpURLConnection) new URL(adr).openConnection();
