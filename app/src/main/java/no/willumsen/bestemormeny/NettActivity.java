@@ -100,6 +100,8 @@ public class NettActivity extends Skjerm {
         MenyActivity.rent(this);
         if (adresse == null || !adresse.startsWith("https://")) { finish(); return; }
         // Med abonnement må avisens egen innlogging være med, og da åpnes siden i nettleseren.
+        // Er saken klar, skal ikke «Henter saken» rekke å blinke.
+        if (les) { venter.setAlpha(0); venter.animate().alpha(1).setStartDelay(400).setDuration(150); }
         if (les && !getIntent().getBooleanExtra("abonnement", false)) Leser.hos(this).les(adresse, o -> { if (isDestroyed()) return; if (o == null) apneSiden(); else { ferdig = true; visSak(o); } });
         else apneSiden();
     }

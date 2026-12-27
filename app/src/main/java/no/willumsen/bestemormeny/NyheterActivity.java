@@ -62,6 +62,7 @@ public class NyheterActivity extends Skjerm {
         side = Math.max(0, Math.min(n, sider() - 1)); int r = ++runde; bytter = true; tegnBunn();
         Runnable vis = () -> { if (r != runde || !bytter || isDestroyed()) return; bytter = false; tegn(mykt); };
         klargjor(saker, side, vis);
+        if (bytter && rutenett == null) hoved.postDelayed(() -> { if (r == runde && bytter && rutenett == null) { TextView t = tekst("Henter nyheter …", 34); t.setGravity(Gravity.CENTER); midt.addView(t, new FrameLayout.LayoutParams(-1, -1)); } }, 300);
         if (bytter) { hoved.postDelayed(vis, 800); if (rutenett != null) hoved.postDelayed(() -> { if (r == runde && bytter) rutenett.animate().alpha(.35f).setDuration(150); }, 150); }
     }
     private boolean klar(Nyheter.Sak s) { if (provd.contains(s.lenke)) return true; String u = Nyheter.kjentBilde(s); return u != null && (u.isEmpty() || Nyheter.iMinnet(u) != null) && (s.logo.isEmpty() || Nyheter.iMinnet(s.logo) != null); }
