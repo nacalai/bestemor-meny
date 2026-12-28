@@ -12,7 +12,7 @@ import java.util.regex.*;
 import org.json.JSONObject;
 
 /**
- * Nyhetene: en hilsen, så én sak om gangen med bilde og hele teksten, til hun er oppdatert. Hun velger bare «Neste sak».
+ * Nyhetene: en kort vignett med hilsen, så én sak om gangen med bilde og hele teksten, til hun er oppdatert. Hun velger bare «Neste sak».
  * «Flere nyheter» har alle sakene, hver for seg.
  */
 public class RundeActivity extends Side {
@@ -51,7 +51,7 @@ public class RundeActivity extends Side {
     private void prov(Plass p) {
         Nyheter.Sak s = p.sak; Leser.hos(this).les(s.lenke, o -> {
             if (isDestroyed() || p.sak != s) return;
-            if (o != null && o.optBoolean("ok")) { p.tekst = o; p.kort = Kortversjon.egen(o); if (Kortversjon.paa(this) && !bak.isShutdown()) bak.execute(() -> { String k = Kortversjon.lag(this, s.lenke, o); hoved.post(() -> { if (k != null && !p.laast && p.sak == s) { p.kort = k; p.ki = true; } }); }); hentBilde(s, o, x -> { p.bilde = x; if (her.slag == HILSEN || her.slag == SAK && plass() == p) tegn(); }); if (her.slag == HILSEN || her.slag == SAK && plass() == p) tegn(); return; }
+            if (o != null && o.optBoolean("ok")) { p.tekst = o; p.kort = Kortversjon.egen(o, s.ingress); if (Kortversjon.paa(this) && !bak.isShutdown()) bak.execute(() -> { String k = Kortversjon.lag(this, s.lenke, o); hoved.post(() -> { if (k != null && !p.laast && p.sak == s) { p.kort = k; p.ki = true; } }); }); hentBilde(s, o, x -> { p.bilde = x; if (her.slag == HILSEN || her.slag == SAK && plass() == p) tegn(); }); if (her.slag == HILSEN || her.slag == SAK && plass() == p) tegn(); return; }
             if (o != null) Nyheter.merkLast(this, s.lenke); p.prove++; Nyheter.Sak ny = null; if (p.prove < 4) for (Nyheter.Sak x : p.emne.saker) if (x != s && !x.lenke.equals(s.lenke) && !provd.contains(x.lenke)) { ny = x; break; }
             provd.add(s.lenke); if (ny == null && !reserver.isEmpty()) { p.emne = reserver.poll(); p.prove = 0; ny = p.emne.valgt; }
             if (ny != null) { p.sak = ny; prov(p); } else { int i = igjen().indexOf(p); p.borte = true; if (her.slag == SAK && i >= 0 && i < her.nr) her.nr--; if (her.slag == HILSEN || her.slag == SAK) tegn(); }
@@ -89,14 +89,28 @@ public class RundeActivity extends Side {
     private void midt(LinearLayout k, TextView t, int over) { t.setGravity(Gravity.CENTER); t.setPadding(0, d(over), 0, 0); k.addView(t); }
 
     private void hilsen() {
-        String navn = Lokalt.les(this).optString("fornavn"), hei = navn.isEmpty() ? "Hei!" : "Hei, " + navn + "!"; List<Plass> l = igjen(); boolean klar = !l.isEmpty() && l.get(0).tekst != null, tomt = !henter && l.isEmpty(); LinearLayout k = stortKort();
-        if (!tomt) { // tre av bildene hun får se
-            LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER); List<Bitmap> b = new ArrayList<>(); for (Plass p : l) if (p.bilde != null && b.size() < 3) b.add(p.bilde);
-            for (int i = 0; i < 3; i++) { Utsnitt u = new Utsnitt(this); u.setBackground(MenyActivity.flate(this, 0xFFFFE3D6, 28)); u.setClipToOutline(true); if (i < b.size()) u.setImageBitmap(b.get(i)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(d(300), d(190)); p.setMargins(d(10), 0, d(10), 0); r.addView(u, p); } k.addView(r);
-        } else midt(k, tekst("☕", 96), 0);
-        TextView h = tekst(hei, 66); h.setTextColor(ROD); midt(k, h, 18); midt(k, tekst(tomt ? "Du har sett det nyeste." : forste ? "Dette er det viktigste i dag." : "Dette er nytt siden sist du var innom.", 38), 8); k.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setGravity(Gravity.CENTER); knapp(ned, mork("Tilbake", 34, v -> finish()), 270); TextView ja = tomt ? lys("Flere nyheter", 42, v -> gaa(new Sted(LISTE))) : klar ? lys("Vis meg", 44, v -> neste()) : lys("Henter …", 38, null); if (!tomt && !klar) { ja.setAlpha(.5f); ja.setClickable(false); } knapp(ned, ja, 480); if (tomt && (flere == null || flere.isEmpty())) ja.setVisibility(View.GONE); k.addView(ned, new LinearLayout.LayoutParams(-1, -2));
+        String navn = Lokalt.les(this).optString("fornavn"), hei = navn.isEmpty() ? "Hei!" : "Hei, " + navn + "!"; boolean tomt = !henter && igjen().isEmpty(); if (!tomt) { vignett(hei); return; }
+        vignett = null; LinearLayout k = stortKort(); midt(k, tekst("☕", 96), 0); TextView h = tekst(hei, 66); h.setTextColor(ROD); midt(k, h, 18); midt(k, tekst("Du har sett det nyeste.", 38), 8); k.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setGravity(Gravity.CENTER); knapp(ned, mork("Tilbake", 34, v -> finish()), 270); if (flere != null && !flere.isEmpty()) knapp(ned, lys("Flere nyheter", 42, v -> gaa(new Sted(LISTE))), 480); k.addView(ned, new LinearLayout.LayoutParams(-1, -2));
     }
+    private FrameLayout vignett; private final Utsnitt[] felter = new Utsnitt[3]; private TextView under; private long vignettStart; private static final long VIGNETT = 3600;
+    /** Åpningen: bildene fra dagens saker glir inn, hilsenen kommer, og så begynner den første saken av seg selv. Et trykk hopper rett dit. */
+    private void vignett(String hei) {
+        if (vignett == null || !vignett.isAttachedToWindow()) {
+            boolean st = staende(); vignettStart = SystemClock.elapsedRealtime(); vignett = new FrameLayout(this); vignett.setBackgroundColor(KinoActivity.NATT); LinearLayout tre = new LinearLayout(this); tre.setOrientation(st ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); int[] farge = {MenyActivity.KORALL, 0xFFFFC27A, 0xFF8A4A5E}; android.view.animation.Interpolator mykt = new android.view.animation.DecelerateInterpolator(2.2f);
+            for (int i = 0; i < 3; i++) { FrameLayout f = new FrameLayout(this); f.setBackgroundColor(farge[i]); f.setClipChildren(true); Utsnitt u = felter[i] = new Utsnitt(this); u.setAlpha(0f); f.addView(u, new FrameLayout.LayoutParams(-1, -1)); LinearLayout.LayoutParams p = st ? new LinearLayout.LayoutParams(-1, 0, 1) : new LinearLayout.LayoutParams(0, -1, 1); if (i > 0) { if (st) p.topMargin = d(10); else p.leftMargin = d(10); } tre.addView(f, p);
+                float langt = d(1300) * (i == 1 ? -1 : 1); if (st) f.setTranslationX(langt); else f.setTranslationY(langt); f.animate().translationX(0).translationY(0).setStartDelay(130L * i).setDuration(900).setInterpolator(mykt); u.setScaleX(1.18f); u.setScaleY(1.18f); u.animate().scaleX(1).scaleY(1).setDuration(5200).setInterpolator(mykt); }
+            vignett.addView(tre, new FrameLayout.LayoutParams(-1, -1));
+            LinearLayout k = kol(); k.setGravity(Gravity.CENTER); k.setPadding(d(64), d(34), d(64), d(40)); k.setBackground(MenyActivity.flate(this, 0xFFFFFBF6, 44)); k.setElevation(d(16)); TextView h = tekst(hei, 78); h.setTextColor(ROD); h.setGravity(Gravity.CENTER); k.addView(h); under = tekst(forste ? "Dette er det viktigste i dag" : "Dette er nytt siden sist du var innom", 36); under.setGravity(Gravity.CENTER); under.setPadding(0, d(8), 0, 0); k.addView(under);
+            View strek = new View(this); strek.setBackground(MenyActivity.flate(this, MenyActivity.KORALL, 6)); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, d(10)); sp.topMargin = d(26); k.addView(strek, sp); strek.setPivotX(0); strek.setScaleX(0); strek.animate().scaleX(1).setStartDelay(1000).setDuration(VIGNETT - 1100).setInterpolator(new android.view.animation.LinearInterpolator());
+            vignett.addView(k, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); k.setAlpha(0); k.setScaleX(.7f); k.setScaleY(.7f); k.animate().alpha(1).scaleX(1).scaleY(1).setStartDelay(620).setDuration(520).setInterpolator(new android.view.animation.OvershootInterpolator(1.3f));
+            under.setAlpha(0); under.animate().alpha(1).setStartDelay(1050).setDuration(400); vignett.setOnClickListener(v -> { vignettStart = 0; videre(); }); vis(vignett); hoved.postDelayed(this::videre, VIGNETT); hoved.postDelayed(() -> { if (her.slag == HILSEN && under != null && vignett != null) under.setText("Henter det nyeste …"); }, VIGNETT + 900);
+        }
+        int n = 0; for (Plass p : igjen()) if (p.bilde != null && n < 3) { Utsnitt u = felter[n++]; if (u.getDrawable() == null) { u.setImageBitmap(p.bilde); u.animate().alpha(1).setDuration(450); } } videre();
+    }
+    /** Går til den første saken når vignetten er ferdig og saken er klar. */
+    private void videre() { if (isDestroyed() || her.slag != HILSEN || vignett == null || SystemClock.elapsedRealtime() - vignettStart < VIGNETT - 30) return; List<Plass> l = igjen(); if (l.isEmpty() || l.get(0).tekst == null) return; vignett = null; neste(); View rot = ((ViewGroup) findViewById(android.R.id.content)).getChildAt(0); rot.setAlpha(0); rot.animate().alpha(1).setDuration(420); }
+    @Override public void onConfigurationChanged(android.content.res.Configuration k) { vignett = null; super.onConfigurationChanged(k); }
     private void knapp(LinearLayout l, TextView t, int bredde) { t.setGravity(Gravity.CENTER); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(d(bredde), d(112)); p.setMargins(d(12), 0, d(12), 0); l.addView(t, p); }
     private void slutt() {
         LinearLayout k = stortKort(); midt(k, tekst("☕", 110), 0); TextView h = tekst("Nå er du oppdatert!", 70); h.setTextColor(ROD); midt(k, h, 10); midt(k, tekst("Det var det viktigste. Vil du lese mer?", 36), 10); k.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));

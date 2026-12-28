@@ -12,7 +12,7 @@ import java.util.List;
 /** Teknisk side for familien: konto, tillatelser og status. */
 public class OppsettActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b);
+        super.onCreate(b); if (Dev.pa(this) && Verktoy.direkte(this, getIntent().getStringExtra("side"))) { finish(); return; }
         // Oppsettskriptet kan fylle inn kontoen, men bare første gang.
         String e = getIntent().getStringExtra("eier");
         if (Oppsett.eier(this).isEmpty() && Oppsett.gyldigEier(e)) Oppsett.lager(this).edit().putString("eier", e).commit();

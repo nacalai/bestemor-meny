@@ -71,6 +71,8 @@ function lesArtikkel(dokument) {
   // Ingressen: den avisen selv oppgir, eller første avsnitt. Vises større.
   var lik = function (s) { return ren(s).toLowerCase().replace(/[^a-zæøå0-9]/g, '').slice(0, 45); }, ing = meta('og:description') || meta('description'), avsnitt = Array.from(d.querySelectorAll('p')).filter(function (x) { return ren(x.textContent).length > 25 && !x.closest('blockquote'); }), forste = avsnitt[0];
   if (ing.length < 30 || ing.length > 340 || /…$|\.\.\.$/.test(ing)) ing = '';
+  // Noen saker har avisens faste omtale av seg selv der ingressen skal stå. En ekte ingress deler ord med saken.
+  if (ing) { var innhold = (tittel + ' ' + ren(d.body.textContent)).toLowerCase(), viktige = (ing.toLowerCase().match(/[a-zæøå]{5,}/g) || []), felles = viktige.filter(function (w) { return innhold.indexOf(w.slice(0, 6)) >= 0; }).length; if (/også kjent som|holder til på|ansvarlig redaktør|nettavis|regionavis|lokalavis/i.test(ing) && felles < viktige.length * .5 || viktige.length > 5 && felles < viktige.length * .15) ing = ''; }
   var finnes = ing ? avsnitt.slice(0, 4).filter(function (x) { return lik(x.textContent) === lik(ing); })[0] : null, ingress = '';
   if (finnes) { ingress = ren(finnes.textContent); finnes.remove(); } else if (ing && lik(d.body.textContent).indexOf(lik(ing).slice(0, 30)) < 0 && lik(ing) !== lik(tittel)) ingress = ing;
   else if (forste && ren(forste.textContent).length < 340 && !forste.closest('figure')) { ingress = ren(forste.textContent); forste.remove(); }

@@ -38,6 +38,14 @@ final class Verktoy {
         rad(a, rot, ark, l, 0xFF6E5560, "Bildene", (Runnable) () -> MenyActivity.bilder(a), "Alle innstillinger", side(a, OppsettActivity.class), "Lukk", (Runnable) () -> { });
         ark.addView(l, new FrameLayout.LayoutParams(Math.min(d(a, 980), rot.getWidth() - d(a, 32)), -2, Gravity.CENTER)); rot.addView(ark, new FrameLayout.LayoutParams(-1, -1));
     }
+    /** adb shell am start -n no.willumsen.bestemormeny/.OppsettActivity --es side nyheter. Bare på testnettbrettet. */
+    static boolean direkte(Activity a, String side) {
+        Class<?> k; if (side == null) return false; switch (side) {
+            case "nyheter": RundeActivity.paaNytt(a); k = RundeActivity.class; break; case "nyheter-videre": k = RundeActivity.class; break; case "nytt": NyttActivity.paaNytt(a); k = NyttActivity.class; break;
+            case "hjem": NyttActivity.sett(a); k = HjemActivity.class; break; case "tv": k = OversiktActivity.class; break; case "vaer": k = VaerActivity.class; break; case "kalender": k = KalenderActivity.class; break; case "dagen": k = DagenActivity.class; break; case "video": k = VideoActivity.class; break; case "spill": k = SpillActivity.class; break; default: return false;
+        }
+        a.startActivity(new Intent(a, k)); return true;
+    }
     private static Runnable side(Activity a, Class<?> k) { return () -> bytt(a, k); }
     /** Siden åpnes på nytt fra bunnen, også når den alt står framme. */
     private static void bytt(Activity a, Class<?> k) { if (k == HjemActivity.class && a instanceof HjemActivity) return; if (a instanceof NyttActivity && k != NyttActivity.class) NyttActivity.sett(a); a.startActivity(new Intent(a, k)); if (a.getClass() == k || !(a instanceof HjemActivity)) a.finish(); }
