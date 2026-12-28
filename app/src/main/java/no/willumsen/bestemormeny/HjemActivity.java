@@ -76,7 +76,7 @@ public class HjemActivity extends MenyActivity {
     private boolean gaar() { long t = System.currentTimeMillis(); return naa != null && naa.start <= t && naa.slutt > t + 3 * 60_000L; }
     private void hentStort() {
         if (henter || !paaVent().isEmpty() || gaar() && Dev.prove(this, "stort").isEmpty()) return; henter = true;
-        bak.execute(() -> { Nrk.Program k = null, f = tips; List<String> l = Oppsett.les(this).kanaler; if (!l.isEmpty()) k = Nrk.kanal(this, l.get(0));
+        bak.execute(() -> { Nrk.Program k = null, f = tips; List<String> l = Oppsett.les(this).kanaler; String pr = Dev.prove(this, "stort"); if (!l.isEmpty()) k = Nrk.kanal(this, pr.startsWith("nrk") ? pr : l.get(0));
             if (f == null || SystemClock.elapsedRealtime() - tipsHentet > 3 * 3600_000L) try { List<Nrk.Program> a = new ArrayList<>(); for (Nrk.Program p : Nrk.side(this, "frontpage")) if (!p.bilde.isEmpty() && a.size() < 12) a.add(p); if (!a.isEmpty()) f = a.get((int) Math.floorMod(System.currentTimeMillis() / (6 * 3600_000L), (long) a.size())); } catch (java.io.IOException | org.json.JSONException | RuntimeException e) { android.util.Log.w("Meny", "Forslag: " + e.getMessage()); }
             final Nrk.Program k1 = k, f1 = f; hoved.post(() -> { henter = false; if (k1 != null) naa = k1; if (f1 != null && f1 != tips) { tips = f1; tipsHentet = SystemClock.elapsedRealtime(); } tegn(); }); });
     }
