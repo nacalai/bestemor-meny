@@ -22,7 +22,7 @@ final class Nyheter {
     static byte[] last(String adr, int maks) throws IOException {
         HttpURLConnection h = (HttpURLConnection) new URL(adr).openConnection();
         h.setConnectTimeout(12_000); h.setReadTimeout(15_000);
-        h.setRequestProperty("User-Agent", "BestemorsMeny/1.0 (privat RSS-leser)");
+        h.setRequestProperty("User-Agent", adr.contains("wiki") ? "BestemorMeny/1.0 (https://github.com/nacalai/bestemor-meny)" : "BestemorsMeny/1.0 (privat RSS-leser)");
         try {
             if (h.getResponseCode() != 200) throw new IOException("Svar " + h.getResponseCode());
             try (InputStream i = h.getInputStream()) { return Oppsett.les(i, maks); }

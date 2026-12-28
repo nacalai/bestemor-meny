@@ -17,7 +17,7 @@ import org.json.*;
 public class SokActivity extends Skjerm {
     private static final int NATT = KinoActivity.NATT, KANT = 36; private final Handler hoved = new Handler(Looper.getMainLooper()); private final ExecutorService bak = Executors.newFixedThreadPool(5);
     private EditText felt; private LinearLayout under; private String sokt = ""; private int runde; private boolean video;
-    @Override protected void onCreate(Bundle b) { super.onCreate(b); video = "video".equals(getIntent().getStringExtra("forst")); if (b != null) sokt = b.getString("sokt", ""); bygg(); if (!sokt.isEmpty()) sok(sokt); }
+    @Override protected void onCreate(Bundle b) { super.onCreate(b); video = "video".equals(getIntent().getStringExtra("forst")); if (b != null) sokt = b.getString("sokt", ""); else if (getIntent().getStringExtra("sok") != null) sokt = getIntent().getStringExtra("sok"); bygg(); if (!sokt.isEmpty()) { felt.setText(sokt); sok(sokt); } }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("sokt", sokt); }
     @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); }
     @Override protected void onPause() { KnappService.borte(this); super.onPause(); }
