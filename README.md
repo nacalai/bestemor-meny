@@ -26,6 +26,10 @@ En knapp over GrandmaCall som åpner en enkel meny, og en «Til bildene»-knapp 
 - En versjon kan ikke rulles tilbake. Er noe galt, lages en ny versjon med rettelsen.
 - `oppsett.json` (fliser, nyhetskilder, tekster) er felles og gjelder begge med en gang.
 
+## Testing på prøvenettbrettet
+
+Med `bestemor_dev` på ligger det en liten 🛠 på alle sidene. Den åpner snarveier: nyheter og «Nytt fra Nicolai» fra start, alle sidene og innstillingene. Den kan dras dit den ikke er i veien, og finnes ikke hos bestemor.
+
 ## Nytt til bestemor
 
 Vesentlige endringer vises over hele skjermen med «Vis meg» og «Forstått». Oppskrift, mal og logg ligger i [NYTT.md](NYTT.md).

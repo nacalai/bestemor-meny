@@ -13,7 +13,7 @@ final class Verktoy {
 
     static void fest(Activity a) {
         ViewGroup rot = (ViewGroup) a.getWindow().getDecorView(); View har = rot.findViewWithTag(KNAPP); if (!Dev.pa(a)) { if (har != null) rot.removeView(har); return; } if (har != null) { if (px >= 0) { har.setX(px); har.setY(py); } return; }
-        TextView k = new TextView(a); k.setTag(KNAPP); k.setText("🛠"); k.setTextSize(24); k.setGravity(Gravity.CENTER); k.setIncludeFontPadding(false); k.setAlpha(.55f); k.setElevation(d(a, 30)); k.setBackground(MenyActivity.flate(a, 0xFFD8D8E0, 28)); int s = d(a, 56); rot.addView(k, new FrameLayout.LayoutParams(s, s, Gravity.TOP | Gravity.START));
+        TextView k = new TextView(a); k.setTag(KNAPP); k.setText("🛠"); k.setTextSize(24); k.setGravity(Gravity.CENTER); k.setIncludeFontPadding(false); k.setAlpha(.9f); k.setElevation(d(a, 30)); k.setBackground(MenyActivity.flate(a, 0xFFFFD27A, 28)); int s = d(a, 56); rot.addView(k, new FrameLayout.LayoutParams(s, s, Gravity.TOP | Gravity.START));
         k.post(() -> { if (px < 0) { px = d(a, 4); py = rot.getHeight() * .5f - s / 2f; } k.setX(Math.min(px, rot.getWidth() - s)); k.setY(Math.min(py, rot.getHeight() - s)); });
         k.setOnTouchListener(new View.OnTouchListener() {
             float x0, y0, kx, ky; boolean dratt;
@@ -40,7 +40,7 @@ final class Verktoy {
     }
     private static Runnable side(Activity a, Class<?> k) { return () -> bytt(a, k); }
     /** Siden åpnes på nytt fra bunnen, også når den alt står framme. */
-    private static void bytt(Activity a, Class<?> k) { if (k == HjemActivity.class && a instanceof HjemActivity) return; a.startActivity(new Intent(a, k)); if (a.getClass() == k || !(a instanceof HjemActivity)) a.finish(); }
+    private static void bytt(Activity a, Class<?> k) { if (k == HjemActivity.class && a instanceof HjemActivity) return; if (a instanceof NyttActivity && k != NyttActivity.class) NyttActivity.sett(a); a.startActivity(new Intent(a, k)); if (a.getClass() == k || !(a instanceof HjemActivity)) a.finish(); }
     private static void rad(Activity a, ViewGroup rot, View ark, LinearLayout l, int farge, Object... par) {
         LinearLayout r = new LinearLayout(a); r.setBaselineAligned(false); for (int i = 0; i < par.length; i += 2) { Runnable gjor = (Runnable) par[i + 1]; TextView t = MenyActivity.pille(a, (String) par[i], 24, 0); t.setGravity(Gravity.CENTER); t.setPadding(d(a, 8), 0, d(a, 8), 0); t.setBackground(MenyActivity.flate(a, farge, 18)); t.setOnClickListener(v -> { rot.removeView(ark); gjor.run(); }); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, d(a, 84), 1); p.setMargins(d(a, 6), d(a, 6), d(a, 6), d(a, 6)); r.addView(t, p); } l.addView(r);
     }

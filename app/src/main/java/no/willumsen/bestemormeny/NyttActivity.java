@@ -24,6 +24,7 @@ public class NyttActivity extends Side {
     static boolean skal(Context c) { SharedPreferences l = lager(c); return apen(c) && !ID.equals(l.getString("sett", "")) && l.getInt("ganger_" + ID, 0) < 3 && System.currentTimeMillis() > l.getLong("vent", 0) && !KnappService.naaSamtale(); }
     /** Familien har godkjent teksten. Testnettbrettet venter ikke på det. */
     static boolean apen(Context c) { Oppsett o = Oppsett.les(c); return o.nyhetKlar && ID.equals(o.nyhet) || Dev.pa(c); }
+    static void sett(Context c) { lager(c).edit().putString("sett", ID).apply(); }
     static void paaNytt(Context c) { Tips.glem(c); }
 
     private final ExecutorService bak = Executors.newFixedThreadPool(3); private int steg = -1; /* -1 er hilsenen */ private FrameLayout felt; private Animator puls; private View knapp; private Bitmap bilde; private Nrk.Program sist; private final List<Rad.Kort> kort = new ArrayList<>();
