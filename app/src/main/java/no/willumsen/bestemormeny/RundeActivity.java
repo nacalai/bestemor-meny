@@ -105,7 +105,7 @@ public class RundeActivity extends Side {
     // --- én sak: bilde til venstre, hele teksten til høyre
     private void enkel() {
         Nyheter.Sak s = her.sak; JSONObject o = lest.get(s.lenke); if (o == null) Leser.hos(this).les(s.lenke, x -> { if (isDestroyed()) return; JSONObject y = x; if (y == null || !y.optBoolean("ok")) { if (y != null) Nyheter.merkLast(this, s.lenke); y = new JSONObject(); } lest.put(s.lenke, y); if (y.optBoolean("ok")) hentBilde(s, y, b -> { if (her.sak == s) tegn(); }); if (her.sak == s) tegn(); });
-        o = lest.get(s.lenke); sak(s, o, bilder.get(s.lenke), s.kilde, null, null, null);
+        o = lest.get(s.lenke); sak(s, o, bilder.get(s.lenke), "", null, null, null);
     }
     private void sak(Nyheter.Sak s, JSONObject o, Bitmap b, String merke, Runnable mer, String videre, Runnable neste) {
         boolean st = staende(), ok = o != null && o.optBoolean("ok"), harBilde = b != null || o == null || o.optString("bilde").startsWith("https://") || !s.bilde.isEmpty(); int bunn = getColor(R.color.bunn);
@@ -142,7 +142,7 @@ public class RundeActivity extends Side {
         rot.addView(new Pil(rull, false, getColor(R.color.bunn), 0, true), new LinearLayout.LayoutParams(-1, 0, 1)); vis(rot);
     }
     private View emnekort(Runde.Emne e) {
-        Nyheter.Sak s = e.valgt; boolean mange = e.saker.size() > 1, lest = !mange && Nyheter.lest(this, s.lenke); LinearLayout k = kort(); k.setOrientation(LinearLayout.HORIZONTAL); k.setClipToOutline(true); String kjent = Nyheter.kjentBilde(s);
+        Nyheter.Sak s = e.valgt; boolean mange = e.saker.size() > 1, lest = !mange && Nyheter.lest(this, s.lenke); LinearLayout k = kort(); k.setOrientation(LinearLayout.HORIZONTAL); k.setClipToOutline(true); k.setClipChildren(true); String kjent = Nyheter.kjentBilde(s);
         if (kjent == null || !kjent.isEmpty()) { Utsnitt i = new Utsnitt(this); i.setBackgroundColor(0xFFFFE3D6); if (lest) MenyActivity.ferdig(i); k.addView(i, new LinearLayout.LayoutParams(0, -1, 2)); Bitmap alt = kjent == null ? null : Nyheter.iMinnet(kjent); if (alt != null) i.setImageBitmap(alt); else if (!bak.isShutdown()) bak.execute(() -> { String u = Nyheter.finnBilde(s); Bitmap b = u.isEmpty() ? null : Nyheter.kortBilde(u); hoved.post(() -> { if (b == null) i.setVisibility(View.GONE); else i.setImageBitmap(b); }); }); }
         LinearLayout h = kol(); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(d(24), d(14), d(22), d(14)); TextView t = tekst(pent(s.tittel), 28); t.setMaxLines(4); t.setEllipsize(TextUtils.TruncateAt.END); t.setLineSpacing(0, .96f); h.addView(t); TextView u = mange ? tekst(e.saker.size() + " saker om dette", 23) : dus(s.kilde + ", " + (lest ? "lest" : Nyheter.naar(s.tid)), 21); if (mange) u.setTextColor(ROD); u.setPadding(0, d(10), 0, 0); h.addView(u); if (lest) { t.setTextColor(0xFF7D6972); k.setElevation(0); k.setBackground(MenyActivity.flate(this, 0xFFF6EADF, 32)); } k.addView(h, new LinearLayout.LayoutParams(0, -1, 3));
         k.setOnClickListener(v -> { if (mange) bunke(e, null); else apne(s); }); return k;
