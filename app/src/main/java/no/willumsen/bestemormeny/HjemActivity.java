@@ -24,7 +24,7 @@ public class HjemActivity extends MenyActivity {
     @Override protected void onCreate(Bundle b) { super.onCreate(b); overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
     @Override protected void onResume() {
-        super.onResume(); hentTomming(); hentStort(); hentDagen(); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::tegn); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
+        super.onResume(); hentTomming(); hentVidere(); hentDagen(); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::hentVidere); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
         if (vaer == null || SystemClock.elapsedRealtime() - vaerHentet > 15 * 60_000) bak.execute(() -> { String[] v = VaerActivity.naa(this); if (v != null) hoved.post(() -> { vaer = v; vaerHentet = SystemClock.elapsedRealtime(); tegn(); }); });
     }
     private void hentTomming() { if (tomming == null || SystemClock.elapsedRealtime() - tommingHentet > 3600_000) bak.execute(() -> { org.json.JSONObject t = Lokalt.tomming(this); hoved.post(() -> { tomming = t; tommingHentet = SystemClock.elapsedRealtime(); if (t.length() > 0) tegn(); }); }); }
@@ -72,11 +72,12 @@ public class HjemActivity extends MenyActivity {
 
     // --- det store kortet: det hun holder på med, ellers det som går nå, ellers et forslag
     private static Nrk.Program naa, tips; private static long tipsHentet; private boolean henter;
-    /** Er det bare rulleteksten igjen, kommer programmet bakerst. Det blir ikke borte, og står fortsatt under TV. */
-    private List<Nrk.Program> paaVent() { if (!Dev.prove(this, "stort").isEmpty()) return new ArrayList<>(); List<Nrk.Program> l = new ArrayList<>(Nrk.fortsett(this, false)); l.sort(Comparator.comparing(p -> !p.neste && p.sek > 600 && p.sek - p.sett < 150)); return l; }
+    private static Nrk.Videre videre; private static boolean vet; private int leter;
+    /** Leser historikken på nytt. Kortet byttes når svaret er klart, så hun ikke ser feil program først. */
+    private void hentVidere() { int n = ++leter; bak.execute(() -> { Nrk.Videre v = Dev.prove(this, "stort").isEmpty() ? Nrk.videre(this) : null; hoved.post(() -> { if (n != leter) return; videre = v; vet = true; hentStort(); if (!isDestroyed()) tegn(); }); }); }
     private boolean gaar() { long t = System.currentTimeMillis(); return naa != null && naa.start <= t && naa.slutt > t + 3 * 60_000L; }
     private void hentStort() {
-        if (henter || !paaVent().isEmpty() || gaar() && Dev.prove(this, "stort").isEmpty()) return; henter = true;
+        if (henter || !vet || videre != null || gaar() && Dev.prove(this, "stort").isEmpty()) return; henter = true;
         bak.execute(() -> { Nrk.Program k = null, f = tips; List<String> l = Oppsett.les(this).kanaler; String pr = Dev.prove(this, "stort"); if (!l.isEmpty()) k = Nrk.kanal(this, pr.startsWith("nrk") ? pr : l.get(0));
             if (f == null || SystemClock.elapsedRealtime() - tipsHentet > 3 * 3600_000L) try { List<Nrk.Program> a = new ArrayList<>(); for (Nrk.Program p : Nrk.side(this, "frontpage")) if (!p.bilde.isEmpty() && a.size() < 12) a.add(p); if (!a.isEmpty()) f = a.get((int) Math.floorMod(System.currentTimeMillis() / (6 * 3600_000L), (long) a.size())); } catch (java.io.IOException | org.json.JSONException | RuntimeException e) { android.util.Log.w("Meny", "Forslag: " + e.getMessage()); }
             final Nrk.Program k1 = k, f1 = f; hoved.post(() -> { henter = false; if (k1 != null) naa = k1; if (f1 != null && f1 != tips) { tips = f1; tipsHentet = SystemClock.elapsedRealtime(); } tegn(); }); });
@@ -85,11 +86,12 @@ public class HjemActivity extends MenyActivity {
         Bitmap b = bilder.get(adr); if (b != null) i.setImageBitmap(b); else if (!adr.isEmpty() && spurt.add(adr)) bak.execute(() -> { Bitmap x = Nyheter.bilde(adr, 700); hoved.post(() -> { if (x == null) { spurt.remove(adr); return; } bilder.put(adr, x); if (!isDestroyed()) tegn(); }); });
     }
     private View stort() {
-        List<Nrk.Program> f = paaVent(); Nrk.Program p; String over, navn, under = ""; float del = 0; Runnable apne;
-        if (!f.isEmpty()) {
-            p = f.get(0); if (p.navn.isEmpty() && !p.serie.isEmpty() && spurt.add(p.id)) bak.execute(() -> { if (Nrk.finnNavn(this, p, false)) hoved.post(this::tegn); });
-            over = p.neste ? "Se neste episode" : "Fortsett å se"; navn = p.navn.isEmpty() ? p.tittel : p.navn; long igjen = p.sek - p.sett; under = p.neste ? p.tittel : p.sek > 0 && igjen > 0 ? Nrk.minutter(igjen).replace("min", igjen < 90 ? "minutt" : "minutter").replace(" t", igjen < 7200 ? " time" : " timer") + " igjen" : p.navn.isEmpty() ? "" : p.tittel; if (!p.neste && p.sek > 0) del = Math.max(.03f, p.sett / (float) p.sek); apne = () -> KinoActivity.spill(this, p);
-        } else if (gaar() && !Dev.prove(this, "stort").equals("tips")) { p = naa; over = "Nå på " + p.tittel; navn = p.under.split("\n")[0]; long t = System.currentTimeMillis(); del = (t - p.start) / (float) Math.max(1, p.slutt - p.start); under = "Til klokka " + klokka(p.slutt); apne = () -> KinoActivity.spill(this, p); }
+        Nrk.Videre f = videre; Nrk.Program p; String over, navn, under = ""; float del = 0; Runnable apne;
+        if (f != null) {
+            p = f.p; if (p.navn.isEmpty() && !p.serie.isEmpty() && spurt.add(p.id)) bak.execute(() -> { if (Nrk.finnNavn(this, p, false)) hoved.post(this::tegn); });
+            boolean mer = f.over.startsWith("Mer fra"); over = f.over; navn = mer || p.navn.isEmpty() ? p.tittel : p.navn; long igjen = p.sek - p.sett; under = mer ? p.sek > 0 ? Nrk.minutter(p.sek).replace("min", p.sek < 90 ? "minutt" : "minutter").replace(" t", p.sek < 7200 ? " time" : " timer") : "" : p.neste ? p.tittel : p.sek > 0 && igjen > 0 ? Nrk.minutter(igjen).replace("min", igjen < 90 ? "minutt" : "minutter").replace(" t", igjen < 7200 ? " time" : " timer") + " igjen" : p.navn.isEmpty() ? "" : p.tittel; if (!p.neste && p.sek > 0) del = Math.max(.03f, p.sett / (float) p.sek); apne = () -> KinoActivity.spill(this, p);
+        } else if (!vet) { p = null; over = ""; navn = "TV"; apne = () -> til(OversiktActivity.class); }
+        else if (gaar() && !Dev.prove(this, "stort").equals("tips")) { p = naa; over = "Nå på " + p.tittel; navn = p.under.split("\n")[0]; long t = System.currentTimeMillis(); del = (t - p.start) / (float) Math.max(1, p.slutt - p.start); under = "Til klokka " + klokka(p.slutt); apne = () -> KinoActivity.spill(this, p); }
         else if (tips != null) { p = tips; over = "Kanskje noe for deg"; navn = p.tittel; apne = () -> KinoActivity.apne(this, p); }
         else { p = null; over = "TV"; navn = "Se på TV"; apne = () -> til(OversiktActivity.class); }
         LinearLayout s = ark(LinearLayout.VERTICAL); s.setBackground(flate(this, PLOMME, 40)); Utsnitt i = new Utsnitt(this); i.liggende = .55f; if (p != null) bilde(i, p.bilde); s.addView(i, new LinearLayout.LayoutParams(-1, 0, 1));

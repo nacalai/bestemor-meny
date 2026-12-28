@@ -266,7 +266,7 @@ final class Nrk {
         for (Object v : lager(c, false).getAll().values()) try { alle.add(new JSONObject((String) v)); } catch (JSONException | ClassCastException ignorert) { }
         alle.sort((a, b) -> Long.compare(b.optLong("tid"), a.optLong("tid")));
         for (JSONObject o : alle) {
-            Program p = Program.av(o); if (p.serie.isEmpty() || !serier.add(p.serie) || !p.ferdig || na - o.optLong("tid") > 60 * 86_400_000L || na - o.optLong("sjekket") < 12 * 3600_000L) continue;
+            Program p = Program.av(o); if (p.serie.isEmpty() || !serier.add(p.serie) || !naerFerdig(p) || na - o.optLong("tid") > 60 * 86_400_000L || na - o.optLong("sjekket") < 12 * 3600_000L) continue;
             try {
                 Serie s = serie(c, p.serie); Program n = null; int i = 0; while (i < s.episoder.size() && !s.episoder.get(i).id.equals(p.id)) i++;
                 if (!s.nyestForst) for (i++; i < s.episoder.size() && n == null; i++) { Program x = sett(c, s.episoder.get(i).id); if (x == null || !x.ferdig) n = s.episoder.get(i); }
@@ -286,6 +286,33 @@ final class Nrk {
             Program halv = sett(c, p.id); if (halv != null && halv.sett > 0 && !halv.ferdig) p = halv; else p.neste = true; p.navn = s.tittel; p.ferdig = false; legg(c, p, na); return s.tittel + ": " + p.tittel;
         }
         return null;
+    }
+    /** Ferdig, eller bare rulleteksten igjen. */
+    static boolean naerFerdig(Program p) { return p.ferdig || !p.neste && p.sek > 600 && p.sek - p.sett <= 120; }
+    /** Det store kortet på hjemskjermen, og teksten over det. */
+    static final class Videre { Program p; String over; Videre(Program p, String over) { this.p = p; this.over = over; } }
+    /**
+     * Går ut fra det hun så på sist. Er hun midt i det, fortsetter hun der. Er det ferdig, kommer neste episode, eller et annet program fra samme serie når den ikke har fast rekkefølge.
+     * Først når det ikke er mer der, går vi videre til det hun så på før. Under tre minutter regnes som et feiltrykk. Endrer ingenting i historikken. Fra bakgrunnstråd.
+     */
+    static Videre videre(Context c) {
+        List<JSONObject> alle = new ArrayList<>(); Set<String> brukt = new HashSet<>(); long na = System.currentTimeMillis();
+        for (Object v : lager(c, false).getAll().values()) try { alle.add(new JSONObject((String) v)); } catch (JSONException | ClassCastException ignorert) { }
+        String[] pr = Dev.prove(c, "sett").split(","); if (pr.length == 4) try { Program t = new Program(); t.serie = pr[0]; t.id = pr[1]; t.tittel = pr[1]; t.sett = Long.parseLong(pr[2]); t.sek = Long.parseLong(pr[3]); alle.add(t.json().put("tid", na)); } catch (JSONException | NumberFormatException ignorert) { } // bare på testnettbrettet
+        alle.sort((a, b) -> Long.compare(b.optLong("tid"), a.optLong("tid"))); Program titt = null;
+        for (JSONObject o : alle) {
+            Program p = Program.av(o); String n = p.serie.isEmpty() ? p.id : p.serie; long alder = na - o.optLong("tid"); boolean nytt = SENDINGER.contains(p.serie); if (alder > 60 * 86_400_000L || brukt.contains(n)) continue;
+            if (p.neste) return new Videre(p, "Se neste episode");
+            if (!naerFerdig(p)) { if (nytt && alder > 86_400_000L) { brukt.add(n); continue; } if (p.sett >= 180) return new Videre(p, "Fortsett å se"); if (titt == null) titt = p; continue; }
+            brukt.add(n); if (p.serie.isEmpty()) continue;
+            try {
+                Serie s = serie(c, p.serie); int i = 0; while (i < s.episoder.size() && !s.episoder.get(i).id.equals(p.id)) i++; Program f = null;
+                if (!s.nyestForst) { for (i++; i < s.episoder.size() && f == null; i++) { Program x = sett(c, s.episoder.get(i).id); if (x == null || !x.ferdig) f = x != null && x.sett >= 180 ? x : s.episoder.get(i); } }
+                else for (int k = 0; k < (nytt ? Math.min(i, s.episoder.size()) : s.episoder.size()) && f == null; k++) { Program e = s.episoder.get(k), x = sett(c, e.id); if (x == null && !e.id.equals(p.id) && (e.sek == 0 || e.sek > 300)) f = e; }
+                if (f == null) continue; f.navn = s.tittel; boolean halv = f.sett >= 180; f.neste = !halv; return new Videre(f, halv ? "Fortsett å se" : s.nyestForst ? "Mer fra " + s.tittel : "Se neste episode");
+            } catch (IOException | JSONException | RuntimeException e) { android.util.Log.w("Meny", "Fant ikke mer fra " + p.serie + ": " + e.getMessage()); }
+        }
+        return titt == null ? null : new Videre(titt, "Fortsett å se");
     }
     /** Finner navnet på serien for det hun holder på med, og husker det. Fra bakgrunnstråd. */
     static boolean finnNavn(Context c, Program p, boolean lyd) {
