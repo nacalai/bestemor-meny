@@ -72,7 +72,8 @@ public class HjemActivity extends MenyActivity {
 
     // --- det store kortet: det hun holder på med, ellers det som går nå, ellers et forslag
     private static Nrk.Program naa, tips; private static long tipsHentet; private boolean henter;
-    private List<Nrk.Program> paaVent() { return Dev.prove(this, "stort").isEmpty() ? Nrk.fortsett(this, false) : new ArrayList<>(); }
+    /** Er det bare rulleteksten igjen, kommer programmet bakerst. Det blir ikke borte, og står fortsatt under TV. */
+    private List<Nrk.Program> paaVent() { if (!Dev.prove(this, "stort").isEmpty()) return new ArrayList<>(); List<Nrk.Program> l = new ArrayList<>(Nrk.fortsett(this, false)); l.sort(Comparator.comparing(p -> !p.neste && p.sek > 600 && p.sek - p.sett < 150)); return l; }
     private boolean gaar() { long t = System.currentTimeMillis(); return naa != null && naa.start <= t && naa.slutt > t + 3 * 60_000L; }
     private void hentStort() {
         if (henter || !paaVent().isEmpty() || gaar() && Dev.prove(this, "stort").isEmpty()) return; henter = true;
