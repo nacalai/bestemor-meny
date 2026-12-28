@@ -25,16 +25,18 @@ public class RundeActivity extends Side {
     private List<Nyheter.Sak> flere; private final List<Plass> runde = new ArrayList<>(); private final ArrayDeque<Runde.Emne> reserver = new ArrayDeque<>();
     private boolean henter = true, forste; private long siden, laget, apnet; private ScrollView rull; private final Map<String, JSONObject> lest = new HashMap<>(); private final Map<String, Bitmap> bilder = new HashMap<>();
 
+    /** For testing: som om hun sist var innom for 20 timer siden. */
+    static void paaNytt(Context c) { c.getSharedPreferences("runde", MODE_PRIVATE).edit().clear().putLong("siden", System.currentTimeMillis() - 20 * 3600_000L).apply(); c.getSharedPreferences("lest", MODE_PRIVATE).edit().clear().apply(); }
     private SharedPreferences lager() { return getSharedPreferences("runde", MODE_PRIVATE); }
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); Nyheter.klargjor(this); long na = System.currentTimeMillis(); forste = !lager().contains("siden"); siden = Math.max(na - 3 * 86_400_000L, lager().getLong("siden", na - 86_400_000L));
+        super.onCreate(b); levende++; Nyheter.klargjor(this); long na = System.currentTimeMillis(); forste = !lager().contains("siden"); siden = Math.max(na - 3 * 86_400_000L, lager().getLong("siden", na - 86_400_000L));
         boolean ferskt = na - Nyheter.lagret(this) < 10 * 60_000L; bak.execute(() -> {
             List<Nyheter.Sak> gamle = Nyheter.fraLager(this); if (ferskt && !gamle.isEmpty()) { lag(gamle); return; }
             if (!gamle.isEmpty()) hoved.postDelayed(() -> { if (henter) bak.execute(() -> lag(gamle)); }, 9000); // tregt nett: hun får det vi har
             List<Nyheter.Sak> nye = Nyheter.hent(this, Oppsett.les(this).kilder, x -> { }); lag(nye);
         });
     }
-    @Override protected void onDestroy() { bak.shutdownNow(); if (isFinishing()) { Leser.slipp(); new Thread(() -> { Leser.rydd(getApplicationContext()); Nyheter.ryddKort(getApplicationContext()); }).start(); } super.onDestroy(); }
+    @Override protected void onDestroy() { bak.shutdownNow(); if (--levende == 0 && isFinishing()) { Leser.slipp(); new Thread(() -> { Leser.rydd(getApplicationContext()); Nyheter.ryddKort(getApplicationContext()); }).start(); } super.onDestroy(); }
 
     /** Velger sakene. Kjøres utenfor hovedtråden. */
     private void lag(List<Nyheter.Sak> l) {
@@ -55,6 +57,7 @@ public class RundeActivity extends Side {
             if (ny != null) { p.sak = ny; prov(p); } else { int i = igjen().indexOf(p); p.borte = true; if (her.slag == SAK && i >= 0 && i < her.nr) her.nr--; if (her.slag == HILSEN || her.slag == SAK) tegn(); }
         });
     }
+    private static int levende; // en ny side kan være startet før den gamle er borte
     private final Set<String> provd = new HashSet<>();
     private interface Faar { void bilde(Bitmap b); }
     private void hentBilde(Nyheter.Sak s, JSONObject o, Faar f) {
