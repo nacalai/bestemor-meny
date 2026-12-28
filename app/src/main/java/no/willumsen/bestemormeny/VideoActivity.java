@@ -11,7 +11,7 @@ import java.util.concurrent.*;
 
 /** Forsiden for video, bygd som TV-siden: korte klipp øverst, så det hun holder på med og det hun liker, og en rad for hvert tema familien har valgt. */
 public class VideoActivity extends Skjerm {
-    private static final int NATT = KinoActivity.NATT, KANT = 36, BREDDE = 389, HOYDE = 219; private final Handler hoved = new Handler(Looper.getMainLooper()); private final ExecutorService bak = Executors.newFixedThreadPool(6);
+    private static final int NATT = KinoActivity.NATT, KANT = 36, BREDDE = 344, HOYDE = 194; private final Handler hoved = new Handler(Looper.getMainLooper()); private final ExecutorService bak = Executors.newFixedThreadPool(6);
     private LinearLayout innhold; private TextView melding; private Rad klipp, halve, likt; private int runde, venter; private boolean noe; private List<Nrk.Program> klippene = new ArrayList<>(); private final Map<String, List<Nrk.Program>> hentet = new HashMap<>();
 
     @Override protected void onCreate(Bundle b) { super.onCreate(b); bygg(); }
@@ -25,7 +25,7 @@ public class VideoActivity extends Skjerm {
         TextView t = tekst("Videoer", 46); t.setPadding(d(4), 0, 0, 0); topp.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout s = new LinearLayout(this); s.setGravity(Gravity.CENTER); s.setPadding(d(28), 0, d(34), 0); GradientDrawable g = new GradientDrawable(); g.setCornerRadius(d(Rad.RUND)); g.setColor(0xFF5C3A4A); s.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x44FFFFFF), g, null)); ImageView i = new ImageView(this); i.setImageResource(R.drawable.sok); LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(d(36), d(36)); ip.rightMargin = d(12); s.addView(i, ip); TextView st = tekst("Søk", 34); st.setIncludeFontPadding(false); s.addView(st); s.setOnClickListener(v -> startActivity(new Intent(this, SokActivity.class).putExtra("forst", "video"))); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, d(80)); sp.rightMargin = d(16); topp.addView(s, sp);
         TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setOnClickListener(v -> finish()); topp.addView(til); rot.addView(topp);
-        ScrollView rull = new ScrollView(this); rull.setVerticalScrollBarEnabled(false); rull.setOverScrollMode(View.OVER_SCROLL_NEVER); innhold = new LinearLayout(this); innhold.setOrientation(LinearLayout.VERTICAL); innhold.setPadding(0, d(8), 0, d(40)); rull.addView(innhold); rot.addView(rull, new LinearLayout.LayoutParams(-1, 0, 1));
+        ScrollView rull = new ScrollView(this); rull.setVerticalScrollBarEnabled(false); rull.setOverScrollMode(View.OVER_SCROLL_NEVER); innhold = new LinearLayout(this); innhold.setOrientation(LinearLayout.VERTICAL); innhold.setPadding(0, d(8), 0, d(110)); rull.addView(innhold); rot.addView(new Pil(rull, false, NATT, d(4), true), new LinearLayout.LayoutParams(-1, 0, 1));
         melding = tekst("Henter videoer …", 34); melding.setGravity(Gravity.CENTER); innhold.addView(melding, new LinearLayout.LayoutParams(-1, d(400))); setContentView(rot); getWindow().setNavigationBarColor(NATT); MenyActivity.rent(this);
         klipp = rad("Korte klipp", 212, 377); halve = rad("Fortsett å se", BREDDE, HOYDE); likt = rad("Det du liker", BREDDE, HOYDE); List<Oppsett.Video> tema = Oppsett.les(this).video; venter = tema.size() + 1;
         bak.execute(() -> { List<Nrk.Program> l = klippene.isEmpty() ? Videoer.klipp(this) : klippene; hoved.post(() -> { if (r != runde || isDestroyed()) return; klippene = l; kom(klipp, l); }); });

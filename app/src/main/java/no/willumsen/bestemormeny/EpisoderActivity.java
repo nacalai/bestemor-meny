@@ -40,15 +40,15 @@ public class EpisoderActivity extends Skjerm {
         TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setOnClickListener(v -> finish()); topp.addView(til); rot.addView(topp);
         if (s == null || s.episoder.isEmpty()) { TextView t = tekst(feilet || s != null ? "Fikk ikke kontakt akkurat nå. Prøv igjen litt senere." : "Henter episoder …", 34); t.setGravity(Gravity.CENTER); rot.addView(t, new LinearLayout.LayoutParams(-1, 0, 1)); vis(rot); return; }
         List<Integer> alle = s.sesonger(); if (alle.size() > 1) rot.addView(sesonger(alle));
-        rull = new ScrollView(this); rull.setVerticalScrollBarEnabled(false); rull.setOverScrollMode(View.OVER_SCROLL_NEVER); rull.setVerticalFadingEdgeEnabled(true); rull.setFadingEdgeLength(d(26)); LinearLayout l = kol(); l.setPadding(d(36), d(18), d(36), d(30)); List<View> v = new ArrayList<>();
+        rull = new ScrollView(this); rull.setVerticalScrollBarEnabled(false); rull.setOverScrollMode(View.OVER_SCROLL_NEVER); rull.setVerticalFadingEdgeEnabled(true); rull.setFadingEdgeLength(d(26)); LinearLayout l = kol(); l.setPadding(d(36), d(18), d(36), d(110)); List<View> v = new ArrayList<>();
         for (Nrk.Program p : i(sesong)) { View e = episode(p); v.add(e); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, d(142)); q.bottomMargin = d(18); l.addView(e, q); }
-        rull.addView(l); rot.addView(rull, new LinearLayout.LayoutParams(-1, 0, 1)); int h = hopp; hopp = -1; rull.post(() -> rull.scrollTo(0, h > 0 && h < v.size() ? Math.max(0, v.get(h).getTop() - d(70)) : h == 0 ? 0 : for_)); vis(rot);
+        rull.addView(l); rot.addView(new Pil(rull, false, KinoActivity.NATT, d(18), true), new LinearLayout.LayoutParams(-1, 0, 1)); int h = hopp; hopp = -1; rull.post(() -> rull.scrollTo(0, h > 0 && h < v.size() ? Math.max(0, v.get(h).getTop() - d(70)) : h == 0 ? 0 : for_)); vis(rot);
     }
     private void vis(View rot) { setContentView(rot); getWindow().setNavigationBarColor(KinoActivity.NATT); MenyActivity.rent(this); }
     private View sesonger(List<Integer> alle) {
         HorizontalScrollView r = new HorizontalScrollView(this); r.setHorizontalScrollBarEnabled(false); r.setOverScrollMode(View.OVER_SCROLL_NEVER); LinearLayout v = new LinearLayout(this); v.setPadding(d(36), d(14), d(20), d(4));
         for (int x : alle) { boolean valgt = x == sesong; TextView t = tekst("Sesong " + x, 30); t.setGravity(Gravity.CENTER); t.setPadding(d(28), 0, d(28), 0); t.setBackground(MenyActivity.flate(this, valgt ? Color.WHITE : KNAPP, Rad.RUND)); if (valgt) t.setTextColor(MenyActivity.PLOMME); t.setSelected(valgt); t.setOnClickListener(w -> { sesong = x; hopp = 0; tegn(); }); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, d(72)); q.rightMargin = d(14); v.addView(t, q); if (valgt) r.post(() -> r.scrollTo(Math.max(0, t.getLeft() - d(300)), 0)); }
-        r.addView(v); return r;
+        r.addView(v); return new Pil(r, true, KinoActivity.NATT, 0, false);
     }
     private View episode(Nrk.Program p) {
         Nrk.Program sett = Nrk.sett(this, p.id); boolean ferdig = sett != null && sett.ferdig, startet = sett != null && !ferdig && sett.sett > 30 && sett.sek > 0, naa = p.id.equals(nesteId) && !ferdig;

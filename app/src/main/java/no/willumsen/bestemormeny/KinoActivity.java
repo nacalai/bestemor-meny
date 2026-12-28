@@ -89,7 +89,7 @@ public class KinoActivity extends Skjerm {
         if (b != null) { LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -1); q.leftMargin = d(18); r.addView(b, q); }
     }
     private void tegnNede() {
-        nede.removeAllViews(); if (lignende.isEmpty()) return; Rad r = new Rad(this, bak, "Mer som dette", 278, 122, 46); List<Rad.Kort> l = new ArrayList<>(); for (Nrk.Program x : lignende) l.add(new Rad.Kort(x.tittel, x.bilde, () -> apne(this, x))); r.sett(l); nede.addView(r);
+        nede.removeAllViews(); if (lignende.isEmpty()) return; Rad r = new Rad(this, bak, "Mer som dette", 262, 115, 46); List<Rad.Kort> l = new ArrayList<>(); for (Nrk.Program x : lignende) l.add(new Rad.Kort(x.tittel, x.bilde, () -> apne(this, x))); r.sett(l); nede.addView(r);
         if (nede.getAlpha() == 1 && nede.getTag() == null) { nede.setTag(1); nede.setAlpha(0f); nede.animate().alpha(1).setDuration(250); }
     }
 
