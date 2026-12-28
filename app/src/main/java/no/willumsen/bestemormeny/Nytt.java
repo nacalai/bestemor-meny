@@ -5,21 +5,20 @@ import java.time.*;
 import java.util.*;
 import org.json.JSONObject;
 
-/** Det som bytter i feltet under «Ring familien». Det meste fyller seg selv: tømming, merkedager og sjakken. Avtaler og bursdager kommer med når familien har lagt dem inn. */
+/** De små linjene på hjemskjermen: avtaler, bursdager, merkedager og tømming i dag eller i morgen. Ellers er det ingen linje. */
 final class Nytt {
-    String ikon, tittel, under = ""; Runnable klikk; boolean haster, lang;
+    String ikon, tittel, under = ""; Runnable klikk; boolean haster;
     private Nytt(String ikon, String tittel, String under, Runnable klikk) { this.ikon = ikon; this.tittel = tittel; this.under = under; this.klikk = klikk; }
 
-    static List<Nytt> finn(Context c, LocalDate idag, JSONObject tomming, int tomDager, List<String> sjakk, int sjakkNr, Runnable nesteSjakk) {
-        List<Nytt> r = new ArrayList<>(); JSONObject lokalt = Lokalt.les(c); LocalTime na = LocalTime.now(Kalender.NORGE); int n = 0;
-        for (int om = 0; om <= 10; om++) { LocalDate d = idag.plusDays(om);
+    static List<Nytt> finn(Context c, LocalDate idag, JSONObject tomming, int tomDager) {
+        List<Nytt> r = new ArrayList<>(); JSONObject lokalt = Lokalt.les(c); LocalTime na = LocalTime.now(Kalender.NORGE);
+        for (int om = 0; om <= 1; om++) { LocalDate d = idag.plusDays(om); String naar = om == 0 ? "i dag" : "i morgen";
             for (Dager.Ting t : Dager.paa(lokalt, tomming, d)) {
-                if (t.slag == Dager.SOPPEL) { if (om > tomDager) continue; Nytt x = new Nytt(t.ikon, om == 0 ? "Tømming i dag" : om == 1 ? "Tømming i morgen" : "Tømming om " + om + " dager", Kalender.stor(t.tekst.replaceFirst("^Tømming: ", "")), () -> c.startActivity(new Intent(c, SoppelActivity.class))); x.haster = om <= 1; r.add(om <= 1 ? 0 : r.size(), x); continue; }
-                if (om > 7 && t.slag != Dager.BURSDAG || n >= 3 || om == 0 && !t.tid.isEmpty() && LocalTime.parse(t.tid.replace('.', ':')).plusHours(1).isBefore(na)) continue; n++;
-                Nytt x = new Nytt(t.ikon, t.tekst, Kalender.naar(d, idag) + (t.tid.isEmpty() ? "" : " klokka " + t.tid), () -> c.startActivity(new Intent(c, VaerActivity.class).putExtra("dato", d.toString()))); x.haster = om == 0; r.add(x);
+                if (t.slag == Dager.SOPPEL) { if (om <= tomDager) r.add(new Nytt(t.ikon, "Tømming " + naar, Kalender.stor(t.tekst.replaceFirst("^Tømming: ", "")).split(",| og ")[0], () -> c.startActivity(new Intent(c, SoppelActivity.class)))); continue; }
+                if (om == 0 && !t.tid.isEmpty()) try { if (LocalTime.parse(t.tid.replace('.', ':')).plusHours(1).isBefore(na)) continue; } catch (DateTimeException ignorert) { }
+                if (om == 1 && t.slag == Dager.MERKE) continue;
+                boolean merke = t.slag == Dager.MERKE, bursdag = t.slag == Dager.BURSDAG; Nytt x = new Nytt(t.ikon, t.tekst + (merke || !t.tid.isEmpty() && om == 0 ? merke ? "" : " i dag" : ""), t.tid.isEmpty() ? merke ? "" : naar : om == 0 ? "klokka " + t.tid.replaceFirst("^0", "").replaceFirst("[.]00$", "") : naar, () -> c.startActivity(new Intent(c, KalenderActivity.class).putExtra("dato", d.toString()))); x.haster = om == 0 && !merke; if (bursdag && om == 0) r.add(0, x); else r.add(x);
             } }
-        for (Sted.Person p : Sted.alle(c)) if (!p.gammelt) r.add(new Nytt(p.ikon, p.ikon.equals("🏠") ? p.navn + " er hjemme" : p.ikon.equals("🚗") ? p.navn + " er på farten" : p.ikon.equals("✈️") ? p.navn + " er i lufta" : p.navn + ": " + p.sted, p.ikon.equals("📍") ? p.avstand : p.sted + ", " + p.avstand.toLowerCase(Locale.ROOT), () -> c.startActivity(new Intent(c, StedActivity.class))));
-        if (!sjakk.isEmpty()) { Nytt x = new Nytt("♟", sjakk.get(Math.floorMod(sjakkNr, sjakk.size())), "", nesteSjakk); x.lang = true; r.add(x); }
         return r;
     }
 }

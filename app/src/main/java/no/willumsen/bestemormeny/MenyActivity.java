@@ -170,7 +170,7 @@ public class MenyActivity extends Skjerm {
         return v;
     }
 
-    private void apne(Oppsett.Flis f) {
+    void apne(Oppsett.Flis f) {
         try {
             if (f.type.equals("nett"))
                 startActivity(new Intent(this, NettActivity.class).putExtra("adresse", f.adresse).putExtra("tekst", f.tekst));
@@ -179,6 +179,7 @@ public class MenyActivity extends Skjerm {
             else if (f.pakke.equals("com.spotify.music") && !Oppsett.les(this).musikk.isEmpty()) startActivity(new Intent(this, TvActivity.class).putExtra("visning", "musikk").putExtra("tittel", f.tekst));
             else if (f.type.equals("vaer")) startActivity(new Intent(this, VaerActivity.class));
             else if (f.type.equals("idag")) startActivity(new Intent(this, VaerActivity.class));
+            else if (f.type.equals("kalender")) startActivity(new Intent(this, KalenderActivity.class));
             else if (f.type.equals("sted")) startActivity(new Intent(this, StedActivity.class));
             else if (f.type.equals("apent")) startActivity(new Intent(this, ApentActivity.class));
             else if (f.type.equals("spill")) startActivity(new Intent(this, SpillActivity.class));

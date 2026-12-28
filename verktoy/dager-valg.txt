@@ -1,0 +1,76 @@
+01-02|1929|USA og Canada blir enige om å ta vare på Niagarafallene|Niagarafallene
+01-03|1957|Det første elektriske armbåndsuret kommer i butikkene|Armbåndsur;Klokke
+01-04|1493|Christofer Columbus setter kursen hjem etter sin første reise til Amerika|Christofer Columbus
+01-07|1610|Galileo Galilei ser månene til Jupiter i kikkerten sin|Galileo Galilei
+01-10|1902|Avisa Nordlys kommer ut for første gang|Nordlys (avis)
+01-19|1977|Det snør i Miami i Florida|Miami
+01-22|1993|Mot i brøstet går på TV for første gang|Mot i brøstet;Nils Vogt;TV 2 Gruppen
+02-04|1932|Vinter-OL åpner i Lake Placid i USA|Vinter-OL 1932;Lake Placid
+02-24|1981|Prins Charles og Diana forlover seg|Diana, fyrstinne av Wales
+02-28|1873|Den norske legen Armauer Hansen oppdager leprabasillen|Gerhard Henrik Armauer Hansen
+03-05|1866|Stortingsbygningen i Oslo blir innviet|Stortingsbygningen
+03-12|1894|Coca-Cola blir solgt på flaske for første gang|Coca-Cola
+03-14|1879|Albert Einstein blir født|Albert Einstein
+03-31|1889|Eiffeltårnet i Paris blir åpnet|Eiffeltårnet
+04-01|1963|Den første James Bond-filmen kommer på kino i Norge|Eldorado kino;Sean Connery
+04-02|1805|Eventyrdikteren H.C. Andersen blir født|H.C. Andersen
+04-14|1784|Kronprins Frederik er bare 16 år når han tar makten i Danmark og Norge|Frederik VI av Danmark og Norge
+04-16|1889|Charlie Chaplin blir født|Charlie Chaplin
+04-19|1956|Filmstjernen Grace Kelly gifter seg med fyrst Rainier av Monaco|Grace Kelly
+04-20|1902|Marie og Pierre Curie klarer å framstille rent radium|Marie Curie
+04-21|1926|Dronning Elizabeth av Storbritannia blir født|Elizabeth II av Storbritannia
+04-24|1961|Regalskipet «Vasa» heves etter 333 år på havets bunn|Regalskipet «Vasa»;Vasaskipet;«Vasa»;Vasamuseet;Vasa (skip)
+04-28|1947|Thor Heyerdahl legger ut på havet med flåten «Kon-Tiki»|«Kon-Tiki»;Kon-Tiki;Kon-Tiki-ekspedisjonen;Thor Heyerdahl
+04-29|2011|Prins William og Kate gifter seg|Catherine, fyrstinne av Wales;Catherine, hertuginne av Cambridge
+05-02|1956|Jarlsbergosten kommer i butikkene|Jarlsberg (ost)
+05-04|1985|Bobbysocks vinner Melodi Grand Prix med «La det swinge»|Bobbysocks
+05-06|1856|Sigmund Freud blir født|Sigmund Freud
+05-07|1824|Beethovens niende symfoni blir spilt for første gang|Ludwig van Beethoven
+05-10|1994|Nelson Mandela blir president i Sør-Afrika|Nelson Mandela
+05-11|1960|Passasjerskipet «France» blir sjøsatt. Senere heter det «Norway»|SS «Norway»
+05-13|1909|Sykkelløpet Giro d’Italia går for første gang|Sykling
+05-18|1910|Halleys komet er nær jorda, og halen lyser på himmelen|Halleys komet
+05-26|1897|Boka om grev Dracula kommer ut|Bram Stoker;Dracula
+05-27|1937|Golden Gate-brua i San Francisco åpner|Golden Gate Bridge;Golden Gate-broen
+05-30|1971|Romsonden Mariner 9 drar mot Mars|Mariner 9;Mars (planet)
+06-04|1783|Brødrene Montgolfier viser fram varmluftsballongen sin|Brødrene Montgolfier;Varmluftsballong
+06-06|1944|De allierte går i land i Normandie|Landgangen i Normandie;Operasjon Overlord;D-dagen
+06-15|1843|Komponisten Edvard Grieg blir født i Bergen|Edvard Grieg
+06-17|1885|Frihetsgudinnen kommer til New York med skip fra Frankrike|Frihetsgudinnen
+06-18|1928|Amelia Earhart er den første kvinnen som flyr over Atlanterhavet|Amelia Earhart
+06-27|1928|Undergrunnsbanen i Oslo blir åpnet av kong Haakon|T-banen i Oslo;Undergrunnsbanen
+07-06|1885|Louis Pasteur gir den første vaksinen mot rabies|Louis Pasteur
+07-08|1497|Vasco da Gama seiler fra Lisboa for å finne sjøveien til India|Vasco da Gama
+07-12|1970|Thor Heyerdahl når Barbados med sivbåten «Ra II»|Thor Heyerdahl
+07-13|1985|Den store konserten Live Aid blir vist på TV over hele verden|Live Aid;Bob Geldof
+07-14|1789|Folket i Paris stormer Bastillen|Stormingen av Bastillen;Bastillen
+07-19|1966|De begynner å bore etter olje i Nordsjøen|Ocean Traveler;Nordsjøen;Oljeplattform
+07-27|1970|Folk slår leir ved Mardøla for å redde fossen|Mardøla-aksjonen;Mardalsfossen;Mardøla
+07-28|1866|Beatrix Potter blir født. Hun skrev om Petter Kanin|Beatrix Potter
+08-04|1944|Anne Frank og familien blir funnet i gjemmestedet i Amsterdam|Anne Frank
+08-11|1999|Folk i Europa ser en total solformørkelse|Solformørkelsen 11. august 1999;Solformørkelse
+08-14|1777|H.C. Ørsted blir født. Han oppdaget at strøm og magneter hører sammen|Hans Christian Ørsted;H.C. Ørsted
+08-18|1969|Den store Woodstock-festivalen i USA er over|Woodstockfestivalen;Woodstock-festivalen;Jimi Hendrix
+08-28|1963|Martin Luther King holder talen «Jeg har en drøm»|Martin Luther King, jr.;Martin Luther King jr.;Martin Luther King
+08-30|1797|Mary Shelley blir født. Hun skrev boka om Frankenstein|Mary Shelley
+09-16|1620|Skipet «Mayflower» seiler fra England til Amerika|«Mayflower»;Mayflower
+09-17|1976|Den første romfergen, «Enterprise», blir vist fram|«Enterprise» (romferge);Enterprise (romferge);Romferge
+09-26|1969|The Beatles gir ut plata «Abbey Road»|The Beatles
+09-27|1825|Verdens første tog med passasjerer og damplokomotiv går i England|Damplokomotiv
+10-09|1825|«Restauration» kommer til New York med de første norske utvandrerne|«Restauration»
+10-21|1833|Alfred Nobel blir født i Stockholm|Alfred Nobel
+10-22|1811|Pianisten og komponisten Franz Liszt blir født|Franz Liszt
+10-29|1969|Den første meldingen blir sendt over det som senere blir internett|Datamaskin
+11-06|1860|Abraham Lincoln blir valgt til president i USA|Abraham Lincoln
+11-07|1867|Marie Curie blir født i Warszawa|Marie Curie
+11-14|1907|Astrid Lindgren blir født i Vimmerby i Sverige|Astrid Lindgren
+11-15|1738|William Herschel blir født. Han oppdaget planeten Uranus|William Herschel
+11-23|1963|Doctor Who går på TV for første gang i England|Doctor Who;BBC
+11-24|1859|Charles Darwin gir ut boka om hvordan artene ble til|Charles Darwin
+12-05|1901|Walt Disney blir født i Chicago|Walt Disney
+12-07|1972|Apollo 17 reiser mot månen og tar det kjente bildet av jordkloden|Apollo 17
+12-09|1916|Skuespilleren Kirk Douglas blir født|Kirk Douglas
+12-18|1892|Balletten «Nøtteknekkeren» blir danset for første gang|Nøtteknekkeren;Pjotr Tsjajkovskij
+12-23|1969|Det blir kjent at det er funnet olje på Ekofisk|Ekofisk;Ekofiskfeltet;Phillips Petroleum Company
+12-25|1642|Isaac Newton blir født|Isaac Newton
+12-28|1895|Folk betaler for å se film på kino for aller første gang, i Paris|Brødrene Lumière

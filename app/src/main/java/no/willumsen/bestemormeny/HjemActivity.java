@@ -16,19 +16,19 @@ import java.util.concurrent.*;
  */
 public class HjemActivity extends MenyActivity {
     private final ExecutorService bak = Executors.newFixedThreadPool(2);
-    private static String[] vaer, borte; private static long vaerHentet;
+    private static String[] vaer; private static long vaerHentet;
     private static org.json.JSONObject tomming; private static long tommingHentet;
     private final Map<String, Bitmap> bilder = new HashMap<>(); private final Set<String> spurt = new HashSet<>();
-    private final Runnable minutt = new Runnable() { @Override public void run() { tegn(); hoved.postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000); } };
+    private final Runnable minutt = new Runnable() { @Override public void run() { hentStort(); hentDagen(); tegn(); hoved.postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000); } };
 
     @Override protected void onCreate(Bundle b) { super.onCreate(b); overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
     @Override protected void onResume() {
-        super.onResume(); hentTomming(); hentSjakk(); hoved.removeCallbacks(bytt); hoved.postDelayed(bytt, BYTT); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::tegn); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
-        if (vaer == null || SystemClock.elapsedRealtime() - vaerHentet > 15 * 60_000) bak.execute(() -> { String[] v = VaerActivity.naa(this), b = VaerActivity.naa(this, 1); if (v != null) hoved.post(() -> { vaer = v; borte = b; vaerHentet = SystemClock.elapsedRealtime(); tegn(); }); });
+        super.onResume(); hentTomming(); hentStort(); hentDagen(); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::tegn); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
+        if (vaer == null || SystemClock.elapsedRealtime() - vaerHentet > 15 * 60_000) bak.execute(() -> { String[] v = VaerActivity.naa(this); if (v != null) hoved.post(() -> { vaer = v; vaerHentet = SystemClock.elapsedRealtime(); tegn(); }); });
     }
     private void hentTomming() { if (tomming == null || SystemClock.elapsedRealtime() - tommingHentet > 3600_000) bak.execute(() -> { org.json.JSONObject t = Lokalt.tomming(this); hoved.post(() -> { tomming = t; tommingHentet = SystemClock.elapsedRealtime(); if (t.length() > 0) tegn(); }); }); }
-    @Override protected void onPause() { hoved.removeCallbacks(minutt); hoved.removeCallbacks(bytt); super.onPause(); }
+    @Override protected void onPause() { hoved.removeCallbacks(minutt); super.onPause(); }
     @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
     @Override long ventMs() { return Oppsett.les(this).hjemSek * 1000L; }
     @Override public void onBackPressed() { bilder(this); }
@@ -43,69 +43,94 @@ public class HjemActivity extends MenyActivity {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) trykker = true; boolean r = super.dispatchTouchEvent(e);
         if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) hoved.postDelayed(() -> { trykker = false; if (venter) { venter = false; tegn(); } }, 250); return r;
     }
+    private long sistTrykket; /** To raske trykk åpner bare én side. */
+    private void trykk(View v, Runnable r) { v.setOnClickListener(x -> { if (SystemClock.elapsedRealtime() - sistTrykket < 1200) return; sistTrykket = SystemClock.elapsedRealtime(); r.run(); }); }
+    private void til(Class<?> k) { startActivity(new Intent(this, k)); }
+
     @Override void tegn() {
         if (trykker) { venter = true; return; } // tegnes siden på nytt midt i et trykk, forsvinner trykket
-        if (isDestroyed()) return; Oppsett o = Oppsett.les(this); LocalDate dag = LocalDate.now(Kalender.NORGE);
-        LinearLayout rot = new LinearLayout(this); rot.setOrientation(LinearLayout.VERTICAL); rot.setPadding(d(24), d(20), d(24), d(20)); rot.setClipChildren(false);
+        if (isDestroyed()) return; Oppsett o = Oppsett.les(this); LocalDate dag = LocalDate.now(Kalender.NORGE); boolean st = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT;
+        LinearLayout rot = new LinearLayout(this); rot.setOrientation(LinearLayout.VERTICAL); rot.setPadding(d(26), d(14), d(26), d(20)); rot.setClipChildren(false);
         LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(18), 0, d(18), 0);
-        TextView n = tekst(Kalender.stor(Kalender.dag(dag)) + " " + Kalender.dato(dag), 40); n.setMaxLines(1); n.setAutoSizeTextTypeUniformWithConfiguration(26, 40, 1, android.util.TypedValue.COMPLEX_UNIT_SP); n.setOnClickListener(x -> startActivity(new Intent(this, VaerActivity.class))); topp.addView(n, new LinearLayout.LayoutParams(0, d(76), 1)); n.setGravity(Gravity.CENTER_VERTICAL);
-        for (int i = 0; i < 2; i++) { String[] w = i == 0 ? vaer : borte; if (w == null || i >= o.steder.size()) continue; final int nr = i;
-            LinearLayout v = new LinearLayout(this); v.setGravity(Gravity.CENTER_VERTICAL); v.setPadding(d(14), 0, d(i == 0 && borte != null ? 12 : 30), 0); if (borte != null) { TextView sn = tekst(o.steder.get(i).navn, 24); sn.setTextColor(0xFF6E5560); sn.setPadding(0, 0, d(8), 0); v.addView(sn); }
-            v.addView(tekst(w[0] + " " + w[1], borte != null ? 34 : 42)); v.setOnClickListener(x -> startActivity(new Intent(this, VaerActivity.class).putExtra("sted", nr))); topp.addView(v, new LinearLayout.LayoutParams(-2, d(76))); }
-        topp.addView(tekst(LocalTime.now(Kalender.NORGE).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), 50)); rot.addView(topp);
+        TextView n = tekst(Kalender.stor(Kalender.dag(dag)) + " " + Kalender.dato(dag), 40); n.setMaxLines(1); n.setGravity(Gravity.CENTER_VERTICAL); n.setAutoSizeTextTypeUniformWithConfiguration(26, 40, 1, android.util.TypedValue.COMPLEX_UNIT_SP); trykk(n, () -> til(KalenderActivity.class)); topp.addView(n, new LinearLayout.LayoutParams(0, d(72), 1));
+        if (vaer != null) { TextView v = tekst(vaer[0] + " " + vaer[1], 40); v.setGravity(Gravity.CENTER); v.setPadding(d(14), 0, d(28), 0); v.setContentDescription("Været: " + vaer[1] + ", " + vaer[2]); trykk(v, () -> til(VaerActivity.class)); topp.addView(v, new LinearLayout.LayoutParams(-2, d(72))); }
+        topp.addView(tekst(LocalTime.now(Kalender.NORGE).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), 52)); rot.addView(topp);
 
-        boolean staende = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT;
-        LinearLayout midt = new LinearLayout(this); midt.setOrientation(staende ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); midt.setClipChildren(false);
-        LinearLayout ring = ark(LinearLayout.VERTICAL); ring.setBackground(flate(this, KORALL, 44)); ImageView tlf = new ImageView(this); tlf.setImageResource(R.drawable.telefon); tlf.setScaleType(ImageView.ScaleType.CENTER); tlf.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); tlf.setBackground(flate(this, 0x33FFFFFF, 90)); ring.addView(tlf, new LinearLayout.LayoutParams(d(168), d(168)));
-        TextView r1 = tekst("Ring familien", 46); r1.setTextColor(Color.WHITE); r1.setGravity(Gravity.CENTER); r1.setPadding(0, d(22), 0, 0); ring.addView(r1); ring.setOnClickListener(v -> KnappService.ringFamilien(this));
-        // Under Ring familien: radioen når den spiller, og feltet med det som er nytt.
-        LinearLayout venstre = new LinearLayout(this); venstre.setOrientation(LinearLayout.VERTICAL); venstre.setClipChildren(false); venstre.addView(ring, lp(-1, 0, 1));
-        if (RadioService.spiller() && RadioService.naa != null) venstre.addView(radio(RadioService.naa), lp(-1, d(116), 0));
-        finnNytt(); felt = null; if (!nytt.isEmpty()) { felt = new FrameLayout(this); felt.setBackground(kort(this)); felt.setElevation(d(5)); felt.setClipToOutline(true); felt.setOutlineSpotShadowColor(0x66B08060); felt.setOutlineAmbientShadowColor(0x44B08060); visNytt(false); venstre.addView(felt, lp(-1, d(166), 0)); }
-        midt.addView(venstre, staende ? new LinearLayout.LayoutParams(-1, 0, 5) : new LinearLayout.LayoutParams(0, -1, 36));
+        LinearLayout midt = new LinearLayout(this); midt.setOrientation(st ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); midt.setClipChildren(false); midt.addView(stort(), st ? lp(-1, 0, 5) : lp(0, -1, 59));
+        LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setClipChildren(false); List<View> linjer = linjer(o, dag); Dagen.Dag dd = Dagen.dag(this, dag); if (!dd.hendt.isEmpty()) h.addView(dagen(dd.hendt.get(0), linjer.size() > 1), lp(-1, 0, 1)); for (View l : linjer) h.addView(l, lp(-1, d(92), 0));
+        midt.addView(h, st ? new LinearLayout.LayoutParams(-1, 0, 5) : new LinearLayout.LayoutParams(0, -1, 41)); rot.addView(midt, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        List<Oppsett.Flis> vis = new ArrayList<>(); for (String id : o.hjemFliser) for (Oppsett.Flis f : o.fliser) if (f.type.equals(id) && vis.size() < 5) vis.add(f);
-        for (Oppsett.Flis f : o.fliser) if (vis.size() < 5 && !vis.contains(f) && !f.type.equals("app") && !f.type.equals("taxi") && !f.type.equals("soppel")) vis.add(f);
-        LinearLayout nett = new LinearLayout(this); nett.setOrientation(LinearLayout.VERTICAL); nett.setClipChildren(false);
-        for (int r = 0; r < 2; r++) { LinearLayout rad = new LinearLayout(this); rad.setClipChildren(false); for (int k = 0; k < 3; k++) { int i = r * 3 + k; rad.addView(i < vis.size() ? flis(vis.get(i), false) : i == 5 ? mer() : new Space(this), lp(0, -1, 1)); } nett.addView(rad, new LinearLayout.LayoutParams(-1, 0, 1)); }
-        List<Nrk.Program> f = Nrk.fortsett(this, false); // lading går foran det hun holder på å se
-        if (Lading.lavt()) { LinearLayout l = Lading.lag(this, "Sett meg til lading, er du snill", "Batteriet er på " + Lading.prosent + " %.", 0xFFD9363E); l.setElevation(d(5)); nett.addView(l, lp(-1, d(146), 0)); }
-        else if (!f.isEmpty()) nett.addView(fortsett(f.get(0)), lp(-1, d(166), 0));
-        midt.addView(nett, staende ? new LinearLayout.LayoutParams(-1, 0, 6) : new LinearLayout.LayoutParams(0, -1, 64)); rot.addView(midt, new LinearLayout.LayoutParams(-1, 0, 1));
-
+        LinearLayout ned = new LinearLayout(this); ned.setClipChildren(false); View ring = ring(st); if (st) rot.addView(ring, lp(-1, d(124), 0)); else ned.addView(ring, lp(0, -1, 2.35f));
+        List<Oppsett.Flis> vis = new ArrayList<>(); for (String id : o.hjemFliser) for (Oppsett.Flis f : o.fliser) if (f.type.equals(id) && vis.size() < 4) vis.add(f);
+        for (Oppsett.Flis f : o.fliser) if (vis.size() < 4 && !vis.contains(f) && Arrays.asList("tv", "radio", "nyheter", "vaer", "video").contains(f.type)) vis.add(f);
+        for (Oppsett.Flis f : vis) ned.addView(knapp(f), lp(0, -1, 1)); ned.addView(mer(), lp(0, -1, 1)); rot.addView(ned, new LinearLayout.LayoutParams(-1, d(st ? 186 : 204)));
         setContentView(rot); rent(this);
     }
-    private View radio(Nrk.Program p) {
-        LinearLayout s = ark(LinearLayout.HORIZONTAL); s.setPadding(d(24), 0, d(14), 0); ImageView w = new ImageView(this); w.setImageDrawable(new Bolge(d(48), KORALL)); w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); s.addView(w);
-        TextView t = tekst(p.tittel, 30); t.setPadding(d(16), 0, d(8), 0); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); s.addView(t, new LinearLayout.LayoutParams(0, -2, 1)); TextView st = pille(this, "Stopp radio", 28, 0); st.setPadding(d(24), 0, d(24), 0); st.setBackground(flate(this, PLOMME, 20)); st.setOnClickListener(v -> { RadioService.stopp(this); hoved.postDelayed(this::tegn, 200); }); s.addView(st);
-        s.setOnClickListener(v -> startActivity(new Intent(this, LydActivity.class))); return s;
+
+    // --- det store kortet: det hun holder på med, ellers det som går nå, ellers et forslag
+    private static Nrk.Program naa, tips; private static long tipsHentet; private boolean henter;
+    private boolean gaar() { long t = System.currentTimeMillis(); return naa != null && naa.start <= t && naa.slutt > t + 3 * 60_000L; }
+    private void hentStort() {
+        if (henter || !Nrk.fortsett(this, false).isEmpty() || gaar() && naa.slutt > System.currentTimeMillis()) return; henter = true;
+        bak.execute(() -> { Nrk.Program k = null, f = tips; List<String> l = Oppsett.les(this).kanaler; if (!l.isEmpty()) k = Nrk.kanal(this, l.get(0));
+            if (f == null || SystemClock.elapsedRealtime() - tipsHentet > 3 * 3600_000L) try { List<Nrk.Program> a = new ArrayList<>(); for (Nrk.Program p : Nrk.side(this, "frontpage")) if (!p.bilde.isEmpty() && a.size() < 12) a.add(p); if (!a.isEmpty()) f = a.get((int) Math.floorMod(System.currentTimeMillis() / (6 * 3600_000L), (long) a.size())); } catch (java.io.IOException | org.json.JSONException | RuntimeException e) { android.util.Log.w("Meny", "Forslag: " + e.getMessage()); }
+            final Nrk.Program k1 = k, f1 = f; hoved.post(() -> { henter = false; if (k1 != null) naa = k1; if (f1 != null && f1 != tips) { tips = f1; tipsHentet = SystemClock.elapsedRealtime(); } tegn(); }); });
     }
-    /** Feltet under Ring familien. Bytter rolig mellom det som er nytt. Er det ingenting, er feltet borte. */
-    private static List<String> sjakk = new ArrayList<>(); private static long sjakkHentet; private static int nr, sjakkNr = -1; private static final long BYTT = 14_000; private FrameLayout felt; private List<Nytt> nytt = new ArrayList<>();
-    private final Runnable bytt = new Runnable() { @Override public void run() { if (felt != null && nytt.size() > 1 && !trykker) { nr++; if (nytt.get(nr % nytt.size()).lang) sjakkNr++; finnNytt(); visNytt(true); } hoved.removeCallbacks(this); hoved.postDelayed(this, BYTT); } };
-    private void hentSjakk() { if (sjakkHentet == 0 || SystemClock.elapsedRealtime() - sjakkHentet > 3600_000) bak.execute(() -> { List<String> s = Sjakk.nytt(this); hoved.post(() -> { sjakkHentet = SystemClock.elapsedRealtime(); boolean ny = !s.equals(sjakk); sjakk = s; if (ny) tegn(); }); }); }
-    private void finnNytt() { Oppsett o = Oppsett.les(this); nytt = Nytt.finn(this, LocalDate.now(Kalender.NORGE), tomming, o.soppelDager, sjakk, sjakkNr, () -> { sjakkNr++; finnNytt(); visNytt(true); hoved.removeCallbacks(bytt); hoved.postDelayed(bytt, BYTT); }); }
-    private void visNytt(boolean mykt) {
-        if (felt == null || nytt.isEmpty()) return; Nytt n = nytt.get(nr % nytt.size()); View gammel = felt.getChildAt(felt.getChildCount() - 1); LinearLayout s = new LinearLayout(this); s.setGravity(Gravity.CENTER_VERTICAL); s.setPadding(d(16), d(8), d(16), d(8));
-        TextView i = tekst(n.ikon, 48); i.setIncludeFontPadding(false); i.setGravity(Gravity.CENTER); s.addView(i, new LinearLayout.LayoutParams(d(68), -2)); LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(d(12), 0, 0, 0);
-        TextView t = tekst(n.tittel, n.lang ? 26 : 32); t.setGravity(Gravity.CENTER_VERTICAL); t.setMaxLines(n.lang ? 4 : 2); t.setAutoSizeTextTypeUniformWithConfiguration(19, n.lang ? 26 : 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP); if (n.haster) t.setTextColor(0xFFA63A2E); h.addView(t, new LinearLayout.LayoutParams(-1, 0, 58));
-        if (!n.under.isEmpty()) { t.setGravity(Gravity.BOTTOM); TextView u = tekst(n.under, 23); u.setTextColor(0xFF6E5560); u.setMaxLines(1); u.setGravity(Gravity.TOP); u.setPadding(0, d(2), 0, 0); u.setAutoSizeTextTypeUniformWithConfiguration(17, 23, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(u, new LinearLayout.LayoutParams(-1, 0, 42)); }
-        s.addView(h, new LinearLayout.LayoutParams(0, -1, 1)); s.setOnClickListener(v -> n.klikk.run()); felt.addView(s, new FrameLayout.LayoutParams(-1, -1)); if (gammel == null) return;
-        if (!mykt) { felt.removeView(gammel); return; } gammel.setOnClickListener(null); gammel.setClickable(false); s.setAlpha(0); gammel.animate().alpha(0).setDuration(350).withEndAction(() -> { felt.removeView(gammel); s.animate().alpha(1).setDuration(450); });
+    private void bilde(ImageView i, String adr) {
+        Bitmap b = bilder.get(adr); if (b != null) i.setImageBitmap(b); else if (!adr.isEmpty() && spurt.add(adr)) bak.execute(() -> { Bitmap x = Nyheter.bilde(adr, 700); hoved.post(() -> { if (x == null) { spurt.remove(adr); return; } bilder.put(adr, x); if (!isDestroyed()) tegn(); }); });
+    }
+    private View stort() {
+        List<Nrk.Program> f = Nrk.fortsett(this, false); Nrk.Program p; String over, navn, under = ""; float del = 0; Runnable apne;
+        if (!f.isEmpty()) {
+            p = f.get(0); if (p.navn.isEmpty() && !p.serie.isEmpty() && spurt.add(p.id)) bak.execute(() -> { if (Nrk.finnNavn(this, p, false)) hoved.post(this::tegn); });
+            over = p.neste ? "Se neste episode" : "Fortsett å se"; navn = p.navn.isEmpty() ? p.tittel : p.navn; long igjen = p.sek - p.sett; under = p.neste ? p.tittel : p.sek > 0 && igjen > 0 ? Nrk.minutter(igjen).replace("min", igjen < 90 ? "minutt" : "minutter").replace(" t", igjen < 7200 ? " time" : " timer") + " igjen" : p.navn.isEmpty() ? "" : p.tittel; if (!p.neste && p.sek > 0) del = Math.max(.03f, p.sett / (float) p.sek); apne = () -> KinoActivity.spill(this, p);
+        } else if (gaar()) { p = naa; over = "Nå på " + p.tittel; navn = p.under.split("\n")[0]; long t = System.currentTimeMillis(); del = (t - p.start) / (float) Math.max(1, p.slutt - p.start); under = "Til klokka " + klokka(p.slutt); apne = () -> KinoActivity.spill(this, p); }
+        else if (tips != null) { p = tips; over = "Kanskje noe for deg"; navn = p.tittel; apne = () -> KinoActivity.apne(this, p); }
+        else { p = null; over = "TV"; navn = "Se på TV"; apne = () -> til(OversiktActivity.class); }
+        LinearLayout s = ark(LinearLayout.VERTICAL); s.setBackground(flate(this, PLOMME, 40)); Utsnitt i = new Utsnitt(this); if (p != null) bilde(i, p.bilde); s.addView(i, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (del > 0) { LinearLayout l = new LinearLayout(this); l.setBackgroundColor(0x55FFFFFF); View fylt = new View(this); fylt.setBackgroundColor(KORALL); l.addView(fylt, new LinearLayout.LayoutParams(0, -1, del)); l.addView(new Space(this), new LinearLayout.LayoutParams(0, -1, Math.max(0, 1 - del))); s.addView(l, new LinearLayout.LayoutParams(-1, d(12))); }
+        LinearLayout rad = new LinearLayout(this), h = new LinearLayout(this); rad.setGravity(Gravity.CENTER_VERTICAL); rad.setPadding(d(30), d(10), d(24), d(12)); h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.CENTER_VERTICAL);
+        TextView a = tekst(over, 25), b = tekst(navn, 40), c = tekst(under, 25); a.setTextColor(0xFFFFB3A3); b.setTextColor(Color.WHITE); c.setTextColor(0xFFF3E3D6); b.setGravity(Gravity.CENTER_VERTICAL); b.setMaxLines(under.isEmpty() ? 2 : 1); b.setEllipsize(TextUtils.TruncateAt.END); b.setAutoSizeTextTypeUniformWithConfiguration(26, 40, 1, android.util.TypedValue.COMPLEX_UNIT_SP); c.setMaxLines(1); c.setEllipsize(TextUtils.TruncateAt.END); for (TextView t : new TextView[]{a, b, c}) t.setIncludeFontPadding(false);
+        h.addView(a); h.addView(b, new LinearLayout.LayoutParams(-1, under.isEmpty() ? d(76) : d(54))); if (!under.isEmpty()) h.addView(c); rad.addView(h, new LinearLayout.LayoutParams(0, -1, 1));
+        ImageView k = new ImageView(this); k.setImageResource(R.drawable.spill); k.setScaleType(ImageView.ScaleType.CENTER); k.setBackground(flate(this, KORALL, 60)); k.setClickable(false); k.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(d(100), d(100)); kp.leftMargin = d(18); rad.addView(k, kp);
+        s.addView(rad, new LinearLayout.LayoutParams(-1, d(136))); s.setContentDescription(over + ": " + navn + ". " + under); trykk(s, apne); return s;
+    }
+    private static String klokka(long ms) { LocalTime t = Instant.ofEpochMilli(ms).atZone(Kalender.NORGE).toLocalTime(); return t.getMinute() == 0 ? String.valueOf(t.getHour()) : String.format(Locale.ROOT, "%d.%02d", t.getHour(), t.getMinute()); }
+
+    // --- på denne dagen
+    private static Bitmap dagbilde; private static LocalDate dagbildeFor; private boolean henterDagen;
+    private void hentDagen() { LocalDate i = LocalDate.now(Kalender.NORGE); if (i.equals(dagbildeFor) || henterDagen) return; Dagen.Dag g = Dagen.dag(this, i); if (g.hendt.isEmpty()) return; henterDagen = true; bak.execute(() -> { Bitmap b = Dagen.bilde(this, g.hendt.get(0)); hoved.post(() -> { henterDagen = false; if (b == null) return; dagbilde = b; dagbildeFor = i; tegn(); }); }); }
+    private View dagen(Dagen.Hendelse x, boolean lite) {
+        LinearLayout v = ark(LinearLayout.VERTICAL); v.setGravity(Gravity.CENTER_VERTICAL); if (LocalDate.now(Kalender.NORGE).equals(dagbildeFor)) { Utsnitt i = new Utsnitt(this); i.setImageBitmap(dagbilde); v.addView(i, new LinearLayout.LayoutParams(-1, 0, 1)); }
+        LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.setPadding(d(26), d(12), d(22), d(14)); TextView a = tekst("På denne dagen i " + x.aar, 24), b = tekst(x.tekst, 28); a.setTextColor(0xFFA63A2E); a.setIncludeFontPadding(false); b.setMaxLines(lite ? 2 : 3); b.setLineSpacing(0, .95f); b.setPadding(0, d(5), 0, 0); if (x.tekst.length() > 62) b.setTextSize(25); b.setEllipsize(TextUtils.TruncateAt.END); t.addView(a); t.addView(b); v.addView(t, new LinearLayout.LayoutParams(-1, -2)); trykk(v, () -> til(DagenActivity.class)); return v;
+    }
+
+    // --- små linjer, bare når det gjelder noe nå. Aldri mer enn to.
+    private List<View> linjer(Oppsett o, LocalDate dag) {
+        List<View> r = new ArrayList<>(); if (Lading.lavt()) r.add(linje("🔋", "Sett meg til lading", Lading.prosent + " %", true, null)); if (RadioService.spiller() && RadioService.naa != null) r.add(radio(RadioService.naa));
+        for (Nytt n : Nytt.finn(this, dag, tomming, o.soppelDager)) if (r.size() < 2) r.add(linje(n.ikon, n.tittel, n.under, n.haster, n.klikk)); return r;
+    }
+    private View linje(String ikon, String s, String hoyre, boolean haster, Runnable r) {
+        LinearLayout v = ark(LinearLayout.HORIZONTAL); v.setGravity(Gravity.CENTER_VERTICAL); v.setPadding(d(22), 0, d(24), 0); TextView i = tekst(ikon, 38); i.setIncludeFontPadding(false); v.addView(i);
+        TextView t = tekst(s, 28); t.setMaxLines(2); t.setGravity(Gravity.CENTER_VERTICAL); t.setPadding(d(16), 0, d(12), 0); t.setAutoSizeTextTypeUniformWithConfiguration(18, 28, 1, android.util.TypedValue.COMPLEX_UNIT_SP); v.addView(t, new LinearLayout.LayoutParams(0, d(78), 1)); TextView h = tekst(hoyre, 27); h.setTextColor(haster ? 0xFFA63A2E : 0xFF6E5560); v.addView(h); if (r != null) trykk(v, r); else v.setClickable(false); return v;
+    }
+    private View radio(Nrk.Program p) {
+        LinearLayout s = ark(LinearLayout.HORIZONTAL); s.setGravity(Gravity.CENTER_VERTICAL); s.setPadding(d(22), 0, d(12), 0); ImageView w = new ImageView(this); w.setImageDrawable(new Bolge(d(42), KORALL)); w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); s.addView(w);
+        TextView t = tekst(p.tittel, 28); t.setPadding(d(14), 0, d(8), 0); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); s.addView(t, new LinearLayout.LayoutParams(0, -2, 1)); TextView st = pille(this, "Stopp", 28, 0); st.setMinHeight(d(68)); st.setPadding(d(28), 0, d(28), 0); st.setBackground(flate(this, PLOMME, 20)); st.setContentDescription("Stopp radioen"); st.setOnClickListener(v -> { RadioService.stopp(this); hoved.postDelayed(this::tegn, 200); }); s.addView(st);
+        trykk(s, () -> til(LydActivity.class)); return s;
+    }
+
+    // --- knappene nederst
+    private View ring(boolean bred) {
+        LinearLayout v = ark(bred ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL); v.setBackground(flate(this, KORALL, 40)); ImageView t = new ImageView(this); t.setImageResource(R.drawable.telefon); t.setScaleType(ImageView.ScaleType.FIT_CENTER); t.setPadding(d(20), d(20), d(20), d(20)); t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); t.setBackground(flate(this, 0x33FFFFFF, 60)); t.setClickable(false); v.addView(t, new LinearLayout.LayoutParams(d(88), d(88)));
+        TextView r = tekst("Ring familien", 42); r.setTextColor(Color.WHITE); r.setGravity(Gravity.CENTER); r.setIncludeFontPadding(false); if (bred) r.setPadding(d(24), 0, 0, 0); else r.setPadding(0, d(14), 0, 0); v.addView(r); trykk(v, () -> KnappService.ringFamilien(this)); return v;
+    }
+    private View knapp(Oppsett.Flis f) {
+        LinearLayout v = ark(LinearLayout.VERTICAL); TextView i = tekst(f.type.equals("vaer") ? "🌦️" : f.ikon, 62); i.setIncludeFontPadding(false); i.setGravity(Gravity.CENTER); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); v.addView(i); String s = f.type.equals("tv") ? "TV" : f.type.equals("radio") ? "Radio" : f.type.equals("video") ? "Videoer" : f.tekst;
+        TextView t = tekst(s, 30); t.setGravity(Gravity.CENTER); t.setMaxLines(1); t.setIncludeFontPadding(false); t.setPadding(0, d(12), 0, 0); v.addView(t); v.setContentDescription(s); trykk(v, () -> apne(f)); return v;
     }
     private View mer() {
-        LinearLayout v = ark(LinearLayout.VERTICAL); v.setBackground(flate(this, PLOMME, 40)); ImageView i = new ImageView(this); i.setImageResource(R.drawable.rutenett); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); v.addView(i, new LinearLayout.LayoutParams(d(74), d(88)));
-        TextView t = tekst("Mer", 30); t.setTextColor(Color.WHITE); t.setGravity(Gravity.CENTER); t.setPadding(0, d(12), 0, 0); v.addView(t); v.setOnClickListener(x -> startActivity(new Intent(this, MenyActivity.class))); return v;
-    }
-    private View fortsett(Nrk.Program p) {
-        LinearLayout s = ark(LinearLayout.HORIZONTAL); s.setBackground(flate(this, PLOMME, 40)); s.setGravity(Gravity.CENTER_VERTICAL); ImageView i = new ImageView(this); i.setScaleType(ImageView.ScaleType.CENTER_CROP); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); s.addView(i, new LinearLayout.LayoutParams(d(212), -1));
-        Bitmap b = bilder.get(p.bilde); if (b != null) i.setImageBitmap(b); else if (!p.bilde.isEmpty() && spurt.add(p.bilde)) bak.execute(() -> { Bitmap x = Nyheter.bilde(p.bilde); if (x != null) hoved.post(() -> { bilder.put(p.bilde, x); if (!isDestroyed()) i.setImageBitmap(x); }); });
-        if (p.navn.isEmpty() && !p.serie.isEmpty() && spurt.add(p.id)) bak.execute(() -> { if (Nrk.finnNavn(this, p, false)) hoved.post(this::tegn); });
-        LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(d(24), 0, d(18), 0);
-        TextView o = tekst(p.neste ? "Se neste episode" : "Fortsett å se", 40); o.setTextColor(Color.WHITE); o.setIncludeFontPadding(false); h.addView(o);
-        TextView t = tekst(p.navn.isEmpty() ? p.tittel : p.neste ? p.navn + ": " + p.tittel : p.navn, 26); t.setTextColor(0xFFF3E3D6); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); t.setGravity(Gravity.CENTER_VERTICAL); t.setAutoSizeTextTypeUniformWithConfiguration(20, 27, 1, android.util.TypedValue.COMPLEX_UNIT_SP); h.addView(t, new LinearLayout.LayoutParams(-1, d(42)));
-        LinearLayout l = new LinearLayout(this); l.setBackground(flate(this, 0x66FFFFFF, 8)); l.setClipToOutline(true); View fylt = new View(this); fylt.setBackgroundColor(KORALL); l.addView(fylt, new LinearLayout.LayoutParams(0, -1, Math.max(p.sett, p.sek / 40f))); l.addView(new Space(this), new LinearLayout.LayoutParams(0, -1, Math.max(0, p.sek - p.sett))); LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, d(16)); q.topMargin = d(10); if (p.sett > 0) h.addView(l, q); s.addView(h, new LinearLayout.LayoutParams(0, -2, 1));
-        ImageView k = new ImageView(this); k.setImageResource(R.drawable.spill); k.setScaleType(ImageView.ScaleType.CENTER); k.setBackground(flate(this, KORALL, 50)); k.setClickable(false); k.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(d(96), d(96)); kp.rightMargin = d(24); s.addView(k, kp);
-        s.setContentDescription("Fortsett å se " + (p.navn.isEmpty() ? p.tittel : p.navn)); s.setOnClickListener(v -> { try { startActivity(new Intent(this, SpillerActivity.class).putExtra("program", p.json().toString())); } catch (org.json.JSONException ignorert) { } }); return s;
+        LinearLayout v = ark(LinearLayout.VERTICAL); v.setBackground(flate(this, PLOMME, 40)); ImageView i = new ImageView(this); i.setImageResource(R.drawable.rutenett); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); v.addView(i, new LinearLayout.LayoutParams(d(70), d(72)));
+        TextView t = tekst("Mer", 30); t.setTextColor(Color.WHITE); t.setGravity(Gravity.CENTER); t.setIncludeFontPadding(false); t.setPadding(0, d(12), 0, 0); v.addView(t); trykk(v, () -> til(MenyActivity.class)); return v;
     }
 }

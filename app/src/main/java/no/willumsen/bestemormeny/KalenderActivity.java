@@ -15,7 +15,7 @@ import org.json.JSONObject;
 public class KalenderActivity extends Side {
     private final ExecutorService bak = Executors.newSingleThreadExecutor(); private JSONObject tomming = new JSONObject(); private YearMonth mnd; private LocalDate valgt; private Bitmap bilde; private String bildeFil = ""; private GestureDetector dra;
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); mnd = b != null ? YearMonth.parse(b.getString("mnd")) : YearMonth.now(Kalender.NORGE); if (b != null && b.getString("dato") != null) valgt = LocalDate.parse(b.getString("dato"));
+        super.onCreate(b); mnd = b != null ? YearMonth.parse(b.getString("mnd")) : YearMonth.now(Kalender.NORGE); if (b != null && b.getString("dato") != null) valgt = LocalDate.parse(b.getString("dato")); String s = getIntent().getStringExtra("dato"); if (b == null && s != null) { valgt = LocalDate.parse(s); mnd = YearMonth.from(valgt); }
         dra = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() { @Override public boolean onFling(MotionEvent a, MotionEvent e, float vx, float vy) { if (a == null || Math.abs(e.getX() - a.getX()) < d(110) || Math.abs(vx) < Math.abs(vy) * 1.5f) return false; bla(vx < 0 ? 1 : -1); return true; } });
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("mnd", mnd.toString()); if (valgt != null) b.putString("dato", valgt.toString()); }
