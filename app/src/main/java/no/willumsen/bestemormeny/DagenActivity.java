@@ -12,7 +12,7 @@ import java.util.concurrent.*;
 /** På denne dagen: ett bilde, en kort tekst, hele artikkelen for den som vil lese mer, og resten av det som hendte samme dato. */
 public class DagenActivity extends Side {
     private final ExecutorService bak = Executors.newFixedThreadPool(2); private LocalDate dato; private Dagen.Dag dag; private int nr = 0; private boolean liste; private String kort, reserve = ""; private Bitmap bilde; private int hentet = -1;
-    @Override protected void onCreate(Bundle b) { super.onCreate(b); dato = LocalDate.now(Kalender.NORGE); if (b != null) { dato = LocalDate.parse(b.getString("dato")); nr = b.getInt("nr"); liste = b.getBoolean("liste"); } dag = Dagen.dag(this, dato); if (dag.hendt.isEmpty()) finish(); }
+    @Override protected void onCreate(Bundle b) { super.onCreate(b); dato = Dev.dag(this); if (b != null) { dato = LocalDate.parse(b.getString("dato")); nr = b.getInt("nr"); liste = b.getBoolean("liste"); } dag = Dagen.dag(this, dato); if (dag.hendt.isEmpty()) finish(); }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("dato", dato.toString()); b.putInt("nr", nr); b.putBoolean("liste", liste); }
     @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
     /** Lista ligger mellom: fra en av de andre går hun tilbake til lista, og derfra til den første. */

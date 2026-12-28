@@ -46,7 +46,8 @@ public class MenyActivity extends Skjerm {
         Oppsett o = Oppsett.les(this);
         minutter = o.tilbakeEtterMin;
         List<Oppsett.Flis> vis = new ArrayList<>();
-        for (Oppsett.Flis f : o.fliser) if (!f.type.equals("sted") || Sted.noen(this)) // vises bare når noen deler
+        for (Oppsett.Flis f : o.fliser) if (o.egetHjem && HjemActivity.paaHjem(o).contains(f)) continue; // står allerede på hjemskjermen
+            else if (!f.type.equals("sted") || Sted.noen(this)) // vises bare når noen deler
             if (f.type.equals("taxi") && (Lokalt.les(this).optString("telefon").isEmpty() || Lokalt.les(this).optString("adresse").isEmpty())) continue; // vises først når den er satt opp
             else if (f.type.equals("soppel") && Lokalt.les(this).optString("adresse").isEmpty()) continue;
             else if (!f.type.equals("app") || getPackageManager().getLaunchIntentForPackage(f.pakke) != null) vis.add(f);
@@ -77,7 +78,7 @@ public class MenyActivity extends Skjerm {
         rot.addView(topp);
 
         boolean staende = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT;
-        int onsket = vis.size() > 9 ? o.kolonner + 1 : o.kolonner; // plass til fire i bredden når det er mange
+        int onsket = vis.size() > 9 || vis.size() == 8 || vis.size() == 7 ? o.kolonner + 1 : o.kolonner; // plass til fire i bredden når det er mange
         int kol = Math.max(1, Math.min(staende ? Math.min(vis.size() > 9 ? 3 : 2, onsket) : onsket, Math.max(1, vis.size())));
         int rader = (vis.size() + kol - 1) / kol;
         LinearLayout rutenett = new LinearLayout(this);
@@ -86,7 +87,7 @@ public class MenyActivity extends Skjerm {
             LinearLayout rad = new LinearLayout(this);
             for (int k = 0; k < kol; k++) {
                 int i = r * kol + k;
-                View v = i < vis.size() ? flis(vis.get(i), rader <= 2 && kol <= 3) : new Space(this);
+                View v = i < vis.size() ? flis(vis.get(i), rader <= 2) : new Space(this);
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
                 p.setMargins(dp(this, 12), dp(this, 12), dp(this, 12), dp(this, 12));
                 rad.addView(v, p);

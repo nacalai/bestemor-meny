@@ -47,6 +47,11 @@ public class HjemActivity extends MenyActivity {
     private void trykk(View v, Runnable r) { v.setOnClickListener(x -> { if (SystemClock.elapsedRealtime() - sistTrykket < 1200) return; sistTrykket = SystemClock.elapsedRealtime(); r.run(); }); }
     private void til(Class<?> k) { startActivity(new Intent(this, k)); }
 
+    /** De fire knappene ved siden av «Ring familien». De står ikke under «Mer» også. */
+    static List<Oppsett.Flis> paaHjem(Oppsett o) {
+        List<Oppsett.Flis> vis = new ArrayList<>(); for (String id : o.hjemFliser) for (Oppsett.Flis f : o.fliser) if (f.type.equals(id) && vis.size() < 4) vis.add(f);
+        for (Oppsett.Flis f : o.fliser) if (vis.size() < 4 && !vis.contains(f) && Arrays.asList("tv", "radio", "nyheter", "vaer", "video").contains(f.type)) vis.add(f); return vis;
+    }
     @Override void tegn() {
         if (trykker) { venter = true; return; } // tegnes siden på nytt midt i et trykk, forsvinner trykket
         if (isDestroyed()) return; Oppsett o = Oppsett.les(this); LocalDate dag = LocalDate.now(Kalender.NORGE); boolean st = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT;
@@ -57,21 +62,20 @@ public class HjemActivity extends MenyActivity {
         topp.addView(tekst(LocalTime.now(Kalender.NORGE).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), 52)); rot.addView(topp);
 
         LinearLayout midt = new LinearLayout(this); midt.setOrientation(st ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); midt.setClipChildren(false); midt.addView(stort(), st ? lp(-1, 0, 5) : lp(0, -1, 59));
-        LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setClipChildren(false); List<View> linjer = linjer(o, dag); Dagen.Dag dd = Dagen.dag(this, dag); if (!dd.hendt.isEmpty()) h.addView(dagen(dd.hendt.get(0), linjer.size() > 1), lp(-1, 0, 1)); for (View l : linjer) h.addView(l, lp(-1, d(92), 0));
+        LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setClipChildren(false); List<View> linjer = linjer(o, dag); Dagen.Dag dd = Dagen.dag(this, Dev.dag(this)); if (!dd.hendt.isEmpty()) h.addView(dagen(dd.hendt.get(0), linjer.size() > 1), lp(-1, 0, 1)); for (View l : linjer) h.addView(l, lp(-1, d(92), 0));
         midt.addView(h, st ? new LinearLayout.LayoutParams(-1, 0, 5) : new LinearLayout.LayoutParams(0, -1, 41)); rot.addView(midt, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout ned = new LinearLayout(this); ned.setClipChildren(false); View ring = ring(st); if (st) rot.addView(ring, lp(-1, d(124), 0)); else ned.addView(ring, lp(0, -1, 2.35f));
-        List<Oppsett.Flis> vis = new ArrayList<>(); for (String id : o.hjemFliser) for (Oppsett.Flis f : o.fliser) if (f.type.equals(id) && vis.size() < 4) vis.add(f);
-        for (Oppsett.Flis f : o.fliser) if (vis.size() < 4 && !vis.contains(f) && Arrays.asList("tv", "radio", "nyheter", "vaer", "video").contains(f.type)) vis.add(f);
-        for (Oppsett.Flis f : vis) ned.addView(knapp(f), lp(0, -1, 1)); ned.addView(mer(), lp(0, -1, 1)); rot.addView(ned, new LinearLayout.LayoutParams(-1, d(st ? 180 : 188)));
+        for (Oppsett.Flis f : paaHjem(o)) ned.addView(knapp(f), lp(0, -1, 1)); ned.addView(mer(), lp(0, -1, 1)); rot.addView(ned, new LinearLayout.LayoutParams(-1, d(st ? 180 : 188)));
         setContentView(rot); rent(this);
     }
 
     // --- det store kortet: det hun holder på med, ellers det som går nå, ellers et forslag
     private static Nrk.Program naa, tips; private static long tipsHentet; private boolean henter;
+    private List<Nrk.Program> paaVent() { return Dev.prove(this, "stort").isEmpty() ? Nrk.fortsett(this, false) : new ArrayList<>(); }
     private boolean gaar() { long t = System.currentTimeMillis(); return naa != null && naa.start <= t && naa.slutt > t + 3 * 60_000L; }
     private void hentStort() {
-        if (henter || !Nrk.fortsett(this, false).isEmpty() || gaar() && naa.slutt > System.currentTimeMillis()) return; henter = true;
+        if (henter || !paaVent().isEmpty() || gaar() && Dev.prove(this, "stort").isEmpty()) return; henter = true;
         bak.execute(() -> { Nrk.Program k = null, f = tips; List<String> l = Oppsett.les(this).kanaler; if (!l.isEmpty()) k = Nrk.kanal(this, l.get(0));
             if (f == null || SystemClock.elapsedRealtime() - tipsHentet > 3 * 3600_000L) try { List<Nrk.Program> a = new ArrayList<>(); for (Nrk.Program p : Nrk.side(this, "frontpage")) if (!p.bilde.isEmpty() && a.size() < 12) a.add(p); if (!a.isEmpty()) f = a.get((int) Math.floorMod(System.currentTimeMillis() / (6 * 3600_000L), (long) a.size())); } catch (java.io.IOException | org.json.JSONException | RuntimeException e) { android.util.Log.w("Meny", "Forslag: " + e.getMessage()); }
             final Nrk.Program k1 = k, f1 = f; hoved.post(() -> { henter = false; if (k1 != null) naa = k1; if (f1 != null && f1 != tips) { tips = f1; tipsHentet = SystemClock.elapsedRealtime(); } tegn(); }); });
@@ -80,11 +84,11 @@ public class HjemActivity extends MenyActivity {
         Bitmap b = bilder.get(adr); if (b != null) i.setImageBitmap(b); else if (!adr.isEmpty() && spurt.add(adr)) bak.execute(() -> { Bitmap x = Nyheter.bilde(adr, 700); hoved.post(() -> { if (x == null) { spurt.remove(adr); return; } bilder.put(adr, x); if (!isDestroyed()) tegn(); }); });
     }
     private View stort() {
-        List<Nrk.Program> f = Nrk.fortsett(this, false); Nrk.Program p; String over, navn, under = ""; float del = 0; Runnable apne;
+        List<Nrk.Program> f = paaVent(); Nrk.Program p; String over, navn, under = ""; float del = 0; Runnable apne;
         if (!f.isEmpty()) {
             p = f.get(0); if (p.navn.isEmpty() && !p.serie.isEmpty() && spurt.add(p.id)) bak.execute(() -> { if (Nrk.finnNavn(this, p, false)) hoved.post(this::tegn); });
             over = p.neste ? "Se neste episode" : "Fortsett å se"; navn = p.navn.isEmpty() ? p.tittel : p.navn; long igjen = p.sek - p.sett; under = p.neste ? p.tittel : p.sek > 0 && igjen > 0 ? Nrk.minutter(igjen).replace("min", igjen < 90 ? "minutt" : "minutter").replace(" t", igjen < 7200 ? " time" : " timer") + " igjen" : p.navn.isEmpty() ? "" : p.tittel; if (!p.neste && p.sek > 0) del = Math.max(.03f, p.sett / (float) p.sek); apne = () -> KinoActivity.spill(this, p);
-        } else if (gaar()) { p = naa; over = "Nå på " + p.tittel; navn = p.under.split("\n")[0]; long t = System.currentTimeMillis(); del = (t - p.start) / (float) Math.max(1, p.slutt - p.start); under = "Til klokka " + klokka(p.slutt); apne = () -> KinoActivity.spill(this, p); }
+        } else if (gaar() && !Dev.prove(this, "stort").equals("tips")) { p = naa; over = "Nå på " + p.tittel; navn = p.under.split("\n")[0]; long t = System.currentTimeMillis(); del = (t - p.start) / (float) Math.max(1, p.slutt - p.start); under = "Til klokka " + klokka(p.slutt); apne = () -> KinoActivity.spill(this, p); }
         else if (tips != null) { p = tips; over = "Kanskje noe for deg"; navn = p.tittel; apne = () -> KinoActivity.apne(this, p); }
         else { p = null; over = "TV"; navn = "Se på TV"; apne = () -> til(OversiktActivity.class); }
         LinearLayout s = ark(LinearLayout.VERTICAL); s.setBackground(flate(this, PLOMME, 40)); Utsnitt i = new Utsnitt(this); i.liggende = .55f; if (p != null) bilde(i, p.bilde); s.addView(i, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -99,9 +103,9 @@ public class HjemActivity extends MenyActivity {
 
     // --- på denne dagen
     private static Bitmap dagbilde; private static LocalDate dagbildeFor; private boolean henterDagen;
-    private void hentDagen() { LocalDate i = LocalDate.now(Kalender.NORGE); if (i.equals(dagbildeFor) || henterDagen) return; Dagen.Dag g = Dagen.dag(this, i); if (g.hendt.isEmpty()) return; henterDagen = true; bak.execute(() -> { Bitmap b = Dagen.bilde(this, g.hendt.get(0)); hoved.post(() -> { henterDagen = false; if (b == null) return; dagbilde = b; dagbildeFor = i; tegn(); }); }); }
+    private void hentDagen() { LocalDate i = Dev.dag(this); if (i.equals(dagbildeFor) || henterDagen) return; Dagen.Dag g = Dagen.dag(this, i); if (g.hendt.isEmpty()) return; henterDagen = true; bak.execute(() -> { Bitmap b = Dagen.bilde(this, g.hendt.get(0)); hoved.post(() -> { henterDagen = false; if (b == null) return; dagbilde = b; dagbildeFor = i; tegn(); }); }); }
     private View dagen(Dagen.Hendelse x, boolean lite) {
-        LinearLayout v = ark(LinearLayout.VERTICAL); v.setGravity(Gravity.CENTER_VERTICAL); if (LocalDate.now(Kalender.NORGE).equals(dagbildeFor)) { Utsnitt i = new Utsnitt(this); i.setImageBitmap(dagbilde); v.addView(i, new LinearLayout.LayoutParams(-1, 0, 1)); }
+        LinearLayout v = ark(LinearLayout.VERTICAL); v.setGravity(Gravity.CENTER_VERTICAL); if (Dev.dag(this).equals(dagbildeFor)) { Utsnitt i = new Utsnitt(this); i.setImageBitmap(dagbilde); v.addView(i, new LinearLayout.LayoutParams(-1, 0, 1)); }
         LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.setPadding(d(26), d(12), d(22), d(14)); TextView a = tekst("På denne dagen i " + x.aar, 24), b = tekst(x.tekst, 28); a.setTextColor(0xFFA63A2E); a.setIncludeFontPadding(false); b.setMaxLines(lite ? 2 : 3); b.setLineSpacing(0, .95f); b.setPadding(0, d(5), 0, 0); if (x.tekst.length() > 62) b.setTextSize(25); b.setEllipsize(TextUtils.TruncateAt.END); t.addView(a); t.addView(b); v.addView(t, new LinearLayout.LayoutParams(-1, -2)); trykk(v, () -> til(DagenActivity.class)); return v;
     }
 

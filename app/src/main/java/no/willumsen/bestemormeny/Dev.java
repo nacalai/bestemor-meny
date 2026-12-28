@@ -28,4 +28,7 @@ final class Dev {
         c.getPackageManager().setComponentEnabledSetting(new ComponentName(c, BestemorSkjermActivity.class),
             pa(c) ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
     }
+    /** Bare på testnettbrettet: vis hjemskjermen slik den er i en annen situasjon («kanal», «tips») eller på en annen dato. */
+    static String prove(android.content.Context c, String hva) { try { android.content.ContentResolver r = c.getContentResolver(); String s = android.provider.Settings.Global.getInt(r, "bestemor_dev", 0) == 1 ? android.provider.Settings.Global.getString(r, "bestemor_" + hva) : null; return s == null ? "" : s; } catch (RuntimeException e) { return ""; } }
+    static java.time.LocalDate dag(android.content.Context c) { String s = prove(c, "dato"); try { if (!s.isEmpty()) return java.time.LocalDate.parse(s); } catch (java.time.DateTimeException ignorert) { } return java.time.LocalDate.now(Kalender.NORGE); }
 }
