@@ -34,7 +34,7 @@ final class Pil extends FrameLayout {
     private void oppdater() {
         if (plass() == 0 || !isShown()) return; boolean mer = lengde() - plass() - naa() > d(24);
         if (bort) { fram.vis(mer); tilbake.vis(naa() > d(24)); if (mer && naa() == 0 && System.currentTimeMillis() - dyttet > 20 * 3600_000L) { dyttet = System.currentTimeMillis(); postDelayed(this::dytt, 1200); } }
-        else { boolean snu = !mer && opp && naa() > plass() / 2; fram.snu(snu); fram.vis(mer || snu); }
+        else { if (plass() < d(300)) mer = false; /* tastaturet er oppe: pilen ville dekket forslagene */ boolean snu = !mer && opp && naa() > plass() / 2; fram.snu(snu); fram.vis(mer || snu); }
     }
     private void dytt() { if (naa() != 0 || !isAttachedToWindow() || gang != null && gang.isRunning()) return; gang = ObjectAnimator.ofInt(rull, "scrollX", 0, d(70), 0); gang.setDuration(1100); gang.start(); }
     private void til(int m) { m = Math.max(0, Math.min(m, lengde() - plass())); maal = m; if (gang != null) gang.cancel(); gang = ObjectAnimator.ofInt(rull, bort ? "scrollX" : "scrollY", naa(), m); gang.setDuration(480); gang.setInterpolator(new DecelerateInterpolator(1.6f)); gang.start(); }
