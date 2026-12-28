@@ -112,6 +112,8 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".VaerActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".RundeActivity" android:exported="false" android:taskAffinity=".meny"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".NyheterActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".NettActivity" android:exported="false" android:taskAffinity=".meny"

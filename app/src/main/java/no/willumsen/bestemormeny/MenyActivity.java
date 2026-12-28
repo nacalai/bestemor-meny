@@ -189,7 +189,7 @@ public class MenyActivity extends Skjerm {
             else if (f.type.equals("video")) startActivity(new Intent(this, VideoActivity.class));
             else if (f.type.equals("spor")) startActivity(new Intent(this, SporActivity.class));
             else if (f.type.equals("taxi")) startActivity(new Intent(this, TaxiActivity.class));
-            else if (f.type.equals("nyheter")) startActivity(new Intent(this, NyheterActivity.class));
+            else if (f.type.equals("nyheter")) startActivity(new Intent(this, RundeActivity.class));
             else
                 startActivity(Objects.requireNonNull(getPackageManager().getLaunchIntentForPackage(f.pakke)));
         } catch (RuntimeException e) { Toast.makeText(this, "Det gikk ikke å åpne " + f.tekst, Toast.LENGTH_LONG).show(); }

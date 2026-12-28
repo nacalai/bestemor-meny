@@ -16,7 +16,7 @@ import org.xmlpull.v1.*;
 
 /** Leser RSS fra avisene og slår dem sammen, nyeste først. Siste liste lagres, så siden aldri står tom. */
 final class Nyheter {
-    static final class Sak { String tittel, lenke, kilde, bilde = "", gruppe = "", logo = ""; volatile boolean sjekketBilde; long tid; boolean abonnement; }
+    static final class Sak { String tittel, lenke, kilde, bilde = "", gruppe = "", logo = "", ingress = ""; int plass; volatile boolean sjekketBilde; long tid; boolean abonnement; }
     private static final int MAKS = 160;
 
     static byte[] last(String adr, int maks) throws IOException {
@@ -38,7 +38,7 @@ final class Nyheter {
         Sak s = null; int bredde = 0;
         for (int e = p.getEventType(); e != XmlPullParser.END_DOCUMENT; e = p.next()) {
             if (e == XmlPullParser.END_TAG && p.getName().equals("item") && s != null) {
-                if (s.tittel != null && s.lenke != null && s.lenke.startsWith("https://www.") && !s.lenke.contains("/pluss/") && !s.lenke.contains("/video/") && s.tid > 0) r.add(s);
+                if (s.tittel != null && s.lenke != null && s.lenke.startsWith("https://www.") && !s.lenke.contains("/pluss/") && !s.lenke.contains("/video/") && s.tid > 0) { s.plass = r.size(); r.add(s); }
                 s = null;
             }
             if (e != XmlPullParser.START_TAG) continue;
@@ -48,6 +48,7 @@ final class Nyheter {
             switch (n) {
                 case "title": s.tittel = Html.fromHtml(p.nextText(), Html.FROM_HTML_MODE_LEGACY).toString().trim(); break;
                 case "link": s.lenke = p.nextText().trim().replaceFirst("^http:", "https:").replaceFirst("[?&]utm_medium=rss$", ""); break;
+                case "description": s.ingress = Html.fromHtml(p.nextText(), Html.FROM_HTML_MODE_LEGACY).toString().replaceAll("\\s+", " ").trim(); if (s.ingress.length() > 300) s.ingress = s.ingress.substring(0, 300); break;
                 case "pubDate": s.tid = dato(p.nextText().trim()); break;
                 case "enclosure": case "media:content": case "media:thumbnail": {
                     String u = p.getAttributeValue(null, "url"), type = p.getAttributeValue(null, "type");
@@ -76,7 +77,7 @@ final class Nyheter {
             JSONArray a = new JSONArray(new String(Files.readAllBytes(fil(c).toPath()), StandardCharsets.UTF_8));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i); Sak s = new Sak();
-                s.tittel = o.getString("t"); s.lenke = o.getString("l"); s.kilde = o.getString("k"); s.bilde = ekte(o.getString("b")); s.tid = o.getLong("d"); s.abonnement = o.optBoolean("a"); s.logo = o.optString("g"); s.gruppe = o.optString("r");
+                s.tittel = o.getString("t"); s.lenke = o.getString("l"); s.kilde = o.getString("k"); s.bilde = ekte(o.getString("b")); s.tid = o.getLong("d"); s.abonnement = o.optBoolean("a"); s.logo = o.optString("g"); s.gruppe = o.optString("r"); s.ingress = o.optString("i"); s.plass = o.optInt("p", 50);
                 if (!s.abonnement && c.getSharedPreferences("laste", Context.MODE_PRIVATE).getBoolean(s.lenke, false)) continue;
                 r.add(s);
             }
@@ -107,7 +108,7 @@ final class Nyheter {
         if (r.isEmpty()) return gamle;
         try {
             JSONArray a = new JSONArray();
-            for (Sak s : r) a.put(new JSONObject().put("t", s.tittel).put("l", s.lenke).put("k", s.kilde).put("b", s.bilde).put("d", s.tid).put("a", s.abonnement).put("g", s.logo).put("r", s.gruppe));
+            for (Sak s : r) a.put(new JSONObject().put("t", s.tittel).put("l", s.lenke).put("k", s.kilde).put("b", s.bilde).put("d", s.tid).put("a", s.abonnement).put("g", s.logo).put("r", s.gruppe).put("i", s.ingress).put("p", s.plass));
             Files.write(fil(c).toPath(), a.toString().getBytes(StandardCharsets.UTF_8));
         } catch (IOException | JSONException ignorert) { }
         return r;
