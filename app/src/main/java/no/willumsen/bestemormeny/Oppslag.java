@@ -11,7 +11,7 @@ import org.json.*;
 final class Oppslag {
     static final class Side { String tittel = "", navn = "", tekst = "", bilde = "", svar = ""; final List<String[]> fakta = new ArrayList<>(); }
     private static final String WIKI = "https://no.wikipedia.org/w/api.php?format=json&formatversion=2&action=query";
-    static String filsti(String navn, int bredde) { return navn.isEmpty() ? "" : "https://no.wikipedia.org/wiki/Spesial:Filsti/" + kod(navn) + "?width=" + bredde; }
+    static String filsti(String navn, int bredde) { return navn.isEmpty() ? "" : "https://no.wikipedia.org/wiki/Spesial:Filsti/" + kod(navn) + "?width=" + bredde + "&v=2"; }
     private static String kod(String s) { try { return URLEncoder.encode(s, "UTF-8").replace("+", "%20"); } catch (java.io.UnsupportedEncodingException e) { throw new IllegalStateException(e); } }
     private static JSONObject hent(String u) throws IOException, JSONException { return new JSONObject(new String(Nyheter.last(u, 4_000_000), StandardCharsets.UTF_8)); }
 
