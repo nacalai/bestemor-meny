@@ -145,7 +145,7 @@ public class VaerActivity extends Skjerm {
     /** Hvordan det er i Oslo, over byen i silhuett. */
     private View oslo(ZonedDateTime na) {
         Oppsett.Sted x = o.steder.get(1); LinearLayout v = new LinearLayout(this); v.setGravity(Gravity.CENTER_VERTICAL); v.setPadding(d(22), 0, d(20), 0); boolean natt = na.getHour() < 8 || na.getHour() >= 16 && (na.getMonthValue() < 4 || na.getMonthValue() > 9) || na.getHour() >= 21; v.setBackground(new Skyline(natt, d(24))); v.setClipToOutline(true); v.setElevation(d(5)); v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060);
-        int f = natt ? Color.WHITE : MenyActivity.PLOMME; TextView a = tekst(x.navn, 27), b = tekst(borte[0] + " " + borte[1], 34); a.setTextColor(f); b.setTextColor(f); for (TextView t : new TextView[]{a, b}) { t.setIncludeFontPadding(false); t.setPadding(0, 0, 0, d(30)); t.setShadowLayer(d(5), 0, d(1), natt ? 0x99000000 : 0xCCFFFFFF); } v.addView(a, new LinearLayout.LayoutParams(0, -2, 1)); v.addView(b);
+        int f = natt ? Color.WHITE : MenyActivity.PLOMME; TextView a = tekst(x.navn, 27), b = tekst(borte[0] + " " + borte[1], 34); a.setTextColor(f); b.setTextColor(f); for (TextView t : new TextView[]{a, b}) { t.setIncludeFontPadding(false); t.setPadding(0, 0, 0, d(8)); t.setShadowLayer(d(5), 0, d(1), natt ? 0x99000000 : 0xCCFFFFFF); } v.addView(a, new LinearLayout.LayoutParams(0, -2, 1)); v.addView(b);
         v.setContentDescription("Været i " + x.navn + ": " + borte[1]); v.setOnClickListener(q -> startActivity(new android.content.Intent(this, VaerActivity.class).putExtra("sted", 1))); return v;
     }
 

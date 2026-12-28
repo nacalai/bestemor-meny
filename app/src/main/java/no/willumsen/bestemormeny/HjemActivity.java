@@ -63,7 +63,7 @@ public class HjemActivity extends MenyActivity {
         LinearLayout ned = new LinearLayout(this); ned.setClipChildren(false); View ring = ring(st); if (st) rot.addView(ring, lp(-1, d(124), 0)); else ned.addView(ring, lp(0, -1, 2.35f));
         List<Oppsett.Flis> vis = new ArrayList<>(); for (String id : o.hjemFliser) for (Oppsett.Flis f : o.fliser) if (f.type.equals(id) && vis.size() < 4) vis.add(f);
         for (Oppsett.Flis f : o.fliser) if (vis.size() < 4 && !vis.contains(f) && Arrays.asList("tv", "radio", "nyheter", "vaer", "video").contains(f.type)) vis.add(f);
-        for (Oppsett.Flis f : vis) ned.addView(knapp(f), lp(0, -1, 1)); ned.addView(mer(), lp(0, -1, 1)); rot.addView(ned, new LinearLayout.LayoutParams(-1, d(st ? 186 : 204)));
+        for (Oppsett.Flis f : vis) ned.addView(knapp(f), lp(0, -1, 1)); ned.addView(mer(), lp(0, -1, 1)); rot.addView(ned, new LinearLayout.LayoutParams(-1, d(st ? 180 : 188)));
         setContentView(rot); rent(this);
     }
 
@@ -87,13 +87,13 @@ public class HjemActivity extends MenyActivity {
         } else if (gaar()) { p = naa; over = "Nå på " + p.tittel; navn = p.under.split("\n")[0]; long t = System.currentTimeMillis(); del = (t - p.start) / (float) Math.max(1, p.slutt - p.start); under = "Til klokka " + klokka(p.slutt); apne = () -> KinoActivity.spill(this, p); }
         else if (tips != null) { p = tips; over = "Kanskje noe for deg"; navn = p.tittel; apne = () -> KinoActivity.apne(this, p); }
         else { p = null; over = "TV"; navn = "Se på TV"; apne = () -> til(OversiktActivity.class); }
-        LinearLayout s = ark(LinearLayout.VERTICAL); s.setBackground(flate(this, PLOMME, 40)); Utsnitt i = new Utsnitt(this); if (p != null) bilde(i, p.bilde); s.addView(i, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout s = ark(LinearLayout.VERTICAL); s.setBackground(flate(this, PLOMME, 40)); Utsnitt i = new Utsnitt(this); i.liggende = .55f; if (p != null) bilde(i, p.bilde); s.addView(i, new LinearLayout.LayoutParams(-1, 0, 1));
         if (del > 0) { LinearLayout l = new LinearLayout(this); l.setBackgroundColor(0x55FFFFFF); View fylt = new View(this); fylt.setBackgroundColor(KORALL); l.addView(fylt, new LinearLayout.LayoutParams(0, -1, del)); l.addView(new Space(this), new LinearLayout.LayoutParams(0, -1, Math.max(0, 1 - del))); s.addView(l, new LinearLayout.LayoutParams(-1, d(12))); }
-        LinearLayout rad = new LinearLayout(this), h = new LinearLayout(this); rad.setGravity(Gravity.CENTER_VERTICAL); rad.setPadding(d(30), d(8), d(24), d(10)); h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout rad = new LinearLayout(this), h = new LinearLayout(this); rad.setGravity(Gravity.CENTER_VERTICAL); rad.setPadding(d(30), d(4), d(24), d(8)); h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.CENTER_VERTICAL);
         TextView a = tekst(over, 25), b = tekst(navn, 40), c = tekst(under, 25); a.setTextColor(0xFFFFB3A3); b.setTextColor(Color.WHITE); c.setTextColor(0xFFF3E3D6); b.setGravity(Gravity.CENTER_VERTICAL); b.setMaxLines(under.isEmpty() ? 2 : 1); b.setEllipsize(TextUtils.TruncateAt.END); b.setAutoSizeTextTypeUniformWithConfiguration(26, 40, 1, android.util.TypedValue.COMPLEX_UNIT_SP); c.setMaxLines(1); c.setEllipsize(TextUtils.TruncateAt.END); for (TextView t : new TextView[]{a, b, c}) t.setIncludeFontPadding(false);
         h.addView(a); h.addView(b, new LinearLayout.LayoutParams(-1, under.isEmpty() ? d(76) : d(54))); if (!under.isEmpty()) h.addView(c); rad.addView(h, new LinearLayout.LayoutParams(0, -1, 1));
         ImageView k = new ImageView(this); k.setImageResource(R.drawable.spill); k.setScaleType(ImageView.ScaleType.CENTER); k.setBackground(flate(this, KORALL, 60)); k.setClickable(false); k.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(d(100), d(100)); kp.leftMargin = d(18); rad.addView(k, kp);
-        s.addView(rad, new LinearLayout.LayoutParams(-1, d(152))); s.setContentDescription(over + ": " + navn + ". " + under); trykk(s, apne); return s;
+        s.addView(rad, new LinearLayout.LayoutParams(-1, d(142))); s.setContentDescription(over + ": " + navn + ". " + under); trykk(s, apne); return s;
     }
     private static String klokka(long ms) { LocalTime t = Instant.ofEpochMilli(ms).atZone(Kalender.NORGE).toLocalTime(); return t.getMinute() == 0 ? String.valueOf(t.getHour()) : String.format(Locale.ROOT, "%d.%02d", t.getHour(), t.getMinute()); }
 
@@ -122,8 +122,8 @@ public class HjemActivity extends MenyActivity {
 
     // --- knappene nederst
     private View ring(boolean bred) {
-        LinearLayout v = ark(bred ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL); v.setBackground(flate(this, KORALL, 40)); ImageView t = new ImageView(this); t.setImageResource(R.drawable.telefon); t.setScaleType(ImageView.ScaleType.FIT_CENTER); t.setPadding(d(20), d(20), d(20), d(20)); t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); t.setBackground(flate(this, 0x33FFFFFF, 60)); t.setClickable(false); v.addView(t, new LinearLayout.LayoutParams(d(88), d(88)));
-        TextView r = tekst("Ring familien", 42); r.setTextColor(Color.WHITE); r.setGravity(Gravity.CENTER); r.setIncludeFontPadding(false); if (bred) r.setPadding(d(24), 0, 0, 0); else r.setPadding(0, d(14), 0, 0); v.addView(r); trykk(v, () -> KnappService.ringFamilien(this)); return v;
+        LinearLayout v = ark(bred ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL); v.setBackground(flate(this, KORALL, 40)); ImageView t = new ImageView(this); t.setImageResource(R.drawable.telefon); t.setScaleType(ImageView.ScaleType.FIT_CENTER); t.setPadding(d(20), d(20), d(20), d(20)); t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); t.setBackground(flate(this, 0x33FFFFFF, 60)); t.setClickable(false); v.addView(t, new LinearLayout.LayoutParams(d(80), d(80)));
+        TextView r = tekst("Ring familien", 42); r.setTextColor(Color.WHITE); r.setGravity(Gravity.CENTER); r.setIncludeFontPadding(false); if (bred) r.setPadding(d(24), 0, 0, 0); else r.setPadding(0, d(10), 0, 0); v.addView(r); trykk(v, () -> KnappService.ringFamilien(this)); return v;
     }
     private View knapp(Oppsett.Flis f) {
         LinearLayout v = ark(LinearLayout.VERTICAL); TextView i = tekst(f.type.equals("vaer") ? "🌦️" : f.ikon, 62); i.setIncludeFontPadding(false); i.setGravity(Gravity.CENTER); i.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); v.addView(i); String s = f.type.equals("tv") ? "TV" : f.type.equals("radio") ? "Radio" : f.type.equals("video") ? "Videoer" : f.tekst;
