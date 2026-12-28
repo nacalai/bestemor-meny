@@ -25,7 +25,7 @@ public class OversiktActivity extends Skjerm {
 
     @Override protected void onCreate(Bundle b) { super.onCreate(b); valgt = b != null ? b.getInt("valgt") : getIntent().getIntExtra("valgt", 0); if (b != null) start = b.getInt("rull"); bygg(); }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("valgt", valgt); b.putInt("rull", rull.getScrollY()); }
-    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); if (valgt == 0) { fyllMine(); hoved.removeCallbacks(frisk); hoved.post(frisk); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(() -> { if (!isDestroyed() && valgt == 0) fyllMine(); }); }); } }
+    @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); hoved.postDelayed(this::visTips, 2000); if (valgt == 0) { fyllMine(); hoved.removeCallbacks(frisk); hoved.post(frisk); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(() -> { if (!isDestroyed() && valgt == 0) fyllMine(); }); }); } }
     @Override protected void onPause() { hoved.removeCallbacks(frisk); KnappService.borte(this); super.onPause(); }
     @Override protected void onDestroy() { hoved.removeCallbacksAndMessages(null); bak.shutdownNow(); super.onDestroy(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration k) { super.onConfigurationChanged(k); bygg(); if (valgt == 0) hoved.post(frisk); }
@@ -75,6 +75,8 @@ public class OversiktActivity extends Skjerm {
         Rad x = rad(navn, BREDDE, HOYDE); bak.execute(() -> { List<Nrk.Program> l = new ArrayList<>(); try { l = Nrk.side(this, id); } catch (Exception e) { android.util.Log.w("Meny", navn + ": " + e.getMessage()); } final List<Nrk.Program> f = l; hoved.post(() -> { if (r != runde || isDestroyed()) return; x.sett(kort(f)); hoved.post(this::naer); }); });
     }
     private void fyllTips(List<Forslag> f) { List<Nrk.Program> l = new ArrayList<>(); for (Forslag x : f) l.add(x.p); tips.sett(l.size() > 3 ? kort(l) : new ArrayList<>()); }
+    /** Første gang: en boble som forklarer pilen, om hun ikke alt har brukt den. */
+    private void visTips() { if (isDestroyed() || KnappService.egenSkjerm != this || !NyttActivity.apen(this) || NyttActivity.skal(this) || Tips.kjent(this, "pil")) return; for (int i = 0; i < innhold.getChildCount(); i++) if (innhold.getChildAt(i) instanceof Rad) { Rad x = (Rad) innhold.getChildAt(i); if (x.getVisibility() == View.VISIBLE && x.pilen() != null) { Tips.vis(this, x.pilen(), "pil", "Trykk på pilen for å se flere programmer", x::pilTrykk); return; } } }
     private void fyllMine() {
         if (mine == null) return; List<Nrk.Program> f = Nrk.fortsett(this, false); List<Rad.Kort> l = new ArrayList<>();
         for (Nrk.Program p : f) { finnNavn(p); boolean startet = p.sett > 0 && p.sek > 0; Rad.Kort k = new Rad.Kort(p.navn.isEmpty() ? p.tittel : p.navn, p.bilde, () -> KinoActivity.spill(this, p)); k.spill = true; k.under = startet ? Nrk.minutter(Math.max(0, p.sek - p.sett)) + " igjen" : "Neste episode"; if (startet) k.del = p.sett / (float) p.sek; l.add(k); }

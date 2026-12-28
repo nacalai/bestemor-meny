@@ -51,6 +51,7 @@ public class OppsettActivity extends Activity {
         tekst("Oppdatering: " + OppdaterJobb.status(this), 17);
         rad("Se etter ny versjon nå", v -> { OppdaterJobb.na(this); Toast.makeText(this, "Sjekker …", Toast.LENGTH_SHORT).show(); });
         if (Inngang.harPassord(this)) rad("Velg nytt passord for fjernstyring", v -> { SkjermService.stopp(); Inngang.glem(this); Toast.makeText(this, "Nytt passord velges på siden neste gang", Toast.LENGTH_LONG).show(); tegn(); });
+        rad("Vis nyheten på nytt", v -> { NyttActivity.paaNytt(this); Toast.makeText(this, "Kommer neste gang hjemskjermen vises", Toast.LENGTH_LONG).show(); });
         rad("Åpne menyen", v -> startActivity(new Intent(this, MenyActivity.class)));
         ScrollView s = new ScrollView(this); s.addView(l); setContentView(s);
     }

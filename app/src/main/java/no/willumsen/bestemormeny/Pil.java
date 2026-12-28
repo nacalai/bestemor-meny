@@ -14,7 +14,7 @@ import android.widget.*;
  */
 final class Pil extends FrameLayout {
     private static long dyttet; // et lite dytt én gang om dagen, så hun ser at raden kan flyttes
-    private final View rull; private final boolean bort, lys; private final int farge, topp; private final Sone fram, tilbake; Runnable fler; private ObjectAnimator gang; private int maal; private boolean opp;
+    private final View rull; private final boolean bort, lys; private final int farge, topp; private final Sone fram, tilbake; Runnable fler, brukt; private ObjectAnimator gang; private int maal; private boolean opp;
     private final ViewTreeObserver.OnScrollChangedListener rulles = this::oppdater; private final ViewTreeObserver.OnGlobalLayoutListener lagt = this::oppdater;
 
     /** Bort: til siden. Ellers nedover. Topp er det som er dekket øverst. Med opp blir pilen snudd på bunnen, og fører til toppen. */
@@ -33,12 +33,17 @@ final class Pil extends FrameLayout {
     private int lengde() { View v = innhold(); return v == null ? 0 : bort ? v.getWidth() : v.getHeight(); }
     private void oppdater() {
         if (plass() == 0 || !isShown()) return; boolean mer = lengde() - plass() - naa() > d(24);
-        if (bort) { fram.vis(mer); tilbake.vis(naa() > d(24)); if (mer && naa() == 0 && System.currentTimeMillis() - dyttet > 20 * 3600_000L) { dyttet = System.currentTimeMillis(); postDelayed(this::dytt, 1200); } }
+        if (bort && brukt != null && naa() > d(90)) { Runnable b = brukt; brukt = () -> { }; b.run(); }
+        if (bort) { fram.vis(mer); tilbake.vis(naa() > d(24)); if (brukt == null && mer && naa() == 0 && System.currentTimeMillis() - dyttet > 20 * 3600_000L) { dyttet = System.currentTimeMillis(); postDelayed(this::dytt, 1200); } }
         else { if (plass() < d(300)) mer = false; /* tastaturet er oppe: pilen ville dekket forslagene */ boolean snu = !mer && opp && naa() > plass() / 2; fram.snu(snu); fram.vis(mer || snu); }
     }
     private void dytt() { if (naa() != 0 || !isAttachedToWindow() || gang != null && gang.isRunning()) return; gang = ObjectAnimator.ofInt(rull, "scrollX", 0, d(70), 0); gang.setDuration(1100); gang.start(); }
     private void til(int m) { m = Math.max(0, Math.min(m, lengde() - plass())); maal = m; if (gang != null) gang.cancel(); gang = ObjectAnimator.ofInt(rull, bort ? "scrollX" : "scrollY", naa(), m); gang.setDuration(480); gang.setInterpolator(new DecelerateInterpolator(1.6f)); gang.start(); }
+    /** Selve pilen, når den er framme. */
+    View sikte() { return fram.paa ? fram.p : null; }
+    void trykk() { videre(); }
     private void videre() {
+        Tips.laert(getContext(), "pil");
         if (!bort && fram.snudd) { til(0); return; } if (fler != null) fler.run();
         rull.post(() -> { int x = gang != null && gang.isRunning() ? maal : naa(), w = plass(); ViewGroup l = innhold(); if (l == null) return;
             if (bort) { for (int i = 0; i < l.getChildCount(); i++) { View v = l.getChildAt(i); if (v.getRight() > x + w - d(70)) { int m = v.getLeft() - d(130); til(m > x + d(50) ? m : x + w * 7 / 10); return; } } til(lengde()); return; }

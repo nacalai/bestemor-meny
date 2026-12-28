@@ -24,7 +24,7 @@ public class HjemActivity extends MenyActivity {
     @Override protected void onCreate(Bundle b) { super.onCreate(b); overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
     @Override protected void onResume() {
-        super.onResume(); hentTomming(); hentVidere(); hentDagen(); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::hentVidere); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
+        super.onResume(); if (NyttActivity.skal(this)) hoved.postDelayed(() -> { if (KnappService.egenSkjerm == this && NyttActivity.skal(this)) til(NyttActivity.class); }, 700); hentTomming(); hentVidere(); hentDagen(); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::hentVidere); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
         if (vaer == null || SystemClock.elapsedRealtime() - vaerHentet > 15 * 60_000) bak.execute(() -> { String[] v = VaerActivity.naa(this); if (v != null) hoved.post(() -> { vaer = v; vaerHentet = SystemClock.elapsedRealtime(); tegn(); }); });
     }
     private void hentTomming() { if (tomming == null || SystemClock.elapsedRealtime() - tommingHentet > 3600_000) bak.execute(() -> { org.json.JSONObject t = Lokalt.tomming(this); hoved.post(() -> { tomming = t; tommingHentet = SystemClock.elapsedRealtime(); if (t.length() > 0) tegn(); }); }); }
@@ -72,6 +72,8 @@ public class HjemActivity extends MenyActivity {
 
     // --- det store kortet: det hun holder på med, ellers det som går nå, ellers et forslag
     private static Nrk.Program naa, tips; private static long tipsHentet; private boolean henter;
+    /** Det som står på det store kortet nå, til øvingen i nyhetene. */
+    static Nrk.Program detStore() { return videre != null ? videre.p : naa != null ? naa : tips; }
     private static Nrk.Videre videre; private static boolean vet; private int leter;
     /** Leser historikken på nytt. Kortet byttes når svaret er klart, så hun ikke ser feil program først. */
     private void hentVidere() { int n = ++leter; bak.execute(() -> { Nrk.Videre v = Dev.prove(this, "stort").isEmpty() ? Nrk.videre(this) : null; hoved.post(() -> { if (n != leter) return; videre = v; vet = true; hentStort(); if (!isDestroyed()) tegn(); }); }); }

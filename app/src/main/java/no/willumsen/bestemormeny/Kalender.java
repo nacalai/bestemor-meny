@@ -8,6 +8,8 @@ final class Kalender {
     private Kalender() { }
     static final ZoneId NORGE = ZoneId.of("Europe/Oslo");
     private static final String[] DAG = {"mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag", "søndag"}, MND = {"januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"};
+    /** Når neste dag begynner. */
+    static long midnatt() { return LocalDate.now(NORGE).plusDays(1).atStartOfDay(NORGE).toInstant().toEpochMilli(); }
     static String dag(LocalDate d) { return DAG[d.getDayOfWeek().getValue() - 1]; }
     static String dato(LocalDate d) { return d.getDayOfMonth() + ". " + MND[d.getMonthValue() - 1]; }
     static String maaned(int m) { return MND[m - 1]; }
