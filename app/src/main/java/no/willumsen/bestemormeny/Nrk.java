@@ -283,7 +283,7 @@ final class Nrk {
         for (int i = 0; i < s.episoder.size(); i++) {
             Program p = s.episoder.get(i); boolean rett = !p.under.startsWith("Sesong ") ? sesong == 1 : p.under.startsWith("Sesong " + sesong + ","); if (m.group(2) != null && (!rett || (p.tittel.matches("\\d+\\. .*") ? Integer.parseInt(p.tittel.substring(0, p.tittel.indexOf('.'))) : ++teller) != nr)) continue;
             for (int k = 0; k < i; k++) { Program f = s.episoder.get(k); if (sett(c, f.id) != null) continue; f.navn = s.tittel; f.sett = f.sek; f.ferdig = true; legg(c, f, na - 1000L * (i - k)); }
-            Program halv = sett(c, p.id); if (halv != null && halv.sett > 0) p = halv; else p.neste = true; p.navn = s.tittel; p.ferdig = false; legg(c, p, na); return s.tittel + ": " + p.tittel;
+            Program halv = sett(c, p.id); if (halv != null && halv.sett > 0 && !halv.ferdig) p = halv; else p.neste = true; p.navn = s.tittel; p.ferdig = false; legg(c, p, na); return s.tittel + ": " + p.tittel;
         }
         return null;
     }
