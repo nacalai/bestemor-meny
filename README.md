@@ -26,6 +26,10 @@ En knapp over GrandmaCall som åpner en enkel meny, og en «Til bildene»-knapp 
 - En versjon kan ikke rulles tilbake. Er noe galt, lages en ny versjon med rettelsen.
 - `oppsett.json` (fliser, nyhetskilder, tekster) er felles og gjelder begge med en gang.
 
+## Nytt til bestemor
+
+Vesentlige endringer vises over hele skjermen med «Vis meg» og «Forstått». Oppskrift, mal og logg ligger i [NYTT.md](NYTT.md).
+
 ## TV, radio og musikk
 
 - TV og radio er egne sider med innhold fra NRK. Kanalene står i `tv.kanaler` og `radio.kanaler` i oppsettet.
