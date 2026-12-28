@@ -7,7 +7,7 @@ import android.os.*;
 import android.speech.RecognizerIntent;
 import android.text.InputType;
 import android.view.*;
-import android.view.inputmethod.*;
+import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -16,7 +16,7 @@ import org.json.*;
 /** Ett søk for alt hun kan se: NRK og video. Hun kan si det i stedet for å skrive. Mikrofonen brukes bare når hun trykker på «Snakk». */
 public class SokActivity extends Skjerm {
     private static final int NATT = KinoActivity.NATT, KANT = 36; private final Handler hoved = new Handler(Looper.getMainLooper()); private final ExecutorService bak = Executors.newFixedThreadPool(5);
-    private EditText felt; private LinearLayout under; private String sokt = ""; private int runde; private boolean video;
+    private EditText felt; private LinearLayout under; private Tastatur taster; private String sokt = ""; private int runde; private boolean video;
     @Override protected void onCreate(Bundle b) { super.onCreate(b); video = "video".equals(getIntent().getStringExtra("forst")); if (b != null) sokt = b.getString("sokt", ""); else if (getIntent().getStringExtra("sok") != null) sokt = getIntent().getStringExtra("sok"); bygg(); if (!sokt.isEmpty()) { felt.setText(sokt); sok(sokt); } }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("sokt", sokt); }
     @Override protected void onResume() { super.onResume(); KnappService.fremme(this, this); }
@@ -30,7 +30,7 @@ public class SokActivity extends Skjerm {
         felt = new EditText(this); felt.setHint("Hva vil du se?"); felt.setTextSize(34); felt.setTypeface(MenyActivity.skrift(this)); felt.setTextColor(MenyActivity.PLOMME); felt.setHintTextColor(0xFF8D7480); felt.setBackground(null); felt.setSingleLine(true); felt.setPadding(d(18), 0, d(10), 0); felt.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES); felt.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN); felt.setOnEditorActionListener((v, a, e) -> { sok(felt.getText().toString()); return true; }); boks.addView(felt, new LinearLayout.LayoutParams(0, -1, 1)); topp.addView(boks, new LinearLayout.LayoutParams(0, d(80), 1));
         if (new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(getPackageManager()) != null) { LinearLayout m = knapp("Snakk", R.drawable.mikrofon, MenyActivity.KORALL); m.setOnClickListener(v -> snakk()); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, d(80)); p.leftMargin = d(16); topp.addView(m, p); }
         LinearLayout til = knapp("Tilbake", R.drawable.tilbake, 0xFF5C3A4A); til.setOnClickListener(v -> finish()); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, d(80)); p.leftMargin = d(16); topp.addView(til, p); rot.addView(topp);
-        ScrollView r = new ScrollView(this); r.setVerticalScrollBarEnabled(false); r.setOverScrollMode(View.OVER_SCROLL_NEVER); under = new LinearLayout(this); under.setOrientation(LinearLayout.VERTICAL); under.setPadding(0, d(14), 0, d(40)); r.addView(under); rot.addView(r, new LinearLayout.LayoutParams(-1, 0, 1)); setContentView(rot); getWindow().setNavigationBarColor(NATT); MenyActivity.rent(this); if (sokt.isEmpty()) forslag();
+        ScrollView r = new ScrollView(this); r.setVerticalScrollBarEnabled(false); r.setOverScrollMode(View.OVER_SCROLL_NEVER); under = new LinearLayout(this); under.setOrientation(LinearLayout.VERTICAL); under.setPadding(0, d(14), 0, d(40)); r.addView(under); rot.addView(r, new LinearLayout.LayoutParams(-1, 0, 1)); taster = new Tastatur(this, felt, "Søk", 104, true, () -> sok(felt.getText().toString())); taster.setPadding(d(KANT - 4), 0, d(KANT - 4), d(12)); taster.setVisibility(View.GONE); rot.addView(taster); felt.setOnClickListener(v -> taster.setVisibility(View.VISIBLE)); felt.setOnFocusChangeListener((v, paa) -> { if (paa && felt.isInTouchMode()) taster.setVisibility(View.VISIBLE); }); felt.setFocusable(false); felt.post(() -> { felt.setFocusableInTouchMode(true); felt.setFocusable(true); }); setContentView(rot); getWindow().setNavigationBarColor(NATT); MenyActivity.rent(this); if (sokt.isEmpty()) forslag();
     }
     /** Før hun har søkt: det hun har søkt på før, og noen å begynne med. */
     private void forslag() {
@@ -44,7 +44,7 @@ public class SokActivity extends Skjerm {
     @Override protected void onActivityResult(int n, int svar, Intent d) { super.onActivityResult(n, svar, d); List<String> l = d == null || svar != RESULT_OK ? null : d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS); if (l != null && !l.isEmpty()) { String s = Kalender.stor(l.get(0)); felt.setText(s); sok(s); } }
 
     private void sok(String s) {
-        String q = s.trim(); if (q.length() < 2) return; sokt = q; husk(q); int r = ++runde; getSystemService(InputMethodManager.class).hideSoftInputFromWindow(felt.getWindowToken(), 0); felt.clearFocus(); under.removeAllViews(); TextView t = tekst("Leter etter «" + q + "» …", 32); t.setPadding(d(KANT + 2), d(20), 0, 0); under.addView(t); Rad nrk = new Rad(this, bak, "På NRK", 278, 166, KANT), vid = new Rad(this, bak, "Videoer", 278, 166, KANT); for (Rad x : video ? new Rad[]{vid, nrk} : new Rad[]{nrk, vid}) { x.setVisibility(View.GONE); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.bottomMargin = d(26); under.addView(x, p); } int[] svar = {0, 0};
+        String q = s.trim(); if (q.length() < 2) return; sokt = q; husk(q); int r = ++runde; taster.setVisibility(View.GONE); felt.clearFocus(); under.removeAllViews(); TextView t = tekst("Leter etter «" + q + "» …", 32); t.setPadding(d(KANT + 2), d(20), 0, 0); under.addView(t); Rad nrk = new Rad(this, bak, "På NRK", 278, 166, KANT), vid = new Rad(this, bak, "Videoer", 278, 166, KANT); for (Rad x : video ? new Rad[]{vid, nrk} : new Rad[]{nrk, vid}) { x.setVisibility(View.GONE); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.bottomMargin = d(26); under.addView(x, p); } int[] svar = {0, 0};
         bak.execute(() -> { List<Rad.Kort> l = new ArrayList<>(); try { for (Nrk.Program p : Nrk.sok(this, q)) l.add(new Rad.Kort(p.tittel, p.bilde, () -> KinoActivity.apne(this, p))); } catch (Exception e) { android.util.Log.w("Meny", "NRK-søk: " + e.getClass().getSimpleName()); } hoved.post(() -> ferdig(r, nrk, l, t, svar)); });
         bak.execute(() -> { List<Nrk.Program> v = Videoer.sok(this, q); List<Rad.Kort> l = new ArrayList<>(); for (int i = 0; i < v.size(); i++) { int n = i; Rad.Kort k = new Rad.Kort(v.get(i).tittel, v.get(i).bilde, () -> Videoer.spill(this, v, n)); k.under = v.get(i).under; l.add(k); } hoved.post(() -> ferdig(r, vid, l, t, svar)); });
     }
