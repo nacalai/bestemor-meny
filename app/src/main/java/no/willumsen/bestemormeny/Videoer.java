@@ -14,7 +14,7 @@ import org.json.*;
  */
 final class Videoer {
     private Videoer() { }
-    private static final java.util.regex.Pattern RART = java.util.regex.Pattern.compile("(?i)\\b(MSFS|simulator|competition|giveaway|paid content|sponsored|ambush|kill(ed|s)?|attack|dead|died|dying|hunt(s|ing)?|konkurranse|podkast(en)?)\\b"); // passer ikke å få servert uten å ha bedt om det
+    private static final java.util.regex.Pattern RART = java.util.regex.Pattern.compile("(?i)\\b(MSFS|simulator|competition|giveaway|paid content|sponsored|ambush|kill(ed|s)?|attack|dead|died|dying|hunt(s|ing)?|donat(e|ion)|merch|support us|help us|tickets?|recall|now available|konkurranse|podkast(en)?)\\b"); // passer ikke å få servert uten å ha bedt om det
     private static final long DOGN = 86_400_000L;
     private static SharedPreferences smak(Context c) { return c.getSharedPreferences("videosmak", Context.MODE_PRIVATE); }
 
@@ -55,7 +55,7 @@ final class Videoer {
     }
     /** De korte klippene, blandet mellom kanalene. Kanaler hun blir på, kommer oftere. Kalles utenfor hovedtråden. */
     static List<Nrk.Program> klipp(Context c) {
-        List<String> kilder = Oppsett.les(c).klipp; SharedPreferences s = smak(c); ExecutorService e = Executors.newFixedThreadPool(5); List<Future<List<Nrk.Program>>> f = new ArrayList<>(); for (String x : kilder) f.add(e.submit(() -> nyeForst(c, kilde(c, x, true))));
+        Map<String, String> kilder = Oppsett.les(c).klipp; SharedPreferences s = smak(c); ExecutorService e = Executors.newFixedThreadPool(5); List<Future<List<Nrk.Program>>> f = new ArrayList<>(); for (Map.Entry<String, String> x : kilder.entrySet()) f.add(e.submit(() -> { List<Nrk.Program> l = nyeForst(c, kilde(c, x.getKey(), true)); if (!x.getValue().isEmpty()) for (Nrk.Program p : l) p.under = x.getValue(); return l; }));
         List<Deque<Nrk.Program>> k = new ArrayList<>(); for (Future<List<Nrk.Program>> x : f) try { k.add(new ArrayDeque<>(x.get(25, TimeUnit.SECONDS))); } catch (Exception g) { k.add(new ArrayDeque<>()); } e.shutdownNow();
         List<Nrk.Program> r = new ArrayList<>(); Set<String> har = new HashSet<>(); Random t = new Random(); int sist = -1;
         while (r.size() < 80) { double sum = 0; double[] v = new double[k.size()]; for (int i = 0; i < v.length; i++) { v[i] = k.get(i).isEmpty() ? 0 : Math.exp(s.getFloat("klipp:" + k.get(i).peek().under, 0)) * (i == sist ? .1 : 1); sum += v[i]; } if (sum <= 0) break; double x = t.nextDouble() * sum; int i = 0; while (i < v.length - 1 && (x -= v[i]) > 0) i++; if (k.get(i).isEmpty()) continue; Nrk.Program p = k.get(i).poll(); sist = i; if (har.add(p.id)) r.add(p); }
