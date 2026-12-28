@@ -28,7 +28,7 @@ final class Oppslag {
     /** De første hele setningene, uten parentesene med uttale og andre språk. */
     static String kort(String s) {
         s = s.split("\n\n")[0].length() > 60 ? s : s.replace("\n\n", " "); for (int i = 0; i < 4; i++) s = s.replaceAll("\\s*\\([^()]*\\)", ""); s = s.replaceAll("\\[[^\\]]*\\]", "").replaceAll("\\s+([,.;])", "$1").replaceAll("[ \\t\\n]+", " ").trim();
-        StringBuilder b = new StringBuilder(); for (String x : s.split("(?<=[a-zæøåA-ZÆØÅ0-9»%]{2}[.!?])\\s+(?=[A-ZÆØÅ«])")) { if (b.length() > 0 && b.length() + x.length() > 430) break; if (b.length() > 0) b.append(' '); b.append(x); } return b.toString();
+        StringBuilder b = new StringBuilder(); for (String x : s.split("(?<=[a-zæøåA-ZÆØÅ0-9»%]{2}[.!?])\\s+(?=[A-ZÆØÅ«])")) { if (b.length() > 0 && b.length() + x.length() > 290) break; if (b.length() > 0) b.append(' '); b.append(x); } return b.toString();
     }
 
     // --- opplysninger

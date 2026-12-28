@@ -39,7 +39,7 @@ final class Emner {
     private static List<Treff> sok(String q, boolean slurv) {
         List<Treff> r = new ArrayList<>(); String[] ord = q.split(" ");
         for (Emne e : alle) { int b = slurv ? naer(q, e.n) : trinn(q, ord, e.n); String vis = e.tittel; if (b < 96) for (int k = 0; k < e.navn.length; k++) { String a = e.navn[k]; int x = slurv ? naer(q, a) - 3 : trinn(q, ord, a); if (!slurv && x == 100) x = 98; else if (!slurv && x > 0) x -= 8; if (x > b) { b = x; if (!slurv && x < 70) vis = e.tittel; else vis = e.ekte[k]; } if (b >= 96) break; }
-            if (b < 55) continue; Treff t = new Treff(); t.e = e; t.vis = deler(vis, e.tittel) ? e.tittel : Character.toUpperCase(vis.charAt(0)) + vis.substring(1); t.trinn = b; t.poeng = b + e.les * (slurv ? 4 : 9) - Math.min(8, Math.max(0, e.n.length() - q.length()) * .25f); r.add(t); }
+            if (b < 55) continue; Treff t = new Treff(); t.e = e; t.vis = (b < 96 || slurv) && deler(vis, e.tittel) ? e.tittel : Character.toUpperCase(vis.charAt(0)) + vis.substring(1); t.trinn = b; t.poeng = b + e.les * (slurv ? 4 : 9) - Math.min(8, Math.max(0, e.n.length() - q.length()) * .25f); r.add(t); }
         return r;
     }
     /** «Kong Harald» og «Harald V» ligner nok til at sidens eget navn vises. «Nordlys» og «Aurora polaris» gjør det ikke, og da vises det hun kjenner. */
