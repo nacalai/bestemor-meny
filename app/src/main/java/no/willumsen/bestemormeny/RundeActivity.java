@@ -19,7 +19,7 @@ public class RundeActivity extends Side {
     private static final int HILSEN = 0, SAK = 1, SLUTT = 2, LISTE = 3, ENKEL = 4;
     private static final class Sted { final int slag; int nr, rull; Nyheter.Sak sak; Sted(int s) { slag = s; } }
     /** Én plass i runden. Lar saken seg ikke lese, prøves en annen om det samme, og så en reserve. */
-    private static final class Plass { Runde.Emne emne; Nyheter.Sak sak; JSONObject tekst; Bitmap bilde; int prove; boolean borte; }
+    private static final class Plass { Runde.Emne emne; Nyheter.Sak sak; JSONObject tekst; Bitmap bilde; String kort; boolean ki, laast; int prove; boolean borte; }
 
     private final ExecutorService bak = Executors.newFixedThreadPool(4); private final ArrayDeque<Sted> vei = new ArrayDeque<>(); private Sted her = new Sted(HILSEN);
     private List<Nyheter.Sak> flere; private final List<Plass> runde = new ArrayList<>(); private final ArrayDeque<Runde.Emne> reserver = new ArrayDeque<>();
@@ -36,7 +36,7 @@ public class RundeActivity extends Side {
             List<Nyheter.Sak> nye = Nyheter.hent(this, Oppsett.les(this).kilder, x -> { }); lag(nye);
         });
     }
-    @Override protected void onDestroy() { bak.shutdownNow(); if (--levende == 0 && isFinishing()) { Leser.slipp(); new Thread(() -> { Leser.rydd(getApplicationContext()); Nyheter.ryddKort(getApplicationContext()); }).start(); } super.onDestroy(); }
+    @Override protected void onDestroy() { bak.shutdownNow(); if (--levende == 0 && isFinishing()) { Leser.slipp(); new Thread(() -> { Leser.rydd(getApplicationContext()); Kortversjon.rydd(getApplicationContext()); Nyheter.ryddKort(getApplicationContext()); }).start(); } super.onDestroy(); }
 
     /** Velger sakene. Kjøres utenfor hovedtråden. */
     private void lag(List<Nyheter.Sak> l) {
@@ -51,7 +51,7 @@ public class RundeActivity extends Side {
     private void prov(Plass p) {
         Nyheter.Sak s = p.sak; Leser.hos(this).les(s.lenke, o -> {
             if (isDestroyed() || p.sak != s) return;
-            if (o != null && o.optBoolean("ok")) { p.tekst = o; hentBilde(s, o, x -> { p.bilde = x; if (her.slag == HILSEN || her.slag == SAK && plass() == p) tegn(); }); if (her.slag == HILSEN || her.slag == SAK && plass() == p) tegn(); return; }
+            if (o != null && o.optBoolean("ok")) { p.tekst = o; p.kort = Kortversjon.egen(o); if (Kortversjon.paa(this) && !bak.isShutdown()) bak.execute(() -> { String k = Kortversjon.lag(this, s.lenke, o); hoved.post(() -> { if (k != null && !p.laast && p.sak == s) { p.kort = k; p.ki = true; } }); }); hentBilde(s, o, x -> { p.bilde = x; if (her.slag == HILSEN || her.slag == SAK && plass() == p) tegn(); }); if (her.slag == HILSEN || her.slag == SAK && plass() == p) tegn(); return; }
             if (o != null) Nyheter.merkLast(this, s.lenke); p.prove++; Nyheter.Sak ny = null; if (p.prove < 4) for (Nyheter.Sak x : p.emne.saker) if (x != s && !x.lenke.equals(s.lenke) && !provd.contains(x.lenke)) { ny = x; break; }
             provd.add(s.lenke); if (ny == null && !reserver.isEmpty()) { p.emne = reserver.poll(); p.prove = 0; ny = p.emne.valgt; }
             if (ny != null) { p.sak = ny; prov(p); } else { int i = igjen().indexOf(p); p.borte = true; if (her.slag == SAK && i >= 0 && i < her.nr) her.nr--; if (her.slag == HILSEN || her.slag == SAK) tegn(); }
@@ -72,7 +72,7 @@ public class RundeActivity extends Side {
     @Override public void onBackPressed() { forlat(); while (!vei.isEmpty()) { her = vei.pop(); if (her.slag == HILSEN || her.slag == SLUTT && vei.isEmpty()) break; apnet = SystemClock.elapsedRealtime(); tegn(); return; } finish(); }
     /** Har hun vært nederst, og hatt den framme en stund, er saken lest. */
     private void forlat() {
-        if (rull == null) return; her.rull = rull.getScrollY(); Nyheter.Sak s = her.slag == ENKEL ? her.sak : her.slag == SAK && plass() != null ? plass().sak : null; if (s == null || rull.getChildCount() == 0) return;
+        if (rull == null) return; her.rull = rull.getScrollY(); Nyheter.Sak s = her.slag == ENKEL ? her.sak : null; if (s == null || rull.getChildCount() == 0) return;
         if (SystemClock.elapsedRealtime() - apnet > 8000 && rull.getChildAt(0).getHeight() - rull.getHeight() - rull.getScrollY() < d(160)) Nyheter.merkLest(this, s.lenke);
     }
     private void neste() { int n = her.slag == SAK ? her.nr + 1 : 0; if (n < igjen().size()) { Sted s = new Sted(SAK); s.nr = n; gaa(s); } else { lager().edit().putLong("siden", laget).remove("vist").apply(); siden = laget; gaa(new Sted(SLUTT)); } }
@@ -81,8 +81,8 @@ public class RundeActivity extends Side {
 
     @Override void tegn() {
         rull = null; if (her.slag == HILSEN) hilsen(); else if (her.slag == SLUTT) slutt(); else if (her.slag == LISTE) visListe(); else if (her.slag == SAK) {
-            Plass p = plass(); if (p == null) { slutt(); return; } if (p.tekst != null) vist(p.sak); List<Plass> l = igjen(); boolean siste = her.nr == l.size() - 1; 
-            sak(p.sak, p.tekst, p.bilde, (her.nr + 1) + " av " + l.size(), siste ? "Ferdig" : "Neste sak", this::neste);
+            Plass p = plass(); if (p == null) { slutt(); return; } if (p.tekst != null) { vist(p.sak); p.laast = true; /* teksten byttes aldri mens hun leser */ } List<Plass> l = igjen(); boolean siste = her.nr == l.size() - 1; 
+            sak(p.sak, p.tekst, p.bilde, (her.nr + 1) + " av " + l.size(), p.tekst == null ? null : p.kort, p.ki, p.tekst == null || p.tekst.optInt("ord", 999) < p.kort.split("\\s+").length + 15 ? null : () -> { lest.put(p.sak.lenke, p.tekst); Sted n = new Sted(ENKEL); n.sak = p.sak; gaa(n); }, siste ? "Ferdig" : "Neste sak", this::neste);
         } else enkel();
     }
     private LinearLayout stortKort() { LinearLayout rot = kol(), k = kort(); rot.setPadding(d(32), d(32), d(32), d(32)); k.setGravity(Gravity.CENTER_HORIZONTAL); k.setPadding(d(44), d(20), d(44), d(34)); k.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1)); rot.addView(k, new LinearLayout.LayoutParams(-1, 0, 1)); vis(rot); return k; }
@@ -106,9 +106,9 @@ public class RundeActivity extends Side {
     // --- én sak: bilde til venstre, hele teksten til høyre
     private void enkel() {
         Nyheter.Sak s = her.sak; JSONObject o = lest.get(s.lenke); if (o == null) Leser.hos(this).les(s.lenke, x -> { if (isDestroyed()) return; JSONObject y = x; if (y == null || !y.optBoolean("ok")) { if (y != null) Nyheter.merkLast(this, s.lenke); y = new JSONObject(); } lest.put(s.lenke, y); if (y.optBoolean("ok")) hentBilde(s, y, b -> { if (her.sak == s) tegn(); }); if (her.sak == s) tegn(); });
-        o = lest.get(s.lenke); sak(s, o, bilder.get(s.lenke), "", null, null);
+        o = lest.get(s.lenke); sak(s, o, bilder.get(s.lenke), "", null, false, null, null, null);
     }
-    private void sak(Nyheter.Sak s, JSONObject o, Bitmap b, String merke, String videre, Runnable neste) {
+    private void sak(Nyheter.Sak s, JSONObject o, Bitmap b, String merke, String kort, boolean ki, Runnable hele, String videre, Runnable neste) {
         boolean st = staende(), ok = o != null && o.optBoolean("ok"), harBilde = b != null || o == null || o.optString("bilde").startsWith("https://") || !s.bilde.isEmpty(); int bunn = getColor(R.color.bunn);
         LinearLayout rot = new LinearLayout(this); rot.setOrientation(st ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         if (harBilde) { Utsnitt u = new Utsnitt(this); u.setBackgroundColor(0xFFFFE3D6); if (b != null) u.setImageBitmap(b); rot.addView(u, st ? new LinearLayout.LayoutParams(-1, 0, 4) : new LinearLayout.LayoutParams(0, -1, 46)); }
@@ -117,9 +117,10 @@ public class RundeActivity extends Side {
         TextView over = tekst(pent(ok ? o.optString("tittel") : s.tittel), 42); over.setLineSpacing(0, .96f); t.addView(over);
         TextView hvem = tekst(s.kilde + ", " + Nyheter.naar(s.tid), 22); hvem.setTextColor(ROD); hvem.setPadding(0, d(12), 0, 0); t.addView(hvem);
         if (o == null) { TextView v = dus("Henter …", 30); v.setPadding(0, d(26), 0, 0); t.addView(v); } else if (!ok) { TextView v = tekst("Denne saken går det ikke an å lese her.\n\nTrykk på Tilbake for å lese noe annet.", 32); v.setPadding(0, d(26), 0, 0); t.addView(v); }
+        else if (kort != null) { TextView i = tekst(pent(kort), 32); i.setLineSpacing(0, 1.14f); i.setPadding(0, d(18), 0, 0); t.addView(i); if (ki) { TextView x = dus("Kort fortalt av KI", 20); x.setPadding(0, d(14), 0, 0); t.addView(x); } }
         else { String ing = o.optString("ingress"); if (!ing.isEmpty()) { TextView i = tekst(pent(ing), 30); i.setLineSpacing(0, 1.12f); i.setPadding(0, d(16), 0, 0); t.addView(i); } brodtekst(t, o.optString("html")); String bt = o.optString("bildetekst"); if (!bt.isEmpty() && harBilde) { TextView x = dus("Bildet øverst: " + bt, 21); x.setPadding(0, d(26), 0, 0); t.addView(x); } }
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, 0, 1); rp.topMargin = d(6); h.addView(new Pil(rull, false, bunn, 0, false), rp); int til2 = her.rull; if (til2 > 0) { ScrollView r = rull; r.post(() -> r.scrollTo(0, til2)); }
-        if (neste != null) { LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setPadding(0, d(16), 0, 0); TextView n = lys(videre, 38, v -> neste.run()); n.setPadding(d(16), 0, d(16), 0); n.setGravity(Gravity.CENTER); ned.addView(n, new LinearLayout.LayoutParams(0, d(108), 6)); h.addView(ned); }
+        if (neste != null) { LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setPadding(0, d(16), 0, 0); if (hele != null) { TextView m = mork("Les hele saken", 28, v -> hele.run()); m.setPadding(d(12), 0, d(12), 0); m.setGravity(Gravity.CENTER); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, d(108), 1); p.rightMargin = d(18); ned.addView(m, p); } TextView n = lys(videre, 38, v -> neste.run()); n.setPadding(d(16), 0, d(16), 0); n.setGravity(Gravity.CENTER); ned.addView(n, new LinearLayout.LayoutParams(0, d(108), 1)); h.addView(ned); }
         rot.addView(h, st ? new LinearLayout.LayoutParams(-1, 0, 7) : new LinearLayout.LayoutParams(0, -1, 54)); vis(rot);
     }
     private static String pent(String s) { return s.replace("– ", "–\u00a0").replaceAll("\\s+$", ""); }

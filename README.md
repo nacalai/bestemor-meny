@@ -49,6 +49,8 @@ Vesentlige endringer vises over hele skjermen med «Vis meg» og «Forstått». 
 - Hjemme i Vesterålen først, så det viktigste ellers, og noe hyggelig til slutt. Høyst to tunge saker så langt det går.
 - Hver sak står alltid for seg selv, for grupper som bommer, blir synlige feil. Likhet brukes bare til å unngå samme tema to ganger i runden og til å spre lista. «Flere nyheter» har alt, også det hun har sett.
 
+Hver sak vises som en kortversjon med «Les hele saken» ved siden av «Neste sak» (`Kortversjon.java`). Uten nøkkel er det avisens egen ingress. Med en Anthropic-nøkkel, lagt inn på `/styr` og lagret bare på nettbrettet, skriver Claude to setninger. De vises bare når alle tall og navn i dem også står i saken, og aldri flere enn 80 kall i døgnet.
+
 Fornavnet i hilsenen legges inn med `POST /lokalt` (`fornavn`) og ligger bare på nettbrettet.
 
 ## Private opplysninger

@@ -10,6 +10,9 @@ function lesArtikkel(dokument) {
   if (/isAccessibleForFree\\?"?\s*[:=]\s*\\?"?false/i.test(dokument.documentElement.innerHTML)) return { ok: false, laast: true };
   var base = dokument.baseURI, doc = dokument.cloneNode(true), kopi = Array.from(doc.querySelectorAll('img')), ren = function (s) { return (s || '').replace(/\s+/g, ' ').trim(); };
   var meta = function (n) { var m = dokument.querySelector('meta[property="' + n + '"],meta[name="' + n + '"]'); return m ? ren(m.content) : ''; };
+  // Ordforklaringer som er skjult på nettsiden: behold ordet, fjern forklaringen. Ellers limes den rett inn i setningen.
+  doc.querySelectorAll('[role=tooltip],[class*="tooltip-popover"],[class*="tooltip-content"]').forEach(function (x) { x.remove(); });
+  doc.querySelectorAll('p button,li button,[data-tooltip-anchor],[class*="tooltip-anchor"]').forEach(function (x) { var t = ren(x.textContent); if (t && t.length < 60 && x.closest('p,li')) x.replaceWith(doc.createTextNode(t)); });
   // Logoer, ikoner og småbilder skal ikke blåses opp.
   Array.from(dokument.querySelectorAll('img')).forEach(function (x, i) {
     var k = kopi[i]; if (!k) return;
