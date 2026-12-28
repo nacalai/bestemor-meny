@@ -64,7 +64,7 @@ public class SkjermService extends Service {
         pc = fabrikk.createPeerConnection(k, new Lytter(veier)); if (pc == null) throw new IllegalStateException("ingen forbindelse");
         Vent v = new Vent(); pc.setRemoteDescription(v, new SessionDescription(SessionDescription.Type.OFFER, tilbud)); v.vent();
         maal = maal(); kilde = fabrikk.createVideoSource(true); flate = SurfaceTextureHelper.create("skjerm", x);
-        opptak = new ScreenCapturerAndroid(data, new MediaProjection.Callback() { @Override public void onStop() { hoved.post(SkjermService.this::slutt); } }); data = null;
+        opptak = new ScreenCapturerAndroid(data, new MediaProjection.Callback() { @Override public void onStop() { hoved.postDelayed(SkjermService.this::stoppet, 700); } }); data = null;
         opptak.initialize(flate, getApplicationContext(), kilde.getCapturerObserver()); opptak.startCapture(maal.width(), maal.height(), 60);
         RtpSender s = pc.addTrack(fabrikk.createVideoTrack("skjerm", kilde), Collections.singletonList("skjerm"));
         v = new Vent(); pc.createAnswer(v, new MediaConstraints()); SessionDescription a = v.vent(); v = new Vent(); pc.setLocalDescription(v, a); v.vent();
@@ -77,6 +77,14 @@ public class SkjermService extends Service {
         getSystemService(DisplayManager.class).registerDisplayListener(snu, hoved); TrykkService.peker(true); Logg.skriv(this, "fjern", "Noen i familien begynte å hjelpe til på skjermen");
         PeerConnection q = pc; hoved.postDelayed(() -> { if (pc == q && !koblet) slutt(); }, 20_000);
         String alt = pc.getLocalDescription().description, ut = bareTailscale(alt); if (!ut.contains("a=candidate:")) android.util.Log.w("Meny", "Ingen Tailscale-vei: " + String.join(" / ", Arrays.stream(alt.split("\r\n")).filter(l -> l.startsWith("a=cand")).toList())); return ut;
+    }
+    /**
+     * Android 14 sier fra til alle som deler skjermen når én av dem stoppes. Tar vi over fra RustDesk, får altså vi også beskjed om stopp.
+     * Er vår egen virtuelle skjerm der fortsatt, gjaldt beskjeden ikke oss.
+     */
+    private void stoppet() {
+        if (egl == null) return; for (android.view.Display d : getSystemService(DisplayManager.class).getDisplays()) if ("WebRTC_ScreenCapture".equals(d.getName())) { android.util.Log.i("Meny", "Stoppen gjaldt en annen app, skjermdelingen fortsetter"); return; }
+        slutt();
     }
     /** Hele skjermen, høyst 1280 på den lengste siden. */
     private Rect maal() { Rect r = getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds(); float f = Math.min(1, 1280f / Math.max(r.width(), r.height())); return new Rect(0, 0, Math.round(r.width() * f) & ~1, Math.round(r.height() * f) & ~1); }
