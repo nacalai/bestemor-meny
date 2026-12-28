@@ -37,6 +37,16 @@ Vesentlige endringer vises over hele skjermen med «Vis meg» og «Forstått». 
 - Musikk viser spillelistene i `musikk` og åpner dem i Spotify. Fliser for apper som ikke er installert, vises ikke.
 - Adresse, telefonnummer og andre private opplysninger skal aldri inn i disse repoene. De er offentlige.
 
+## Nyheter
+
+`RundeActivity` viser en hilsen, så seks saker, én om gangen, og til slutt «Nå er du oppdatert!». `Runde.java` velger sakene på nettbrettet, bare med faste regler og avisenes egne ord:
+
+- Bare det som er nytt siden hun sist fullførte en runde. Saker hun alt har fått, kommer ikke igjen.
+- Hjemme i Vesterålen først, så det viktigste ellers, og noe hyggelig til slutt. Høyst to tunge saker så langt det går.
+- Handler flere saker om det samme, blir de én, med «Mer om dette». «Flere nyheter» har alt, også det hun har sett.
+
+Fornavnet i hilsenen legges inn med `POST /lokalt` (`fornavn`) og ligger bare på nettbrettet.
+
 ## Private opplysninger
 
 Avtaler, bursdager, adresse, mobilnummer og bilder ligger bare på nettbrettet. De endres på `http://<tailscale-adressen>:8765/styr`, og bare enheter på Tailscale kommer inn.
