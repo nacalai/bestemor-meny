@@ -85,7 +85,10 @@ final class Videoer {
                 Files.write(f.toPath(), json(l).toString().getBytes(StandardCharsets.UTF_8)); return l;
             } catch (IOException | JSONException e) { android.util.Log.w("Meny", "Videosøk svarte ikke: " + e.getClass().getSimpleName()); } // aldri adressen: nøkkelen står i den
         }
-        List<Nrk.Program> r = new ArrayList<>(); Set<String> har = new HashSet<>(); String[] ord = q.toLowerCase(Locale.ROOT).split("\\s+"); List<Oppsett.Video> t = Oppsett.les(c).video;
-        for (int i = 0; i < t.size(); i++) { boolean helt = t.get(i).navn.toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT)); for (Nrk.Program p : tema(c, t.get(i))) { String s = (p.tittel + " " + p.under).toLowerCase(Locale.ROOT); boolean alle = true; for (String o : ord) if (!s.contains(o)) alle = false; if ((alle || helt) && har.add(p.id)) r.add(p); } } return r;
+return finn(c, q, 24); }
+    private static volatile Map<String, Nrk.Program> kjente = Collections.emptyMap(); private static volatile List<Emner.Emne> emner = Collections.emptyList();
+    /** Alle videoene familien har valgt, klare for søk mens hun skriver. Kalles utenfor hovedtråden. */
+    static void klargjor(Context c) { Map<String, Nrk.Program> m = new LinkedHashMap<>(); List<Emner.Emne> l = new ArrayList<>(); for (Oppsett.Video v : Oppsett.les(c).video) for (Nrk.Program p : tema(c, v)) if (m.putIfAbsent(p.id, p) == null) { Emner.Emne e = new Emner.Emne(); e.tittel = p.tittel; e.om = p.under; e.type = "yt"; e.id = p.id; e.n = Emner.norm(p.tittel); e.o = Emner.norm(v.navn + " " + p.under); e.les = 3.6f; l.add(e); } kjente = m; emner = l; }
+    static List<Nrk.Program> finn(Context c, String q, int antall) { if (emner.isEmpty()) klargjor(c); List<Nrk.Program> r = new ArrayList<>(); for (Emner.Treff t : Emner.finn(emner, Emner.norm(q), antall, Collections.emptySet())) r.add(kjente.get(t.e.id)); return r;
     }
 }

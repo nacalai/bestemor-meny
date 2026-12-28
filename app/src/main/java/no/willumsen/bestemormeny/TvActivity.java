@@ -95,6 +95,7 @@ public class TvActivity extends Skjerm {
         live.clear(); TextView navn = tekst(tittel, 46); navn.setPadding(d(14), 0, d(16), 0); navn.setMaxLines(1); navn.setEllipsize(TextUtils.TruncateAt.END);
         topp.addView(navn, new LinearLayout.LayoutParams(0, -2, 1));
         TextView til = MenyActivity.pille(this, "Tilbake", 32, R.drawable.tilbake); til.setOnClickListener(v -> finish());
+        if (visning.equals("radio")) { TextView sok = MenyActivity.pille(this, "Søk", 32, R.drawable.sok); sok.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 20)); sok.setOnClickListener(v -> startActivity(new Intent(this, SokActivity.class).putExtra("forst", "lyd"))); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2); sp.rightMargin = d(16); topp.addView(sok, sp); }
         topp.addView(til);
         rot.addView(topp);
 

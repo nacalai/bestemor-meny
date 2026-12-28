@@ -18,7 +18,7 @@ final class Rad extends LinearLayout {
     /** Kanten er luft til venstre og høyre, så raden kan gå helt ut til siden av skjermen. */
     Rad(Context c, ExecutorService bak, String tittel, int bredde, int hoyde, int kant) {
         super(c); this.bak = bak; this.bredde = bredde; this.hoyde = hoyde; this.kant = kant; setOrientation(VERTICAL);
-        TextView t = tekst(tittel, 34, Color.WHITE); t.setPadding(d(kant + 2), 0, d(kant), d(10)); addView(t);
+        TextView t = tekst(tittel, 34, Color.WHITE); t.setPadding(d(kant + 2), 0, d(kant), d(10)); if (tittel.isEmpty()) t.setVisibility(GONE); addView(t);
         rull = new HorizontalScrollView(c); rull.setHorizontalScrollBarEnabled(false); rull.setOverScrollMode(OVER_SCROLL_NEVER); rekke = new LinearLayout(c); rekke.setPadding(d(kant), 0, d(kant - 20), 0); rull.addView(rekke, new FrameLayout.LayoutParams(-2, -2)); addView(rull, new LayoutParams(-1, -2));
         rull.setOnScrollChangeListener((v, x, y, a, b) -> { if (x + v.getWidth() > rekke.getWidth() - d(bredde * 2)) fyll(6); });
     }

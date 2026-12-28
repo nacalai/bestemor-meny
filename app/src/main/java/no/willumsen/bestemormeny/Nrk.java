@@ -108,9 +108,10 @@ final class Nrk {
         }
         return r;
     }
+    /** Podkast, eller en gammel radioserie når navnet begynner med «s~». De siste høres fra begynnelsen. */
     static Serie podkast(Context c, String id) throws IOException, JSONException {
-        JSONArray a = new JSONObject(hent(c, "/radio/catalog/podcast/" + id + "/episodes?page=1&pageSize=50", 30 * 60_000L)).getJSONObject("_embedded").getJSONArray("episodes");
-        Serie r = new Serie(); r.nyestForst = true;
+        boolean gammel = id.startsWith("s~"); JSONArray a = new JSONObject(hent(c, "/radio/catalog/" + (gammel ? "series/" + id.substring(2) : "podcast/" + id) + "/episodes?page=1&pageSize=50", 30 * 60_000L)).getJSONObject("_embedded").getJSONArray("episodes");
+        Serie r = new Serie(); r.nyestForst = !gammel;
         for (int i = 0; i < a.length(); i++) {
             JSONObject x = a.getJSONObject(i), n = x.optJSONObject("titles"), t = x.optJSONObject("availability"); if (n == null || t != null && !t.optString("status", "available").equals("available")) continue;
             Program p = new Program(); p.type = "episode"; p.id = x.optString("episodeId"); p.serie = id; p.tittel = n.optString("title"); p.sek = x.optLong("durationInSeconds"); if (p.sek == 0) p.sek = sek(x.optString("duration"));
@@ -124,7 +125,7 @@ final class Nrk {
         return p;
     }
     static String lydadresse(Program p) throws IOException, JSONException {
-        JSONObject o = new JSONObject(new String(Nyheter.last(API + "/playback/manifest/" + (p.type.equals("radio") ? "channel/" : "podcast/") + p.id, 500_000), StandardCharsets.UTF_8));
+        JSONObject o = new JSONObject(new String(Nyheter.last(API + "/playback/manifest/" + (p.type.equals("radio") ? "channel/" : p.serie.startsWith("s~") ? "program/" : "podcast/") + p.id, 500_000), StandardCharsets.UTF_8));
         String u = o.getJSONObject("playable").getJSONArray("assets").getJSONObject(0).getString("url"); if (!u.startsWith("https://")) throw new IOException("Uventet lydadresse"); return u;
     }
 
