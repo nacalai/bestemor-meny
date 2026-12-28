@@ -248,6 +248,14 @@ final class Nrk {
     static void lagre(Context c, Program p, long posisjon, long lengde, boolean ferdig) {
         try { p.sett = posisjon; if (lengde > 0) p.sek = lengde; p.ferdig = ferdig; p.neste = false; (p.type.equals("yt") ? videoer(c) : lager(c, p.type.equals("episode"))).edit().putString(p.id, p.json().put("tid", System.currentTimeMillis()).toString()).apply(); } catch (JSONException ignorert) { }
     }
+    /** Kopi av det hun har sett og hørt, tatt rett etter en oppdatering og før noe nytt er skrevet. De tre siste beholdes. */
+    static void sikre(Context c) {
+        try {
+            File m = new File(c.getFilesDir(), "historikk"), til = new File(m, System.currentTimeMillis() + ""), fra = new File(c.getDataDir(), "shared_prefs"); til.mkdirs();
+            for (String n : new String[]{"tv", "radio", "video", "videosmak"}) { File f = new File(fra, n + ".xml"); if (f.exists()) Files.copy(f.toPath(), new File(til, f.getName()).toPath()); }
+            File[] g = m.listFiles(); if (g != null && g.length > 3) { Arrays.sort(g, Comparator.comparing(File::getName)); for (int i = 0; i < g.length - 3; i++) { File[] x = g[i].listFiles(); if (x != null) for (File y : x) y.delete(); g[i].delete(); } }
+        } catch (IOException | RuntimeException e) { android.util.Log.w("Meny", "Sikkerhetskopi: " + e.getMessage()); }
+    }
     private static void legg(Context c, Program p, long tid) throws JSONException { lager(c, false).edit().putString(p.id, p.json().put("tid", tid).toString()).apply(); }
     /**
      * Er hun ferdig med en episode, står neste episode klar under "Fortsett å se". Gjelder serier som går i rekkefølge, også over i neste sesong.
@@ -263,7 +271,7 @@ final class Nrk {
                 Serie s = serie(c, p.serie); Program n = null; int i = 0; while (i < s.episoder.size() && !s.episoder.get(i).id.equals(p.id)) i++;
                 if (!s.nyestForst) for (i++; i < s.episoder.size() && n == null; i++) { Program x = sett(c, s.episoder.get(i).id); if (x == null || !x.ferdig) n = s.episoder.get(i); }
                 if (n == null) { lager(c, false).edit().putString(p.id, o.put("sjekket", na).toString()).apply(); continue; }
-                n.navn = s.tittel; n.neste = true; legg(c, n, o.optLong("tid") + 1); nytt = true;
+                n.navn = s.tittel; Program halv = sett(c, n.id); if (halv != null && halv.sett > 0 && !halv.ferdig) { n = halv; n.navn = s.tittel; n.neste = false; } else n.neste = true; legg(c, n, o.optLong("tid") + 1); nytt = true; // det hun alt har sett av den, beholdes
             } catch (IOException | JSONException | RuntimeException e) { android.util.Log.w("Meny", "Fant ikke neste episode: " + e.getMessage()); }
         }
         return nytt;
@@ -274,8 +282,8 @@ final class Nrk {
         Serie s = serie(c, m.group(1)); int nr = m.group(2) == null ? 1 : Integer.parseInt(m.group(3)), sesong = m.group(2) == null ? 1 : Integer.parseInt(m.group(2)), teller = 0; long na = System.currentTimeMillis();
         for (int i = 0; i < s.episoder.size(); i++) {
             Program p = s.episoder.get(i); boolean rett = !p.under.startsWith("Sesong ") ? sesong == 1 : p.under.startsWith("Sesong " + sesong + ","); if (m.group(2) != null && (!rett || (p.tittel.matches("\\d+\\. .*") ? Integer.parseInt(p.tittel.substring(0, p.tittel.indexOf('.'))) : ++teller) != nr)) continue;
-            for (int k = 0; k < i; k++) { Program f = s.episoder.get(k); f.navn = s.tittel; f.sett = f.sek; f.ferdig = true; legg(c, f, na - 1000L * (i - k)); }
-            p.navn = s.tittel; p.neste = true; legg(c, p, na); return s.tittel + ": " + p.tittel;
+            for (int k = 0; k < i; k++) { Program f = s.episoder.get(k); if (sett(c, f.id) != null) continue; f.navn = s.tittel; f.sett = f.sek; f.ferdig = true; legg(c, f, na - 1000L * (i - k)); }
+            Program halv = sett(c, p.id); if (halv != null && halv.sett > 0) p = halv; else p.neste = true; p.navn = s.tittel; p.ferdig = false; legg(c, p, na); return s.tittel + ": " + p.tittel;
         }
         return null;
     }
