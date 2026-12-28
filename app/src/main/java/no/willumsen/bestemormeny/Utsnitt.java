@@ -11,7 +11,7 @@ final class Utsnitt extends ImageView {
     @Override public void setImageBitmap(Bitmap x) { b = x; super.setImageBitmap(x); passe(); }
     @Override protected boolean setFrame(int l, int t, int r, int n) { boolean e = super.setFrame(l, t, r, n); passe(); return e; }
     private void passe() {
-        if (b == null || getWidth() == 0 || getHeight() == 0) return; float s = Math.max(getWidth() / (float) b.getWidth(), getHeight() / (float) b.getHeight()), ov = b.getHeight() * s - getHeight();
-        float andel = b.getHeight() > b.getWidth() * 1.1f ? .16f : .4f; Matrix m = new Matrix(); m.setScale(s, s); m.postTranslate((getWidth() - b.getWidth() * s) / 2, -ov * andel); setImageMatrix(m);
+        if (b == null || getDrawable() == null || getWidth() == 0 || getHeight() == 0) return; float w = getDrawable().getIntrinsicWidth(), h = getDrawable().getIntrinsicHeight(), s = Math.max(getWidth() / w, getHeight() / h), ov = h * s - getHeight();
+        float andel = h > w * 1.1f ? .16f : .4f; Matrix m = new Matrix(); m.setScale(s, s); m.postTranslate((getWidth() - w * s) / 2, -ov * andel); setImageMatrix(m);
     }
 }
