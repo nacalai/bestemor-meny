@@ -5,7 +5,8 @@ import java.util.regex.*;
 
 /**
  * Velger de seks sakene hun får først: det nærmeste hjemme, det viktigste ellers, og noe hyggelig til slutt.
- * Skriver mange om det samme, blir det én sak. Bare faste regler, og bare avisenes egne ord. Resten finnes under «Flere nyheter».
+ * Hver sak står alltid for seg selv. At to saker ligner, brukes bare til å slippe samme tema to ganger i runden og til å spre lista.
+ * Tar likheten feil, blir bare rekkefølgen en annen. Ingenting skjules, og alt finnes under «Flere nyheter».
  */
 final class Runde {
     private Runde() { }
@@ -49,8 +50,8 @@ final class Runde {
     }
     /** Nye saker siden sist, i den rekkefølgen hun får dem. Reservene kommer etter de seks, i tilfelle en sak ikke lar seg lese. */
     static List<Emne> velg(List<Nyheter.Sak> alle, long siden, Set<String> vist) {
-        List<Nyheter.Sak> nye = new ArrayList<>(); for (Nyheter.Sak s : alle) if (s.tid > siden && !vist.contains(s.lenke) && !VEKK.matcher(s.tittel).find()) nye.add(s);
-        List<Emne> e = emner(nye); e.sort((a, b) -> Double.compare(b.poeng, a.poeng)); List<Emne> naer = new ArrayList<>(), nord = new ArrayList<>(), land = new ArrayList<>();
+        List<Nyheter.Sak> nye = new ArrayList<>(); for (Nyheter.Sak s : alle) if (s.tid > siden && !VEKK.matcher(s.tittel).find()) nye.add(s);
+        List<Emne> e = emner(nye); e.removeIf(x -> { for (Nyheter.Sak s : x.saker) if (vist.contains(s.lenke)) return true; return false; }); e.sort((a, b) -> Double.compare(b.poeng, a.poeng)); List<Emne> naer = new ArrayList<>(), nord = new ArrayList<>(), land = new ArrayList<>();
         for (Emne x : e) { boolean v = false; for (Nyheter.Sak s : x.saker) if (lokal(s)) v = true; (v ? naer : x.valgt.gruppe.equals("lokalt") ? nord : land).add(x); }
         List<Emne> r = new ArrayList<>(); Emne slutt = null; double best = 0;
         for (Emne x : e) { if (x.tungt) continue; Matcher m = LYST.matcher(alt(x.valgt)); int treff = 0; while (m.find()) treff++; if (treff == 0) continue; double p = treff + (naer.contains(x) ? 1.5 : nord.contains(x) ? .7 : 0) + (x.valgt.bilde.isEmpty() ? 0 : 1) - x.kilder * .5; if (p > best) { best = p; slutt = x; } }
@@ -59,6 +60,11 @@ final class Runde {
         ta(r, naer, 0); ta(r, land, 2); ta(r, nord, 2); ta(r, land, 2); ta(r, naer, 2);
         List<Emne> rest = new ArrayList<>(naer); rest.addAll(nord); rest.addAll(land); rest.sort((a, b) -> Double.compare(b.poeng, a.poeng)); int seks = ANTALL - (slutt == null ? 0 : 1); while (r.size() < seks && ta(r, rest, 2)) { } while (r.size() < seks && !rest.isEmpty()) r.add(rest.remove(0));
         if (slutt != null) r.add(slutt); r.addAll(rest.subList(0, Math.min(8, rest.size()))); return r;
+    }
+    /** Alle sakene i samme rekkefølge, men saker som ligner, får minst seks andre imellom så langt det går. */
+    static List<Nyheter.Sak> spredt(List<Nyheter.Sak> alle) {
+        Map<Nyheter.Sak, Emne> hos = new HashMap<>(); for (Emne e : emner(alle)) for (Nyheter.Sak s : e.saker) hos.put(s, e); List<Nyheter.Sak> igjen = new LinkedList<>(alle), r = new ArrayList<>(); ArrayDeque<Emne> siste = new ArrayDeque<>();
+        while (!igjen.isEmpty()) { Nyheter.Sak v = null; for (Nyheter.Sak s : igjen) if (!siste.contains(hos.get(s))) { v = s; break; } if (v == null) v = igjen.get(0); igjen.remove(v); r.add(v); siste.add(hos.get(v)); if (siste.size() > 6) siste.poll(); } return r;
     }
     /** Tar den første som ikke gir flere enn så mange tunge saker. */
     private static boolean ta(List<Emne> r, List<Emne> fra, int tunge) { int har = 0; for (Emne x : r) if (x.tungt) har++; for (Emne x : fra) if (!x.tungt || har < tunge) { r.add(x); fra.remove(x); return true; } return false; }

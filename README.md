@@ -43,7 +43,7 @@ Vesentlige endringer vises over hele skjermen med «Vis meg» og «Forstått». 
 
 - Bare det som er nytt siden hun sist fullførte en runde. Saker hun alt har fått, kommer ikke igjen.
 - Hjemme i Vesterålen først, så det viktigste ellers, og noe hyggelig til slutt. Høyst to tunge saker så langt det går.
-- Handler flere saker om det samme, blir de én, med «Mer om dette». «Flere nyheter» har alt, også det hun har sett.
+- Hver sak står alltid for seg selv, for grupper som bommer, blir synlige feil. Likhet brukes bare til å unngå samme tema to ganger i runden og til å spre lista. «Flere nyheter» har alt, også det hun har sett.
 
 Fornavnet i hilsenen legges inn med `POST /lokalt` (`fornavn`) og ligger bare på nettbrettet.
 

@@ -13,16 +13,16 @@ import org.json.JSONObject;
 
 /**
  * Nyhetene: en hilsen, så én sak om gangen med bilde og hele teksten, til hun er oppdatert. Hun velger bare «Neste sak».
- * Skriver mange om det samme, får hun hovedsaken, og resten ligger bak «Mer om dette». «Flere nyheter» har alle de andre.
+ * «Flere nyheter» har alle sakene, hver for seg.
  */
 public class RundeActivity extends Side {
     private static final int HILSEN = 0, SAK = 1, SLUTT = 2, LISTE = 3, ENKEL = 4;
-    private static final class Sted { final int slag; int nr, rull; String tittel; List<Runde.Emne> emner; Nyheter.Sak sak; Sted(int s) { slag = s; } }
+    private static final class Sted { final int slag; int nr, rull; Nyheter.Sak sak; Sted(int s) { slag = s; } }
     /** Én plass i runden. Lar saken seg ikke lese, prøves en annen om det samme, og så en reserve. */
     private static final class Plass { Runde.Emne emne; Nyheter.Sak sak; JSONObject tekst; Bitmap bilde; int prove; boolean borte; }
 
     private final ExecutorService bak = Executors.newFixedThreadPool(4); private final ArrayDeque<Sted> vei = new ArrayDeque<>(); private Sted her = new Sted(HILSEN);
-    private List<Nyheter.Sak> alle = new ArrayList<>(); private List<Runde.Emne> flere; private final List<Plass> runde = new ArrayList<>(); private final ArrayDeque<Runde.Emne> reserver = new ArrayDeque<>();
+    private List<Nyheter.Sak> flere; private final List<Plass> runde = new ArrayList<>(); private final ArrayDeque<Runde.Emne> reserver = new ArrayDeque<>();
     private boolean henter = true, forste; private long siden, laget, apnet; private ScrollView rull; private final Map<String, JSONObject> lest = new HashMap<>(); private final Map<String, Bitmap> bilder = new HashMap<>();
 
     private SharedPreferences lager() { return getSharedPreferences("runde", MODE_PRIVATE); }
@@ -39,9 +39,9 @@ public class RundeActivity extends Side {
     /** Velger sakene. Kjøres utenfor hovedtråden. */
     private void lag(List<Nyheter.Sak> l) {
         Set<String> vist = new HashSet<>(lager().getStringSet("vist", Collections.emptySet())); for (Nyheter.Sak s : l) if (Nyheter.lest(this, s.lenke)) vist.add(s.lenke);
-        List<Runde.Emne> v = Runde.velg(l, siden, vist), f = Runde.emner(l);
+        List<Runde.Emne> v = Runde.velg(l, siden, vist); List<Nyheter.Sak> f = Runde.spredt(l);
         hoved.post(() -> {
-            if (isDestroyed() || !henter) return; henter = false; laget = System.currentTimeMillis(); alle = l; flere = f;
+            if (isDestroyed() || !henter) return; henter = false; laget = System.currentTimeMillis(); flere = f;
             for (int i = 0; i < v.size(); i++) if (i < Runde.ANTALL) { Plass p = new Plass(); p.emne = v.get(i); p.sak = p.emne.valgt; runde.add(p); } else reserver.add(v.get(i));
             for (Plass p : new ArrayList<>(runde)) prov(p); if (her.slag == HILSEN) tegn();
         });
@@ -73,15 +73,13 @@ public class RundeActivity extends Side {
         if (SystemClock.elapsedRealtime() - apnet > 8000 && rull.getChildAt(0).getHeight() - rull.getHeight() - rull.getScrollY() < d(160)) Nyheter.merkLest(this, s.lenke);
     }
     private void neste() { int n = her.slag == SAK ? her.nr + 1 : 0; if (n < igjen().size()) { Sted s = new Sted(SAK); s.nr = n; gaa(s); } else { lager().edit().putLong("siden", laget).remove("vist").apply(); siden = laget; gaa(new Sted(SLUTT)); } }
-    private void vist(Runde.Emne e) { Set<String> v = new HashSet<>(lager().getStringSet("vist", Collections.emptySet())); boolean ny = false; for (Nyheter.Sak s : e.saker) ny |= v.add(s.lenke); if (ny) lager().edit().putStringSet("vist", v).putLong("siden", siden).apply(); }
-    private void liste(String t, List<Runde.Emne> l) { Sted s = new Sted(LISTE); s.tittel = t; s.emner = l; gaa(s); }
-    private void bunke(Runde.Emne e, Nyheter.Sak uten) { List<Runde.Emne> l = new ArrayList<>(); List<Nyheter.Sak> x = new ArrayList<>(e.saker); x.sort((a, b) -> Long.compare(b.tid, a.tid)); for (Nyheter.Sak s : x) if (s != uten) { Runde.Emne n = new Runde.Emne(); n.saker.add(s); n.valgt = s; l.add(n); } liste("Mer om dette", l); }
+    private void vist(Nyheter.Sak s) { Set<String> v = new HashSet<>(lager().getStringSet("vist", Collections.emptySet())); if (v.add(s.lenke)) lager().edit().putStringSet("vist", v).putLong("siden", siden).apply(); }
     private void apne(Nyheter.Sak s) { if (s.abonnement) { startActivity(new Intent(this, NettActivity.class).putExtra("adresse", s.lenke).putExtra("tekst", s.kilde).putExtra("les", true).putExtra("abonnement", true).putExtra("bilde", s.bilde).putExtra("tid", s.tid)); return; } Sted n = new Sted(ENKEL); n.sak = s; gaa(n); }
 
     @Override void tegn() {
         rull = null; if (her.slag == HILSEN) hilsen(); else if (her.slag == SLUTT) slutt(); else if (her.slag == LISTE) visListe(); else if (her.slag == SAK) {
-            Plass p = plass(); if (p == null) { slutt(); return; } if (p.tekst != null) vist(p.emne); List<Plass> l = igjen(); boolean siste = her.nr == l.size() - 1; Runde.Emne e = p.emne; Nyheter.Sak s = p.sak;
-            sak(s, p.tekst, p.bilde, (her.nr + 1) + " av " + l.size(), e.saker.size() > 1 ? () -> bunke(e, s) : null, siste ? "Ferdig" : "Neste sak", this::neste);
+            Plass p = plass(); if (p == null) { slutt(); return; } if (p.tekst != null) vist(p.sak); List<Plass> l = igjen(); boolean siste = her.nr == l.size() - 1; 
+            sak(p.sak, p.tekst, p.bilde, (her.nr + 1) + " av " + l.size(), siste ? "Ferdig" : "Neste sak", this::neste);
         } else enkel();
     }
     private LinearLayout stortKort() { LinearLayout rot = kol(), k = kort(); rot.setPadding(d(32), d(32), d(32), d(32)); k.setGravity(Gravity.CENTER_HORIZONTAL); k.setPadding(d(44), d(20), d(44), d(34)); k.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1)); rot.addView(k, new LinearLayout.LayoutParams(-1, 0, 1)); vis(rot); return k; }
@@ -94,20 +92,20 @@ public class RundeActivity extends Side {
             for (int i = 0; i < 3; i++) { Utsnitt u = new Utsnitt(this); u.setBackground(MenyActivity.flate(this, 0xFFFFE3D6, 28)); u.setClipToOutline(true); if (i < b.size()) u.setImageBitmap(b.get(i)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(d(300), d(190)); p.setMargins(d(10), 0, d(10), 0); r.addView(u, p); } k.addView(r);
         } else midt(k, tekst("☕", 96), 0);
         TextView h = tekst(hei, 66); h.setTextColor(ROD); midt(k, h, 18); midt(k, tekst(tomt ? "Du har sett det nyeste." : forste ? "Dette er det viktigste i dag." : "Dette er nytt siden sist du var innom.", 38), 8); k.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setGravity(Gravity.CENTER); knapp(ned, mork("Tilbake", 34, v -> finish()), 270); TextView ja = tomt ? lys("Flere nyheter", 42, v -> liste("Flere nyheter", flere)) : klar ? lys("Vis meg", 44, v -> neste()) : lys("Henter …", 38, null); if (!tomt && !klar) { ja.setAlpha(.5f); ja.setClickable(false); } knapp(ned, ja, 480); if (tomt && (flere == null || flere.isEmpty())) ja.setVisibility(View.GONE); k.addView(ned, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setGravity(Gravity.CENTER); knapp(ned, mork("Tilbake", 34, v -> finish()), 270); TextView ja = tomt ? lys("Flere nyheter", 42, v -> gaa(new Sted(LISTE))) : klar ? lys("Vis meg", 44, v -> neste()) : lys("Henter …", 38, null); if (!tomt && !klar) { ja.setAlpha(.5f); ja.setClickable(false); } knapp(ned, ja, 480); if (tomt && (flere == null || flere.isEmpty())) ja.setVisibility(View.GONE); k.addView(ned, new LinearLayout.LayoutParams(-1, -2));
     }
     private void knapp(LinearLayout l, TextView t, int bredde) { t.setGravity(Gravity.CENTER); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(d(bredde), d(112)); p.setMargins(d(12), 0, d(12), 0); l.addView(t, p); }
     private void slutt() {
         LinearLayout k = stortKort(); midt(k, tekst("☕", 110), 0); TextView h = tekst("Nå er du oppdatert!", 70); h.setTextColor(ROD); midt(k, h, 10); midt(k, tekst("Det var det viktigste. Vil du lese mer?", 36), 10); k.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setGravity(Gravity.CENTER); knapp(ned, mork("Flere nyheter", 36, v -> liste("Flere nyheter", flere)), 370); knapp(ned, lys("Ferdig", 42, v -> finish()), 370); k.addView(ned, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setGravity(Gravity.CENTER); knapp(ned, mork("Flere nyheter", 36, v -> gaa(new Sted(LISTE))), 370); knapp(ned, lys("Ferdig", 42, v -> finish()), 370); k.addView(ned, new LinearLayout.LayoutParams(-1, -2));
     }
 
     // --- én sak: bilde til venstre, hele teksten til høyre
     private void enkel() {
         Nyheter.Sak s = her.sak; JSONObject o = lest.get(s.lenke); if (o == null) Leser.hos(this).les(s.lenke, x -> { if (isDestroyed()) return; JSONObject y = x; if (y == null || !y.optBoolean("ok")) { if (y != null) Nyheter.merkLast(this, s.lenke); y = new JSONObject(); } lest.put(s.lenke, y); if (y.optBoolean("ok")) hentBilde(s, y, b -> { if (her.sak == s) tegn(); }); if (her.sak == s) tegn(); });
-        o = lest.get(s.lenke); sak(s, o, bilder.get(s.lenke), "", null, null, null);
+        o = lest.get(s.lenke); sak(s, o, bilder.get(s.lenke), "", null, null);
     }
-    private void sak(Nyheter.Sak s, JSONObject o, Bitmap b, String merke, Runnable mer, String videre, Runnable neste) {
+    private void sak(Nyheter.Sak s, JSONObject o, Bitmap b, String merke, String videre, Runnable neste) {
         boolean st = staende(), ok = o != null && o.optBoolean("ok"), harBilde = b != null || o == null || o.optString("bilde").startsWith("https://") || !s.bilde.isEmpty(); int bunn = getColor(R.color.bunn);
         LinearLayout rot = new LinearLayout(this); rot.setOrientation(st ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         if (harBilde) { Utsnitt u = new Utsnitt(this); u.setBackgroundColor(0xFFFFE3D6); if (b != null) u.setImageBitmap(b); rot.addView(u, st ? new LinearLayout.LayoutParams(-1, 0, 4) : new LinearLayout.LayoutParams(0, -1, 46)); }
@@ -118,7 +116,7 @@ public class RundeActivity extends Side {
         if (o == null) { TextView v = dus("Henter …", 30); v.setPadding(0, d(26), 0, 0); t.addView(v); } else if (!ok) { TextView v = tekst("Denne saken går det ikke an å lese her.\n\nTrykk på Tilbake for å lese noe annet.", 32); v.setPadding(0, d(26), 0, 0); t.addView(v); }
         else { String ing = o.optString("ingress"); if (!ing.isEmpty()) { TextView i = tekst(pent(ing), 30); i.setLineSpacing(0, 1.12f); i.setPadding(0, d(16), 0, 0); t.addView(i); } brodtekst(t, o.optString("html")); String bt = o.optString("bildetekst"); if (!bt.isEmpty() && harBilde) { TextView x = dus("Bildet øverst: " + bt, 21); x.setPadding(0, d(26), 0, 0); t.addView(x); } }
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, 0, 1); rp.topMargin = d(6); h.addView(new Pil(rull, false, bunn, 0, false), rp); int til2 = her.rull; if (til2 > 0) { ScrollView r = rull; r.post(() -> r.scrollTo(0, til2)); }
-        if (neste != null) { LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setPadding(0, d(16), 0, 0); if (mer != null) { TextView m = mork("Mer om dette", 29, v -> mer.run()); m.setPadding(d(16), 0, d(16), 0); m.setGravity(Gravity.CENTER); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, d(108), 5); p.rightMargin = d(18); ned.addView(m, p); } TextView n = lys(videre, 38, v -> neste.run()); n.setPadding(d(16), 0, d(16), 0); n.setGravity(Gravity.CENTER); ned.addView(n, new LinearLayout.LayoutParams(0, d(108), 6)); h.addView(ned); }
+        if (neste != null) { LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setPadding(0, d(16), 0, 0); TextView n = lys(videre, 38, v -> neste.run()); n.setPadding(d(16), 0, d(16), 0); n.setGravity(Gravity.CENTER); ned.addView(n, new LinearLayout.LayoutParams(0, d(108), 6)); h.addView(ned); }
         rot.addView(h, st ? new LinearLayout.LayoutParams(-1, 0, 7) : new LinearLayout.LayoutParams(0, -1, 54)); vis(rot);
     }
     private static String pent(String s) { return s.replace("– ", "–\u00a0").replaceAll("\\s+$", ""); }
@@ -136,15 +134,15 @@ public class RundeActivity extends Side {
 
     // --- alt det andre, som kort hun kan trykke på
     private void visListe() {
-        LinearLayout rot = ramme(her.tittel, null); rull = new ScrollView(this); rull.setVerticalScrollBarEnabled(false); rull.setOverScrollMode(View.OVER_SCROLL_NEVER); rull.setClipToPadding(false); LinearLayout l = kol(); l.setPadding(0, d(6), 0, d(90)); rull.addView(l); List<Runde.Emne> e = her.emner; int kol = staende() ? 1 : 2; int[] n = {0}; int til = her.rull;
-        Runnable fyll = () -> { for (int r = 0; r < 6 && n[0] < e.size(); r++) { LinearLayout rad = new LinearLayout(this); rad.setClipChildren(false); for (int k = 0; k < kol; k++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, d(232), 1); p.setMargins(d(10), d(10), d(10), d(10)); rad.addView(n[0] < e.size() ? emnekort(e.get(n[0]++)) : new Space(this), p); } l.addView(rad); } };
+        LinearLayout rot = ramme("Flere nyheter", null); rull = new ScrollView(this); rull.setVerticalScrollBarEnabled(false); rull.setOverScrollMode(View.OVER_SCROLL_NEVER); rull.setClipToPadding(false); LinearLayout l = kol(); l.setPadding(0, d(6), 0, d(90)); rull.addView(l); List<Nyheter.Sak> e = flere; int kol = staende() ? 1 : 2; int[] n = {0}; int til = her.rull;
+        Runnable fyll = () -> { for (int r = 0; r < 6 && n[0] < e.size(); r++) { LinearLayout rad = new LinearLayout(this); rad.setClipChildren(false); for (int k = 0; k < kol; k++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, d(232), 1); p.setMargins(d(10), d(10), d(10), d(10)); rad.addView(n[0] < e.size() ? sakskort(e.get(n[0]++)) : new Space(this), p); } l.addView(rad); } };
         fyll.run(); while (n[0] < e.size() && n[0] / kol * d(252) < til + d(1400)) fyll.run(); ScrollView s = rull; s.setOnScrollChangeListener((v, x, y, a, c) -> { if (n[0] < e.size() && l.getHeight() - s.getHeight() - y < d(900)) fyll.run(); }); if (til > 0) s.post(() -> s.scrollTo(0, til));
         rot.addView(new Pil(rull, false, getColor(R.color.bunn), 0, true), new LinearLayout.LayoutParams(-1, 0, 1)); vis(rot);
     }
-    private View emnekort(Runde.Emne e) {
-        Nyheter.Sak s = e.valgt; boolean mange = e.saker.size() > 1, lest = !mange && Nyheter.lest(this, s.lenke); LinearLayout k = kort(); k.setOrientation(LinearLayout.HORIZONTAL); k.setClipToOutline(true); k.setClipChildren(true); String kjent = Nyheter.kjentBilde(s);
+    private View sakskort(Nyheter.Sak s) {
+        boolean lest = Nyheter.lest(this, s.lenke); LinearLayout k = kort(); k.setOrientation(LinearLayout.HORIZONTAL); k.setClipToOutline(true); k.setClipChildren(true); String kjent = Nyheter.kjentBilde(s);
         if (kjent == null || !kjent.isEmpty()) { Utsnitt i = new Utsnitt(this); i.setBackgroundColor(0xFFFFE3D6); if (lest) MenyActivity.ferdig(i); k.addView(i, new LinearLayout.LayoutParams(0, -1, 2)); Bitmap alt = kjent == null ? null : Nyheter.iMinnet(kjent); if (alt != null) i.setImageBitmap(alt); else if (!bak.isShutdown()) bak.execute(() -> { String u = Nyheter.finnBilde(s); Bitmap b = u.isEmpty() ? null : Nyheter.kortBilde(u); hoved.post(() -> { if (b == null) i.setVisibility(View.GONE); else i.setImageBitmap(b); }); }); }
-        LinearLayout h = kol(); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(d(24), d(14), d(22), d(14)); TextView t = tekst(pent(s.tittel), 28); t.setMaxLines(4); t.setEllipsize(TextUtils.TruncateAt.END); t.setLineSpacing(0, .96f); h.addView(t); TextView u = mange ? tekst(e.saker.size() + " saker om dette", 23) : dus(s.kilde + ", " + (lest ? "lest" : Nyheter.naar(s.tid)), 21); if (mange) u.setTextColor(ROD); u.setPadding(0, d(10), 0, 0); h.addView(u); if (lest) { t.setTextColor(0xFF7D6972); k.setElevation(0); k.setBackground(MenyActivity.flate(this, 0xFFF6EADF, 32)); } k.addView(h, new LinearLayout.LayoutParams(0, -1, 3));
-        k.setOnClickListener(v -> { if (mange) bunke(e, null); else apne(s); }); return k;
+        LinearLayout h = kol(); h.setGravity(Gravity.CENTER_VERTICAL); h.setPadding(d(24), d(14), d(22), d(14)); TextView t = tekst(pent(s.tittel), 28); t.setMaxLines(4); t.setEllipsize(TextUtils.TruncateAt.END); t.setLineSpacing(0, .96f); h.addView(t); TextView u = dus(s.kilde + ", " + (lest ? "lest" : Nyheter.naar(s.tid)), 21); u.setPadding(0, d(10), 0, 0); h.addView(u); if (lest) { t.setTextColor(0xFF7D6972); k.setElevation(0); k.setBackground(MenyActivity.flate(this, 0xFFF6EADF, 32)); } k.addView(h, new LinearLayout.LayoutParams(0, -1, 3));
+        k.setOnClickListener(v -> { apne(s); }); return k;
     }
 }
