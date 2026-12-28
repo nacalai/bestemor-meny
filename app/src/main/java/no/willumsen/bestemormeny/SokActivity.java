@@ -4,7 +4,6 @@ import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.*;
 import android.os.*;
-import android.speech.RecognizerIntent;
 import android.text.*;
 import android.view.*;
 import android.view.inputmethod.EditorInfo;
@@ -13,7 +12,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
 
-/** Ett søk for alt hun kan se og høre: NRK, video og podkaster. Forslagene kommer mens hun skriver, og tåler skrivefeil. Hun kan si det i stedet. Mikrofonen brukes bare når hun trykker på «Snakk». */
+/** Ett søk for alt hun kan se og høre: NRK, video og podkaster. Forslagene kommer mens hun skriver, og tåler skrivefeil. */
 public class SokActivity extends Skjerm {
     private static final int NATT = KinoActivity.NATT, KANT = 36; private final Handler hoved = new Handler(Looper.getMainLooper()); private final ExecutorService bak = Executors.newFixedThreadPool(5);
     private EditText felt; private LinearLayout under; private Tastatur taster; private String sokt = ""; private int runde; private boolean video, lyd;
@@ -28,20 +27,15 @@ public class SokActivity extends Skjerm {
         LinearLayout rot = new LinearLayout(this); rot.setOrientation(LinearLayout.VERTICAL); rot.setBackgroundColor(NATT); LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(KANT), d(22), d(KANT), d(14));
         LinearLayout boks = new LinearLayout(this); boks.setGravity(Gravity.CENTER_VERTICAL); boks.setPadding(d(24), 0, d(10), 0); boks.setBackground(flate(Color.WHITE)); ImageView i = new ImageView(this); i.setImageResource(R.drawable.sok); i.setImageTintList(android.content.res.ColorStateList.valueOf(MenyActivity.PLOMME)); boks.addView(i, new LinearLayout.LayoutParams(d(36), d(36)));
         felt = new EditText(this); felt.setHint(lyd ? "Hva vil du høre?" : "Hva vil du se?"); felt.setTextSize(34); felt.setTypeface(MenyActivity.skrift(this)); felt.setTextColor(MenyActivity.PLOMME); felt.setHintTextColor(0xFF8D7480); felt.setBackground(null); felt.setSingleLine(true); felt.setPadding(d(18), 0, d(10), 0); felt.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES); felt.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN); felt.setOnEditorActionListener((v, a, e) -> { sok(felt.getText().toString()); return true; }); boks.addView(felt, new LinearLayout.LayoutParams(0, -1, 1)); topp.addView(boks, new LinearLayout.LayoutParams(0, d(80), 1));
-        if (new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(getPackageManager()) != null) { LinearLayout m = knapp("Snakk", R.drawable.mikrofon, MenyActivity.KORALL); m.setOnClickListener(v -> snakk()); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, d(80)); p.leftMargin = d(16); topp.addView(m, p); }
         LinearLayout til = knapp("Tilbake", R.drawable.tilbake, 0xFF5C3A4A); til.setOnClickListener(v -> finish()); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, d(80)); p.leftMargin = d(16); topp.addView(til, p); rot.addView(topp);
         ScrollView r = new ScrollView(this); r.setVerticalScrollBarEnabled(false); r.setOverScrollMode(View.OVER_SCROLL_NEVER); under = new LinearLayout(this); under.setOrientation(LinearLayout.VERTICAL); under.setPadding(0, d(14), 0, d(40)); r.addView(under); rot.addView(r, new LinearLayout.LayoutParams(-1, 0, 1)); taster = new Tastatur(this, felt, "Søk", 100, true, () -> sok(felt.getText().toString())); taster.setPadding(d(KANT - 4), 0, d(KANT - 4), d(10)); rot.addView(taster); felt.setOnClickListener(v -> skriving()); felt.addTextChangedListener(new TextWatcher() { @Override public void beforeTextChanged(CharSequence s, int a, int c, int e) { } @Override public void onTextChanged(CharSequence s, int a, int c, int e) { } @Override public void afterTextChanged(Editable e) { if (taster.getVisibility() != View.VISIBLE) return; hoved.removeCallbacks(foreslar); hoved.postDelayed(foreslar, 130); } }); setContentView(rot); getWindow().setNavigationBarColor(NATT); MenyActivity.rent(this); if (sokt.isEmpty()) forslag();
     }
     /** Før hun har søkt: det hun har søkt på før, og noen å begynne med. */
     private void forslag() {
         List<String> l = new ArrayList<>(huskede()); int egne = l.size(); for (String s : new String[]{"Hurtigruten", "Norge rundt", "Trekkspill", "Poirot", "Gamle filmer", "Ut i naturen", "Oddgeir Bruaset", "Kongefamilien", "Vesterålen", "Dansebandmusikk"}) if (l.size() < 12 && !l.contains(s)) l.add(s);
-        TextView t = tekst(egne > 0 ? "Søkt på før, og noen forslag" : "Skriv, trykk på Snakk, eller velg her", 30); t.setPadding(d(KANT + 2), d(6), d(KANT), d(16)); under.addView(t); int bredde = getResources().getDisplayMetrics().widthPixels - 2 * d(KANT), brukt = 0; LinearLayout rad = null;
+        TextView t = tekst(egne > 0 ? "Søkt på før, og noen forslag" : "Skriv, eller velg noe her", 30); t.setPadding(d(KANT + 2), d(6), d(KANT), d(16)); under.addView(t); int bredde = getResources().getDisplayMetrics().widthPixels - 2 * d(KANT), brukt = 0; LinearLayout rad = null;
         for (String s : l) { LinearLayout b = knapp(s, 0, 0xFF3F2533); b.setOnClickListener(v -> { taster.setVisibility(View.GONE); felt.setText(s); sok(s); }); b.measure(0, 0); int w = b.getMeasuredWidth() + d(16); if (rad == null || brukt + w > bredde) { rad = new LinearLayout(this); rad.setPadding(d(KANT), 0, d(KANT), d(16)); under.addView(rad); brukt = 0; } brukt += w; LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, d(80)); p.rightMargin = d(16); rad.addView(b, p); }
     }
-    private void snakk() {
-        if (KnappService.naaSamtale()) return; try { startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "nb-NO").putExtra(RecognizerIntent.EXTRA_PROMPT, "Si hva du vil se").putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1), 1); } catch (ActivityNotFoundException e) { felt.requestFocus(); }
-    }
-    @Override protected void onActivityResult(int n, int svar, Intent d) { super.onActivityResult(n, svar, d); List<String> l = d == null || svar != RESULT_OK ? null : d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS); if (l != null && !l.isEmpty()) { String s = Kalender.stor(l.get(0)); taster.setVisibility(View.GONE); felt.setText(s); sok(s); } }
 
     // --- mens hun skriver
     private void skriving() { if (taster.getVisibility() == View.VISIBLE) return; runde++; taster.setVisibility(View.VISIBLE); felt.requestFocus(); felt.setSelection(felt.length()); foreslar.run(); }
