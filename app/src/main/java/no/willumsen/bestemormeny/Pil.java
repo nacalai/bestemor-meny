@@ -42,6 +42,7 @@ final class Pil extends FrameLayout {
         if (!bort && fram.snudd) { til(0); return; } if (fler != null) fler.run();
         rull.post(() -> { int x = gang != null && gang.isRunning() ? maal : naa(), w = plass(); ViewGroup l = innhold(); if (l == null) return;
             if (bort) { for (int i = 0; i < l.getChildCount(); i++) { View v = l.getChildAt(i); if (v.getRight() > x + w - d(70)) { int m = v.getLeft() - d(130); til(m > x + d(50) ? m : x + w * 7 / 10); return; } } til(lengde()); return; }
+            if (!(l instanceof LinearLayout) && l.getChildAt(l.getChildCount() - 1) instanceof ViewGroup) l = (ViewGroup) l.getChildAt(l.getChildCount() - 1); // radene ligger ett nivå lenger inne
             // nedover: neste rad som ikke syntes helt, helt oppe. Er det én lang tekst, nesten en hel skjerm.
             for (int i = 0; l.getChildCount() > 1 && i < l.getChildCount(); i++) { View v = l.getChildAt(i); if (v.getVisibility() == GONE || v.getBottom() <= x + w - d(70)) continue; int m = v.getTop() - topp; if (m > x + d(120)) { til(m); return; } break; }
             til(x + w - topp - d(110)); });
