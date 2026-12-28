@@ -56,8 +56,10 @@ public class SokActivity extends Skjerm {
     /** Det hun kom for først, men et tydelig treff går foran uansett hvor det er. */
     private List<Rad.Kort> bland(String q, List<Emner.Treff> n, List<Nrk.Program> v) {
         List<Rad.Kort> tv = new ArrayList<>(), hore = new ArrayList<>(), vid = new ArrayList<>(), ut = new ArrayList<>(); for (Emner.Treff t : n) (t.e.type.equals("podkast") ? hore : tv).add(kort(q, Katalog.program(t.e))); for (int i = 0; i < v.size(); i++) { int x = i; Nrk.Program p = v.get(i); Rad.Kort k = new Rad.Kort(p.tittel, p.bilde, () -> { husk(q); Videoer.spill(this, v, x); }); k.under = "Video"; vid.add(k); }
-        for (List<Rad.Kort> l : lyd ? Arrays.asList(hore, tv, vid) : video ? Arrays.asList(vid, tv, hore) : Arrays.asList(tv, vid, hore)) ut.addAll(l); return ut;
+        for (List<Rad.Kort> l : lyd ? Arrays.asList(hore, tv, vid) : video ? Arrays.asList(vid, tv, hore) : Arrays.asList(tv, vid, hore)) for (Rad.Kort k : l) if (tydelig(q, k)) ut.add(k); List<Rad.Kort> resten = new ArrayList<>(); for (List<Rad.Kort> l : lyd ? Arrays.asList(hore, tv, vid) : video ? Arrays.asList(vid, tv, hore) : Arrays.asList(tv, vid, hore)) for (Rad.Kort k : l) if (!tydelig(q, k)) resten.add(k); ut.addAll(resten); return ut;
     }
+    /** Det hun skrev, står i tittelen. */
+    private static boolean tydelig(String q, Rad.Kort k) { return (" " + Emner.norm(k.tittel)).contains(" " + Emner.norm(q)); }
     private Rad.Kort kort(String q, Nrk.Program p) { Rad.Kort k = new Rad.Kort(p.tittel, p.bilde, () -> { husk(q.length() < 4 ? p.tittel : q); apne(p); }); k.under = Katalog.slag(p.type); return k; }
     private void apne(Nrk.Program p) { if (p.type.equals("podkast")) startActivity(new Intent(this, TvActivity.class).putExtra("visning", "podkast:" + p.id).putExtra("tittel", p.tittel)); else KinoActivity.apne(this, p); }
 
