@@ -15,18 +15,18 @@ final class Aapning extends FrameLayout {
     private static final float[][] PLASS = {{420, 72, 440, 362, 0, 0}, {212, 128, 296, 244, -3.5f, .12f}, {772, 128, 296, 244, 3.5f, .18f}, {22, 204, 236, 196, -7, .24f}, {1022, 204, 236, 196, 7, .3f}};
     private static final float SLIPP = 1.05f, BORT = .38f;
     private final Utsnitt[] kort = new Utsnitt[5]; private final float[] kom = {-1, -1, -1, -1, -1}; private final TextView hei, under; private final LinearLayout hilsen; private final float lese; private final Runnable dekket; private final boolean staende;
-    private long start; private float slipp = -1; private boolean klar, sagt; private float rund;
+    private long start, lagt; private float slipp = -1; private boolean klar, sagt; private float rund;
 
     /** Lese er hvor mange sekunder det går før første sak kan komme. Dekket kalles når bildet ligger på plass, og siden under kan byttes. */
     Aapning(Activity a, TextView hei, TextView under, boolean staende, float lese, Runnable dekket) {
         super(a); this.hei = hei; this.under = under; this.lese = lese; this.dekket = dekket; this.staende = staende; setBackgroundColor(a.getColor(R.color.bunn)); setClipChildren(false);
         for (int i : new int[]{3, 4, 1, 2, 0}) { Utsnitt u = kort[i] = new Utsnitt(a); u.setVisibility(INVISIBLE); u.setClipToOutline(true); u.setElevation(dp(i == 0 ? 12 : i < 3 ? 7 : 5)); u.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v == kort[0] ? rund : dp(28)); } }); addView(u, new LayoutParams(1, 1)); }
         hilsen = new LinearLayout(a); hilsen.setOrientation(LinearLayout.VERTICAL); for (TextView t : new TextView[]{hei, under}) { t.setGravity(Gravity.CENTER); hilsen.addView(t, new LinearLayout.LayoutParams(-1, -2)); } hilsen.setAlpha(0); hilsen.setElevation(dp(2)); addView(hilsen, new LayoutParams(-1, -2));
-        setWillNotDraw(false); rund = dp(32);
+        rund = dp(32);
     }
     private int dp(float v) { return MenyActivity.dp(getContext(), v); }
     /** Bilde nummer 0 er den første saken. */
-    void bilde(int i, Bitmap b) { if (i < 5 && b != null && kort[i].getDrawable() == null) { kort[i].setImageBitmap(b); invalidate(); } }
+    void bilde(int i, Bitmap b) { if (i < 5 && b != null && kort[i].getDrawable() == null) { kort[i].setImageBitmap(b); } }
     void klar() { klar = true; }
     /** Hun vil videre med en gang. */
     void hopp() { if (klar && slipp < 0) slipp = naa(); }
@@ -39,10 +39,13 @@ final class Aapning extends FrameLayout {
     private static float beggeVeier(float x) { return x < .5f ? 4 * x * x * x : 1 - (float) Math.pow(-2 * x + 2, 3) / 2; }
     private static float mellom(float a, float b, float x) { return a + (b - a) * x; }
 
-    @Override protected void onDraw(Canvas c) {
-        super.onDraw(c); if (getWidth() == 0) return; if (start == 0) start = SystemClock.uptimeMillis(); float t = naa(); if (slipp < 0 && klar && t >= lese && (kom[0] < 0 || t >= kom[0] + 1.3f)) slipp = t; float f = slipp < 0 ? 0 : t - slipp; still(t, f);
+    /** Kortene flyttes mellom bildene på skjermen, aldri mens siden tegnes. Ellers kan de bli stående usynlige. */
+    private final Runnable rute = this::rute;
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); postOnAnimation(rute); }
+    private void rute() {
+        if (!isAttachedToWindow()) return; if (lagt == 0) lagt = SystemClock.uptimeMillis(); if (getWidth() == 0 || !klar && SystemClock.uptimeMillis() - lagt < 1200) { postOnAnimation(rute); return; } /* bildene kommer helst før hilsenen */ if (start == 0) start = SystemClock.uptimeMillis(); float t = naa(); if (slipp < 0 && klar && t >= lese && (kom[0] < 0 || t >= kom[0] + 2.4f)) slipp = t; float f = slipp < 0 ? 0 : t - slipp; still(t, f);
         if (slipp >= 0 && f >= SLIPP && !sagt) { sagt = true; post(dekket); } if (sagt) setAlpha(1 - del(f, SLIPP + .06f, SLIPP + BORT));
-        if (f >= SLIPP + BORT) { post(this::fjern); return; } postInvalidateOnAnimation();
+        if (f >= SLIPP + BORT) { post(this::fjern); return; } postOnAnimation(rute);
     }
     void fjern() { if (getParent() != null) ((ViewGroup) getParent()).removeView(this); }
     private void still(float t, float f) {
