@@ -43,7 +43,7 @@ Vesentlige endringer vises over hele skjermen med «Vis meg» og «Forstått». 
 
 ## Nyheter
 
-`RundeActivity` viser en hilsen, så seks saker, én om gangen, og til slutt «Nå er du oppdatert!». `Runde.java` velger sakene på nettbrettet, bare med faste regler og avisenes egne ord:
+`RundeActivity` starter med bilder fra dagens saker og en hilsen (`Aapning`, uten lyd). Så kommer seks saker, én om gangen i kortversjon, og etter den siste kommer resten av nyhetene. «Les hele saken» åpner saken i full bredde. `Runde.java` velger sakene på nettbrettet, bare med faste regler og avisenes egne ord:
 
 - Bare det som er nytt siden hun sist fullførte en runde. Saker hun alt har fått, kommer ikke igjen.
 - Hjemme i Vesterålen først, så det viktigste ellers, og noe hyggelig til slutt. Høyst to tunge saker så langt det går.
