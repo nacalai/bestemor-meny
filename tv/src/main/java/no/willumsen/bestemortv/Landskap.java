@@ -12,7 +12,7 @@ import java.time.*;
  */
 final class Landskap extends View {
     private static final String KODE = """
-        uniform float2 r; uniform float t; uniform float sol; uniform float sky; uniform float nord;
+        uniform float2 r; uniform float t; uniform float sol; uniform float sky; uniform float nord; uniform float4 skip;
         float h1(float n){ n=fract(n*0.1031+0.317); n*=n+33.33; n*=n+n; return fract(n); }
         float h2(float2 p){ float3 a=fract(float3(p.x,p.y,p.x)*0.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
         float n1(float x){ float i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f); return mix(h1(i),h1(i+1.0),f); }
@@ -52,10 +52,13 @@ final class Landskap extends View {
           if(!vann){ float strand=hor-0.016-0.010*n1(p.x*asp*6.0); f=mix(f,mix(float3(0.05,0.05,0.09),float3(0.32,0.34,0.34),lys*0.8),smoothstep(-0.0018,0.0018,p.y-strand)); }
           float hus=0.0; for(int i=0;i<16;i++){ float k=float(i); float hx=0.05+0.40*h1(k*3.1)+step(9.0,k)*0.46*h1(k+0.5); float2 e=float2((v.x-hx)*asp,(v.y-(hor-0.012-0.016*h1(k*7.7)))); float blaff=0.82+0.18*n1(t*0.7+k*9.0); hus+=exp(-dot(e,e)*(vann?9000.0:52000.0))*blaff*(vann?0.35:1.0); }
           f+=float3(1.0,0.72,0.36)*hus*(1.0-smoothstep(-4.0,6.0,sol));
-          float bx=fract(t*0.0042+0.18)*1.3-0.15; float2 b=float2((v.x-bx)*asp,v.y-(hor-0.010)); 
-          if(!vann){ float skrog=step(abs(b.x),0.050-max(0.0,b.y)*0.8)*step(abs(b.y-0.002),0.0085), dekk=step(abs(b.x+0.006),0.036)*step(abs(b.y+0.011),0.006), topp2=step(abs(b.x-0.008),0.012)*step(abs(b.y+0.020),0.004), pipe=step(abs(b.x+0.018),0.005)*step(abs(b.y+0.022),0.006);
-            f=mix(f,float3(0.09,0.09,0.12)+0.12*lys,skrog); f=mix(f,mix(float3(0.45,0.45,0.52),float3(0.95),lys),max(dekk,topp2)); f=mix(f,float3(0.75,0.12,0.10)*(0.5+0.5*lys),max(pipe,skrog*step(0.004,b.y))); float vin=step(0.45,fract(b.x*190.0))*(step(abs(b.y+0.011),0.0022)+step(abs(b.y-0.001),0.0018)); f+=float3(1.0,0.80,0.45)*vin*max(dekk,skrog)*(1.0-lys*0.7); }
-          else { f+=float3(1.0,0.75,0.4)*exp(-b.x*b.x*900.0)*exp(-(p.y-hor)*13.0)*(0.45+rist*22.0)*(1.0-lys)*0.75; }
+          float sj=fract(t*0.0046+0.1)*1.3-0.15; float2 e2=float2((v.x-sj)*asp,v.y-(hor-0.004+0.0012*sin(t*1.7)));
+          if(!vann){ float sk2=step(abs(e2.x),0.017+e2.y*-0.35)*step(abs(e2.y),0.0055), hytte=step(abs(e2.x+0.006),0.005)*step(abs(e2.y+0.0105),0.0055), mast=step(abs(e2.x-0.004),0.0009)*step(abs(e2.y+0.014),0.010); f=mix(f,mix(float3(0.20,0.28,0.42),float3(0.18,0.38,0.62),lys),sk2); f=mix(f,mix(float3(0.42,0.42,0.48),float3(0.96),lys),max(hytte,mast)); f+=float3(1.0,0.86,0.6)*exp(-dot(e2-float2(0.004,-0.025),e2-float2(0.004,-0.025))*42000.0)*(1.0-lys*0.6); }
+          else f+=float3(1.0,0.86,0.6)*exp(-e2.x*e2.x*5200.0)*exp(-(p.y-hor)*22.0)*(0.35+rist*18.0)*(1.0-lys)*0.6;
+          float bx=skip.x; float2 b=float2((v.x-bx)*asp*skip.z/1.75,(v.y-(hor-0.016))/1.75); float er=step(0.5,skip.y); float3 farge=skip.y>1.5?float3(0.10,0.24,0.30):float3(0.72,0.11,0.09);
+          if(er>0.5&&!vann){ float skrog=step(abs(b.x),0.050-max(0.0,b.y)*0.8)*step(abs(b.y-0.002),0.0085), dekk=step(abs(b.x+0.006),0.036)*step(abs(b.y+0.011),0.006), topp2=step(abs(b.x-0.008),0.012)*step(abs(b.y+0.020),0.004), pipe=step(abs(b.x+0.018),0.005)*step(abs(b.y+0.022),0.006);
+            f=mix(f,farge*(0.45+0.55*lys),skrog); f=mix(f,mix(float3(0.45,0.45,0.52),float3(0.95),lys),max(dekk,topp2)); f=mix(f,farge*(0.6+0.4*lys),pipe); f=mix(f,float3(0.05,0.05,0.07)+0.06*lys,skrog*step(0.003,b.y)); float vin=step(0.45,fract(b.x*190.0))*(step(abs(b.y+0.011),0.0022)+step(abs(b.y-0.001),0.0018)); f+=float3(1.0,0.80,0.45)*vin*max(dekk,skrog)*(1.0-lys*0.7); }
+          else if(er>0.5){ f+=float3(1.0,0.75,0.4)*exp(-b.x*b.x*900.0)*exp(-(p.y-hor)*13.0)*(0.45+rist*22.0)*(1.0-lys)*0.75; }
           if(vann){ float dy=(p.y-hor)/(1.0-hor); f=f*mix(0.80,0.36,dy)+float3(0.0,0.012,0.03); f+=max(0.0,rist)*3.2*himmel(0.9,p.x)*(1.0-dy*0.6); }
           return half4(half3(clamp(f,0.0,1.0)),1.0);
         }
@@ -68,8 +71,11 @@ final class Landskap extends View {
     /** Solhøyden på Sortland i grader. */
     void klokka() { ZonedDateTime n = ZonedDateTime.now(ZoneOffset.UTC); double d = n.getDayOfYear() + n.getHour() / 24.0, dek = -23.44 * Math.cos(Math.toRadians(360 / 365.0 * (d + 10))), t = (n.getHour() + n.getMinute() / 60.0 + 15.41 / 15 - 12) * 15, b = Math.toRadians(68.7), k = Math.toRadians(dek); sol = (float) Math.toDegrees(Math.asin(Math.sin(b) * Math.sin(k) + Math.cos(b) * Math.cos(k) * Math.cos(Math.toRadians(t)))); }
     void prov(float s, float sk) { sol = s; skyer = sk; }
+    private float skipX = -1, skipVei = 1; private int skipSlag;
+    /** 0 = ikke noe skip, 1 = Hurtigruten, 2 = Havila. Nord er til høyre. */
+    void skip(int slag, float x, boolean nordover) { skipSlag = slag; skipX = x; skipVei = nordover ? 1 : -1; }
     @Override protected void onDraw(Canvas c) {
-        if (getWidth() == 0) return; float t = (SystemClock.uptimeMillis() - fra) / 1000f + 40; m.setFloatUniform("r", getWidth(), getHeight()); m.setFloatUniform("t", t); m.setFloatUniform("sol", sol); m.setFloatUniform("sky", skyer); m.setFloatUniform("nord", Math.max(.28f, 1.15f - skyer)); c.drawPaint(p);
+        if (getWidth() == 0) return; float t = (SystemClock.uptimeMillis() - fra) / 1000f + 40; m.setFloatUniform("r", getWidth(), getHeight()); m.setFloatUniform("t", t); m.setFloatUniform("sol", sol); m.setFloatUniform("sky", skyer); m.setFloatUniform("skip", skipX, skipSlag, skipVei, 0); m.setFloatUniform("nord", Math.max(.28f, 1.15f - skyer)); c.drawPaint(p);
         if (paa) postInvalidateDelayed(42);
     }
 }

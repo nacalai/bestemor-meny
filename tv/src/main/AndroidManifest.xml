@@ -30,7 +30,7 @@
         <service android:name=".Tjener" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Tar imot «Se på TV-en» fra nettbrettet hjemme"/>
         </service>
-        <!-- Kan bare slå av skjermen. Leser ingenting. -->
+        <!-- Slår av skjermen, og holder fjernkontrollen inne på bestemors side. Leser ikke skjermen. -->
         <service android:name=".Hjelper" android:exported="false" android:label="Slå av TV-en fra nettbrettet" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/hjelper"/>
