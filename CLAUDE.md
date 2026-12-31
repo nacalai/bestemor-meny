@@ -5,3 +5,6 @@
 - Testversjoner går til TCL-en. Bestemor får bare stabile versjoner, og nyheter bare når familien har godkjent teksten.
 - Historikken over hva hun ser på skal aldri gå tapt: bare `adb install -r`, aldri avinstaller.
 - Repoet er offentlig: aldri adresse, telefonnummer, nøkler eller private data her.
+- **Bygg og test lokalt først** på familiens PC («creavid»): les `CLAUDE.md` i `Documents\bestemor-dev` der, og bruk `test.ps1 -Hent`. Det legger «Bestemor TEST» ved siden av den vanlige appen på TCL-en på under et minutt. Push hit bare det som skal ut som ny versjon.
+- Finn og trykk på ting med Android CLI (`android layout`, `android input tap "text=…"`), ikke koordinater.
+- Gjør arbeidet selv; Nicolai skal ikke måtte huske eller kjøre kommandoer.
