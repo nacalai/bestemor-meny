@@ -1,0 +1,5 @@
+<resources>
+    <string name="hjelper">Lar «Slå av TV-en» på nettbrettet virke. Den ser ikke hva som er på skjermen.</string>
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar.Fullscreen"><item name="android:windowBackground">@color/natt</item><item name="android:windowAnimationStyle">@null</item></style>
+    <color name="natt">#24121C</color>
+</resources>

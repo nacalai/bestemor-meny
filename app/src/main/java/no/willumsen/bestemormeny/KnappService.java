@@ -68,7 +68,7 @@ public class KnappService extends Service {
         o = Oppsett.les(this);
         kamera.registerAvailabilityCallback(kameraLytter, hoved);
         Logg.oppstart(this); nettlogg = Logg.nett(this); status = new Status(this, this::hent, Status.PORT); status.start(); lett = new Status(this, this::hent, 8080); lett.start(); // 8080 er lettere å huske
-        OppdaterJobb.planlegg(this); lading = new Lading(this);
+        OppdaterJobb.planlegg(this); lading = new Lading(this); Fjernsyn.start(this);
         registerReceiver(skjermPa, new IntentFilter(Intent.ACTION_SCREEN_ON));
         hoved.post(puls);
     }

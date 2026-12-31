@@ -248,6 +248,10 @@ final class Nrk {
     static void lagre(Context c, Program p, long posisjon, long lengde, boolean ferdig) {
         try { p.sett = posisjon; if (lengde > 0) p.sek = lengde; p.ferdig = ferdig; p.neste = false; (p.type.equals("yt") ? videoer(c) : lager(c, p.type.equals("episode"))).edit().putString(p.id, p.json().put("tid", System.currentTimeMillis()).toString()).apply(); } catch (JSONException ignorert) { }
     }
+    /** Det TV-en har vist. Skrives bare hvis det er nyere enn det nettbrettet selv vet. */
+    static synchronized void fraTv(Context c, Program p, long posisjon, long lengde, boolean ferdig, long tid) {
+        SharedPreferences l = p.type.equals("yt") ? videoer(c) : lager(c, false); try { String g = l.getString(p.id, null); JSONObject f = g == null ? null : new JSONObject(g); if (f != null && f.optLong("tid") > tid) return; if (f != null && p.navn.isEmpty()) p.navn = f.optString("navn"); p.sett = posisjon; if (lengde > 0) p.sek = lengde; p.ferdig = ferdig; p.neste = false; l.edit().putString(p.id, p.json().put("tid", Math.min(tid, System.currentTimeMillis())).toString()).commit(); } catch (JSONException e) { android.util.Log.w("Meny", "Fra TV-en: " + e.getMessage()); }
+    }
     /** Kopi av det hun har sett og hørt, tatt rett etter en oppdatering og før noe nytt er skrevet. De tre siste beholdes. */
     static void sikre(Context c) {
         try {

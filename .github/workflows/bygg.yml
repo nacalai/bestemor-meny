@@ -2,7 +2,7 @@ name: Bygg og publiser
 on:
   push:
     branches: [main]
-    paths: ["app/**", "*.gradle", "gradle/**", ".github/workflows/bygg.yml"]
+    paths: ["app/**", "tv/**", "*.gradle", "gradle/**", ".github/workflows/bygg.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -32,7 +32,8 @@ jobs:
       # Alt som bygges er først en testversjon. Bestemor får den når «Gjør stabil» er kjørt.
       - name: Publiser
         run: |
-          mkdir ut && cp app/build/outputs/apk/release/app-release.apk ut/bestemor-meny.apk
+          mkdir ut && cp app/build/outputs/apk/release/app-release.apk ut/bestemor-meny.apk && cp tv/build/outputs/apk/release/tv-release.apk ut/bestemor-tv.apk
+          TVSUM=$(sha256sum ut/bestemor-tv.apk | cut -d' ' -f1)
           SUM=$(sha256sum ut/bestemor-meny.apk | cut -d' ' -f1)
-          echo "{\"versjonskode\":$VERSJONSKODE,\"sha256\":\"$SUM\"}" > ut/versjon.json
+          echo "{\"versjonskode\":$VERSJONSKODE,\"sha256\":\"$SUM\",\"tvSha256\":\"$TVSUM\"}" > ut/versjon.json
           gh release create "v$VERSJONSKODE" ut/* --prerelease --title "Versjon $VERSJONSKODE (test)" --notes "$(git log -1 --pretty=%s)"

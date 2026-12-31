@@ -1,0 +1,16 @@
+plugins { id "com.android.application" }
+
+// Appen på TV-pinnen. Samme versjon og nøkkel som nettbrettet, så de to alltid passer sammen.
+def kode = (System.getenv("VERSJONSKODE") ?: "1").toInteger()
+def nokkel = file(System.getenv("NOKKELFIL") ?: "../hemmelig/bestemor.jks")
+
+android {
+    namespace "no.willumsen.bestemortv"
+    compileSdk 35
+    defaultConfig { applicationId "no.willumsen.bestemortv"; minSdk 34; targetSdk 34; versionCode kode; versionName System.getenv("VERSJONSNAVN") ?: "1.0.${kode}" }
+    signingConfigs { eier { storeFile nokkel; storePassword System.getenv("NOKKELPASSORD"); keyAlias "bestemor"; keyPassword System.getenv("NOKKELPASSORD") } }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.eier } }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true; disable "SetTextI18n", "ClickableViewAccessibility", "RtlHardcoded", "ApplySharedPref", "DataExtractionRules", "OldTargetApi", "ExpiredTargetSdkVersion", "SetJavaScriptEnabled", "GradleDependency", "AndroidGradlePluginVersion", "ProtectedPermissions", "RequestInstallPackagesPolicy" }
+}

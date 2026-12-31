@@ -29,6 +29,7 @@ public class SpillerActivity extends Skjerm {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         try { p = Nrk.Program.av(new JSONObject(getIntent().getStringExtra("program"))); } catch (JSONException | NullPointerException e) { finish(); return; }
+        if (Fjernsyn.viser() && !getIntent().getBooleanExtra("her", false)) { Nrk.Program for0 = Nrk.sett(this, p.id); Fjernsyn.spill(this, p, for0 == null || for0.ferdig ? 0 : for0.sett); FjernActivity.vis(this); finish(); return; } // hun ser på TV-en, da kommer det nye også der
         RadioService.stopp(this);
         kanal = p.type.equals("kanal"); yt = p.type.equals("yt"); sistRort = SystemClock.elapsedRealtime(); if (yt) { String l = getIntent().getStringExtra("liste"); if (l != null) liste = Videoer.av(l); if (liste.isEmpty()) liste.add(p); nr = Math.min(liste.size() - 1, b != null ? b.getInt("nr") : getIntent().getIntExtra("nr", 0)); p = liste.get(nr); }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -80,6 +81,7 @@ public class SpillerActivity extends Skjerm {
         // Bildet og tida følger fingeren, rett over håndtaket.
         stor = new Forhand(this); stor.setVisibility(View.GONE); stor.setElevation(d(8)); rot.addView(stor, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START)); if (!kanal && !yt) stor.finn(p.id);
         volum = new Volum(this, true); FrameLayout.LayoutParams vp = new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL); vp.rightMargin = d(28); rot.addView(volum, vp); hold(volum);
+        tvKnapp = KinoActivity.knapp(this, "Se på TV-en", R.drawable.skjerm, Color.WHITE); ((TextView) tvKnapp.getChildAt(1)).setTextColor(MenyActivity.PLOMME); tvKnapp.setVisibility(View.GONE); tvKnapp.setOnClickListener(v -> tilTv()); FrameLayout.LayoutParams tv = new FrameLayout.LayoutParams(-2, d(98), Gravity.BOTTOM | Gravity.START); tv.setMargins(d(36), 0, 0, d(kanal ? 40 : 164)); rot.addView(tvKnapp, tv);
         setContentView(rot); MenyActivity.rent(this);
         Nrk.Program for_ = kanal ? null : Nrk.sett(this, p.id); if (for_ != null && !for_.ferdig) pos = for_.sett;
         visKnapper();
@@ -173,10 +175,13 @@ public class SpillerActivity extends Skjerm {
     /** Kom hun borti streken, er ett trykk nok til å komme tilbake. */
     private void tilbyAngre(long fra) { angre.setVisibility(View.VISIBLE); angre.setOnClickListener(v -> { angre.setVisibility(View.GONE); hoppTil(fra); visKnapper(); }); hoved.removeCallbacks(angreBort); hoved.postDelayed(angreBort, 9000); }
     private final Runnable angreBort = () -> angre.setVisibility(View.GONE);
+    private LinearLayout tvKnapp;
+    /** TV-en tar over der hun er. Knappen vises bare når TV-en faktisk svarer. */
+    private void tilTv() { if (!Fjernsyn.finnes()) { tvKnapp.setVisibility(View.GONE); return; } js("var p=window.player;p&&p.pause()"); if (startet && !kanal && pos > 30) Nrk.lagre(this, p, pos, lengde, false); Fjernsyn.spill(this, p, kanal ? 0 : pos); FjernActivity.vis(this); finish(); }
     private void settPause(boolean paa) { pause = paa; js("var p=window.player;p&&p." + (paa ? "pause" : "play") + "()"); visSymbol(); visKnapper(); }
     private final Runnable skjuler = () -> { if (!pause && startet) skjul(); };
-    private void visKnapper() { boolean ny = !fram; fram = true; topp.setVisibility(View.VISIBLE); bunn.setVisibility(kanal ? View.GONE : View.VISIBLE); volum.setVisibility(View.VISIBLE); if (startet && (spoler == null || !spoler.drar())) midt.setVisibility(View.VISIBLE); if (ny) { for (View v : new View[]{topp, bunn, volum, midt}) { v.setAlpha(0f); v.animate().alpha(1).setDuration(200); } } hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
-    private void skjul() { fram = false; topp.setVisibility(View.GONE); bunn.setVisibility(View.GONE); volum.setVisibility(View.GONE); midt.setVisibility(View.GONE); }
+    private void visKnapper() { boolean ny = !fram; fram = true; tvKnapp.setVisibility(Fjernsyn.finnes() ? View.VISIBLE : View.GONE); topp.setVisibility(View.VISIBLE); bunn.setVisibility(kanal ? View.GONE : View.VISIBLE); volum.setVisibility(View.VISIBLE); if (startet && (spoler == null || !spoler.drar())) midt.setVisibility(View.VISIBLE); if (ny) { for (View v : new View[]{topp, bunn, volum, midt}) { v.setAlpha(0f); v.animate().alpha(1).setDuration(200); } } hoved.removeCallbacks(skjuler); hoved.postDelayed(skjuler, 6000); }
+    private void skjul() { fram = false; tvKnapp.setVisibility(View.GONE); topp.setVisibility(View.GONE); bunn.setVisibility(View.GONE); volum.setVisibility(View.GONE); midt.setVisibility(View.GONE); }
     /** Ingen automatisk start av neste: hun velger selv. */
     private void ferdigSett() {
         Nrk.lagre(this, p, lengde, lengde, true); skjul();

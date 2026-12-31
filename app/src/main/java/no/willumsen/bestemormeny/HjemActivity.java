@@ -28,6 +28,9 @@ public class HjemActivity extends MenyActivity {
         if (vaer == null || SystemClock.elapsedRealtime() - vaerHentet > 15 * 60_000) bak.execute(() -> { String[] v = VaerActivity.naa(this); if (v != null) hoved.post(() -> { vaer = v; vaerHentet = SystemClock.elapsedRealtime(); tegn(); }); });
     }
     private void hentTomming() { if (tomming == null || SystemClock.elapsedRealtime() - tommingHentet > 3600_000) bak.execute(() -> { org.json.JSONObject t = Lokalt.tomming(this); hoved.post(() -> { tomming = t; tommingHentet = SystemClock.elapsedRealtime(); if (t.length() > 0) tegn(); }); }); }
+    private final Runnable fjern = () -> { if (!isDestroyed()) { hentVidere(); tegn(); } };
+    @Override protected void onStart() { super.onStart(); Fjernsyn.lytt(fjern, true); }
+    @Override protected void onStop() { Fjernsyn.lytt(fjern, false); super.onStop(); }
     @Override protected void onPause() { hoved.removeCallbacks(minutt); super.onPause(); }
     @Override protected void onDestroy() { bak.shutdownNow(); super.onDestroy(); }
     @Override long ventMs() { return Oppsett.les(this).hjemSek * 1000L; }
@@ -88,8 +91,9 @@ public class HjemActivity extends MenyActivity {
         Bitmap b = bilder.get(adr); if (b != null) i.setImageBitmap(b); else if (!adr.isEmpty() && spurt.add(adr)) bak.execute(() -> { Bitmap x = Nyheter.bilde(adr, 700); hoved.post(() -> { if (x == null) { spurt.remove(adr); return; } bilder.put(adr, x); if (!isDestroyed()) tegn(); }); });
     }
     private View stort() {
-        Nrk.Videre f = videre; Nrk.Program p; String over, navn, under = ""; float del = 0; Runnable apne;
-        if (f != null) {
+        Nrk.Videre f = videre; Nrk.Program p; String over, navn, under = ""; float del = 0; Runnable apne; boolean tv = Fjernsyn.viser();
+        if (tv) { p = Fjernsyn.program; over = Fjernsyn.gar || Fjernsyn.venter() ? "📺 Står på TV-en" : "📺 På pause på TV-en"; navn = p.navn.isEmpty() ? p.tittel : p.navn; long igjen = Fjernsyn.lengde - Fjernsyn.pos; if (!p.type.equals("kanal") && Fjernsyn.lengde > 0) { under = Nrk.minutter(igjen).replace("min", igjen < 90 ? "minutt" : "minutter").replace(" t", igjen < 7200 ? " time" : " timer") + " igjen"; del = Math.max(.03f, Fjernsyn.pos / (float) Fjernsyn.lengde); } apne = () -> FjernActivity.vis(this); }
+        else if (f != null) {
             p = f.p; if (p.navn.isEmpty() && !p.serie.isEmpty() && spurt.add(p.id)) bak.execute(() -> { if (Nrk.finnNavn(this, p, false)) hoved.post(this::tegn); });
             boolean mer = f.over.startsWith("Mer fra"); over = f.over; navn = mer || p.navn.isEmpty() ? p.tittel : p.navn; long igjen = p.sek - p.sett; under = mer ? p.sek > 0 ? Nrk.minutter(p.sek).replace("min", p.sek < 90 ? "minutt" : "minutter").replace(" t", p.sek < 7200 ? " time" : " timer") : "" : p.neste ? p.tittel : p.sek > 0 && igjen > 0 ? Nrk.minutter(igjen).replace("min", igjen < 90 ? "minutt" : "minutter").replace(" t", igjen < 7200 ? " time" : " timer") + " igjen" : p.navn.isEmpty() ? "" : p.tittel; if (!p.neste && p.sek > 0) del = Math.max(.03f, p.sett / (float) p.sek); apne = () -> KinoActivity.spill(this, p);
         } else if (!vet) { p = null; over = ""; navn = "TV"; apne = () -> til(OversiktActivity.class); }
@@ -101,7 +105,7 @@ public class HjemActivity extends MenyActivity {
         LinearLayout rad = new LinearLayout(this), h = new LinearLayout(this); rad.setGravity(Gravity.CENTER_VERTICAL); rad.setPadding(d(30), d(4), d(24), d(8)); h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.CENTER_VERTICAL);
         TextView a = tekst(over, 25), b = tekst(navn, 40), c = tekst(under, 25); a.setTextColor(0xFFFFB3A3); b.setTextColor(Color.WHITE); c.setTextColor(0xFFF3E3D6); b.setGravity(Gravity.CENTER_VERTICAL); b.setMaxLines(under.isEmpty() ? 2 : 1); b.setEllipsize(TextUtils.TruncateAt.END); b.setAutoSizeTextTypeUniformWithConfiguration(26, 40, 1, android.util.TypedValue.COMPLEX_UNIT_SP); c.setMaxLines(1); c.setEllipsize(TextUtils.TruncateAt.END); for (TextView t : new TextView[]{a, b, c}) t.setIncludeFontPadding(false);
         h.addView(a); h.addView(b, new LinearLayout.LayoutParams(-1, under.isEmpty() ? d(76) : d(54))); if (!under.isEmpty()) h.addView(c); rad.addView(h, new LinearLayout.LayoutParams(0, -1, 1));
-        ImageView k = new ImageView(this); k.setImageResource(R.drawable.spill); k.setScaleType(ImageView.ScaleType.CENTER); k.setBackground(flate(this, KORALL, 60)); k.setClickable(false); k.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(d(100), d(100)); kp.leftMargin = d(18); rad.addView(k, kp);
+        ImageView k = new ImageView(this); k.setImageResource(tv && Fjernsyn.gar ? R.drawable.pause : R.drawable.spill); if (tv) trykk(k, () -> Fjernsyn.si(Fjernsyn.gar ? "pause" : "fortsett")); k.setScaleType(ImageView.ScaleType.CENTER); k.setBackground(flate(this, KORALL, 60)); k.setClickable(tv); k.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(d(100), d(100)); kp.leftMargin = d(18); rad.addView(k, kp);
         s.addView(rad, new LinearLayout.LayoutParams(-1, d(142))); s.setContentDescription(over + ": " + navn + ". " + under); trykk(s, apne); return s;
     }
     private static String klokka(long ms) { LocalTime t = Instant.ofEpochMilli(ms).atZone(Kalender.NORGE).toLocalTime(); return t.getMinute() == 0 ? String.valueOf(t.getHour()) : String.format(Locale.ROOT, "%d.%02d", t.getHour(), t.getMinute()); }
