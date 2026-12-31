@@ -113,6 +113,8 @@ public class SpillerActivity extends Skjerm {
             return new WebResourceResponse("application/json", "utf-8", 200, "OK", hode, new java.io.ByteArrayInputStream(o.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         } catch (java.io.IOException | JSONException e) { return null; }
     }
+    /** NRK har full norsk teksting på det meste, men på direktesendinger velger spilleren bare «ved annet språk». Her er tekstingen alltid på, og stor nok. */
+    private static final String TEKSTING = "var v=document.querySelector('video');if(!v)return;var k=[].filter.call(v.textTracks,function(t){return t.kind=='subtitles'||t.kind=='captions'}),h=k.filter(function(t){return !/kun ved/i.test(t.label)})[0];if(h)k.forEach(function(t){var m=t===h?'showing':'disabled';if(t.mode!=m)t.mode=m});if(!document.getElementById('btekst')){var s=document.createElement('style');s.id='btekst';s.textContent='.ludo-captions{font-size:3.1vw!important;font-weight:600}video::cue{font-size:3.1vw;font-weight:600;background:rgba(0,0,0,.72);color:#fff}';document.head.appendChild(s)}";
     private void last() {
         apnet = SystemClock.elapsedRealtime();
         nett.loadUrl("https://static.nrk.no/ludo/latest/video-embed.html#id=" + Uri.encode(p.id) + "&autoplay=true&aspect=16%3A9" + (pos > 0 ? "&offset=" + Math.max(0, pos - 5) : ""));
@@ -144,7 +146,7 @@ public class SpillerActivity extends Skjerm {
             try {
                 JSONObject o = new JSONObject((String) new JSONTokener(svar).nextValue());
                 int kode = o.optInt("f"); if (yt && kode != 0) { android.util.Log.w("Meny", "Video vises ikke: " + kode); if (kode >= 100) Videoer.sperret(SpillerActivity.this, p.id); if (++sperrede < 5 && nr + 1 < liste.size()) { sekSett = 5; neste(true); } else feil("Denne videoen kan ikke vises."); return; }
-                boolean gar = o.getBoolean("g"); if (gar) { sekSett++; sperrede = 0; } long t = (long) o.getDouble("t"), dd = (long) o.getDouble("d");
+                boolean gar = o.getBoolean("g"); if (gar) { sekSett++; sperrede = 0; if (!yt) js(TEKSTING); } long t = (long) o.getDouble("t"), dd = (long) o.getDouble("d");
                 if (gar && !startet) { startet = true; venter.setVisibility(View.GONE); if (fram) midt.setVisibility(View.VISIBLE); hoved.postDelayed(skjuler, 5000); }
                 slutter = !gar ? 0 : kanal ? p.slutt : dd > 0 ? System.currentTimeMillis() + (dd - t) * 1000 : 0;
                 if (startet && !kanal && dd > 0) {
