@@ -26,9 +26,6 @@ final class Skip {
     }
     /** Skipet som er i nærheten, eller det neste innen to timer. */
     static Skip naa(long t) { for (Skip s : liste) if (t > s.inn - 120 * 60_000L && t < s.ut + NAER * 60_000L) return s; return null; }
-    String navn() { return havila ? "Havila" : "Hurtigruta"; }
-    private static String kl(long t) { ZonedDateTime z = Instant.ofEpochMilli(t).atZone(ZoneId.of("Europe/Oslo")); return z.getHour() + String.format(Locale.ROOT, ".%02d", z.getMinute()); }
-    String tekst(long t) { return t < inn ? navn() + " kommer " + kl(inn) : t < ut ? navn() + " er ved kai til " + kl(ut) : navn() + " er på vei " + (nordover ? "nordover" : "sørover"); }
     /** Fra kanten av bildet, inn til kaia ved husene, og ut igjen på den andre sida. */
-    float x(long t) { float kai = .60f, fra = nordover ? -.12f : 1.12f, til = nordover ? 1.12f : -.12f, n = NAER * 60_000f; if (t < inn) { float f = Math.min(1, (inn - t) / n); return kai + (fra - kai) * f * f; } if (t < ut) return kai; float f = Math.min(1, (t - ut) / n); return kai + (til - kai) * f * f; }
+    float x(long t) { float kai = .60f, fra = nordover ? 1.12f : -.12f, til = nordover ? -.12f : 1.12f, n = NAER * 60_000f; if (t < inn) { float f = Math.min(1, (inn - t) / n); return kai + (fra - kai) * f * f; } if (t < ut) return kai; float f = Math.min(1, (t - ut) / n); return kai + (til - kai) * f * f; }
 }

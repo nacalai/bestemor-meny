@@ -96,7 +96,7 @@ Nye sidetyper legges i oppsettet med `"type": "app", "pakke": "no.willumsen.ny.<
 - **Nettbrettet er fjernkontroll.** `Fjernsyn` i menyappen finner TV-en på hjemmenettet når `tv` er `auto` i de lokale opplysningene (`POST /lokalt {"tv":"auto"}`). Uten det gjør den ingenting. Knappen «Se på TV-en» vises bare når TV-en svarer.
 - **Historikken eies av nettbrettet.** TV-en husker det hun har sett til nettbrettet har kvittert.
 - **Ringer det, stopper TV-en** og sier fra. Anropet tas alltid på nettbrettet.
-- **Bakgrunnen er levende:** `Landskap` tegner hav, fjell og himmel etter sola og været på Sortland nå. `Skip` henter anløpene til Hurtigruten og Havila fra Entur, og skipet seiler inn når det skal være der.
+- **Bakgrunnen er levende, og ekte:** `Landskap` viser utsikten fra Sortland over sundet. Fjellene er regnet ut av åpne høydedata ([Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), for Norge data fra © Kartverket) med skriptene i `verktoy/landskap`, litt høyere enn i virkeligheten. Lyset følger sola og været der nå. `Skip` henter anløpene til Hurtigruten og Havila fra Entur, og skipet seiler inn når det skal være der, uten tekst.
 - **Fjernkontrollen holder seg på bestemors side.** Hold Tilbake i fem sekunder for å komme ut i et kvarter, eller `adb shell settings put global bestemor_fri 1`.
 
 Etter første installasjon: `appops set no.willumsen.bestemortv SYSTEM_ALERT_WINDOW allow`, `settings put secure enabled_accessibility_services no.willumsen.bestemortv/no.willumsen.bestemortv.Hjelper`, og `settings put global low_power_standby_enabled 0` så den kan vekkes fra nettbrettet.

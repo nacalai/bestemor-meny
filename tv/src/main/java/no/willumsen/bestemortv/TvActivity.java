@@ -25,7 +25,7 @@ import org.json.*;
 public class TvActivity extends Activity implements Tjener.Skjerm {
     private static final int KORALL = 0xFFFF6B57, GULL = 0xFFFFC27A, NATT = 0xFF24121C; private static final ZoneId NORGE = ZoneId.of("Europe/Oslo"); private static final Locale NO = Locale.forLanguageTag("nb-NO");
     private final Handler hoved = new Handler(Looper.getMainLooper()); private final ExecutorService bak = Executors.newFixedThreadPool(3); private final Map<String, Bitmap> bilder = new HashMap<>();
-    private float s; private Typeface skrift; private FrameLayout rot, hjem, spillelag, ringelag, tittellag, hvilelag, topp; private ImageView[] vegg = new ImageView[2]; private int foran; private String veggNaa = ""; private View skygge; private Vaerlag vaerlag; private Landskap land; private LinearLayout rad; private TextView klokke, dato, vaer, sted, hei, skipet; private long skipProv;
+    private float s; private Typeface skrift; private FrameLayout rot, hjem, spillelag, ringelag, tittellag, hvilelag, topp; private ImageView[] vegg = new ImageView[2]; private int foran; private String veggNaa = ""; private View skygge; private Vaerlag vaerlag; private Landskap land; private LinearLayout rad; private TextView klokke, dato, vaer, sted, hei; private long skipProv;
     private WebView nett; private final List<Kort> kort = new ArrayList<>(); private int valgt; private JSONObject data = new JSONObject();
     private JSONObject p; private boolean kanal, yt, lydslag, pause, startet, samtale; private long pos, lengde, lagret, apnet, rull, sistRort, pausetFra; private String modus = "hjem";
 
@@ -42,18 +42,18 @@ public class TvActivity extends Activity implements Tjener.Skjerm {
         rot = new FrameLayout(this); rot.setBackgroundColor(NATT); rot.setClipChildren(false); land = new Landskap(this); rot.addView(land, new FrameLayout.LayoutParams(-1, -1));
         for (int i = 0; i < 2; i++) { vegg[i] = new ImageView(this); vegg[i].setScaleType(ImageView.ScaleType.CENTER_CROP); vegg[i].setAlpha(0f); rot.addView(vegg[i], new FrameLayout.LayoutParams(-1, -1)); }
         skygge = new View(this) { private final Paint a = new Paint(), c = new Paint();
-            @Override protected void onSizeChanged(int w, int h, int x, int y) { a.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x5924121C, 0x1424121C, 0x1424121C, 0xB324121C}, new float[]{0, .32f, .55f, 1}, Shader.TileMode.CLAMP)); c.setShader(new LinearGradient(0, 0, w * .62f, 0, 0x6624121C, 0x0024121C, Shader.TileMode.CLAMP)); }
+            @Override protected void onSizeChanged(int w, int h, int x, int y) { a.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x331A0D14, 0x001A0D14, 0x001A0D14, 0x881A0D14}, new float[]{0, .30f, .52f, 1}, Shader.TileMode.CLAMP)); c.setShader(new LinearGradient(0, 0, w * .46f, 0, 0x661A0D14, 0x001A0D14, Shader.TileMode.CLAMP)); }
             @Override protected void onDraw(Canvas k) { k.drawPaint(a); k.drawPaint(c); } }; rot.addView(skygge, new FrameLayout.LayoutParams(-1, -1));
         vaerlag = new Vaerlag(this); rot.addView(vaerlag, new FrameLayout.LayoutParams(-1, -1));
-        hjem = lag(); topp = lag(); byggTopp(); hei = tekst("", 76, Color.WHITE); hei.setShadowLayer(d(12), 0, d(3), 0x99000000); hjem.addView(hei, plass(-2, -2, Gravity.TOP | Gravity.START, 98, 404, 98, 0)); rad = new LinearLayout(this); rad.setClipChildren(false); rad.setClipToPadding(false); hjem.addView(rad, plass(-1, d(420), Gravity.BOTTOM, 78, 0, 78, 78));
+        hjem = lag(); topp = lag(); byggTopp(); hei = tekst("", 60, 0xFFFFE3C4); hei.setShadowLayer(d(14), 0, d(3), 0x99000000); hjem.addView(hei, plass(-2, -2, Gravity.TOP | Gravity.START, 92, 54, 92, 0)); rad = new LinearLayout(this); rad.setClipChildren(false); rad.setClipToPadding(false); hjem.addView(rad, plass(-1, d(462), Gravity.BOTTOM, 66, 0, 66, 56));
         tittellag = lag(); tittellag.setVisibility(View.GONE); spillelag = lag(); spillelag.setVisibility(View.GONE); ringelag = lag(); ringelag.setVisibility(View.GONE); byggSpillelag(); setContentView(rot); fullskjerm();
         les(); tegnKort(false); Tjener.skjerm = this; hoved.post(minutt); hoved.post(puls); hoved.post(skipspuls); rort();
         JSONObject v = Tjener.hentVent(); if (v != null) beskjed(v); else inn();
     }
     private void fullskjerm() { getWindow().setDecorFitsSystemWindows(false); WindowInsetsController c = rot.getWindowInsetsController(); if (c != null) { c.hide(WindowInsets.Type.systemBars()); c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); } }
     private void byggTopp() {
-        klokke = tekst("", 156, Color.WHITE); dato = tekst("", 50, 0xFFF7E9DD); vaer = tekst("", 92, Color.WHITE); sted = tekst("", 42, 0xFFF7E9DD); vaer.setGravity(Gravity.END); sted.setGravity(Gravity.END); for (TextView t : new TextView[]{klokke, dato, vaer, sted}) t.setShadowLayer(d(14), 0, d(3), 0x99000000);
-        LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); v.addView(klokke); v.addView(dato); topp.addView(v, plass(-2, -2, Gravity.TOP | Gravity.START, 96, 66, 0, 0)); LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.END); skipet = tekst("", 38, Color.WHITE); skipet.setPadding(d(30), d(14), d(32), d(16)); skipet.setBackground(flate(0xB324121C, d(40))); skipet.setVisibility(View.GONE); h.addView(vaer); h.addView(sted); LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-2, -2); kp.topMargin = d(26); kp.gravity = Gravity.END; h.addView(skipet, kp); topp.addView(h, plass(-2, -2, Gravity.TOP | Gravity.END, 0, 84, 96, 0));
+        klokke = tekst("", 180, Color.WHITE); klokke.setLetterSpacing(-.015f); dato = tekst("", 52, Color.WHITE); vaer = tekst("", 112, Color.WHITE); sted = tekst("", 48, Color.WHITE); vaer.setGravity(Gravity.END); sted.setGravity(Gravity.END); for (TextView t : new TextView[]{klokke, dato, vaer, sted}) t.setShadowLayer(d(14), 0, d(3), 0x99000000);
+        LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); v.addView(klokke); v.addView(dato); topp.addView(v, plass(-2, -2, Gravity.TOP | Gravity.START, 90, 116, 0, 0)); LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setGravity(Gravity.END); h.addView(vaer); h.addView(sted); topp.addView(h, plass(-2, -2, Gravity.TOP | Gravity.END, 0, 54, 92, 0));
     }
 
     // --- det nettbrettet har fortalt
@@ -93,7 +93,7 @@ public class TvActivity extends Activity implements Tjener.Skjerm {
     /** Hurtigruta seiler inn når den faktisk kommer. */
     private final Runnable skipspuls = new Runnable() { @Override public void run() {
         if (isDestroyed()) return; hoved.postDelayed(this, 1000); if (!modus.equals("hjem") && !modus.equals("hviler") && !(p != null && lydslag)) return; long t = System.currentTimeMillis() + skipProv; if (t - Skip.hentet > 25 * 60_000L && System.currentTimeMillis() - sistSpurt > 5 * 60_000L) { sistSpurt = System.currentTimeMillis(); bak.execute(Skip::hent); }
-        Skip x = Skip.naa(t); if (x == null) { land.skip(0, -1, true); if (skipet.getVisibility() != View.GONE) skipet.setVisibility(View.GONE); return; } boolean synlig = t > x.inn - Skip.NAER * 60_000L; land.skip(synlig ? x.havila ? 2 : 1 : 0, x.x(t), x.nordover); String s = "🚢  " + x.tekst(t); if (!s.contentEquals(skipet.getText())) skipet.setText(s); if (skipet.getVisibility() != View.VISIBLE) { skipet.setVisibility(View.VISIBLE); skipet.setAlpha(0); skipet.animate().alpha(1).setDuration(600).start(); }
+        Skip x = Skip.naa(t); boolean synlig = x != null && t > x.inn - Skip.NAER * 60_000L; land.skip(synlig ? x.havila ? 2 : 1 : 0, synlig ? x.x(t) : -1, x == null || x.nordover);
     } };
     private long sistSpurt;
 
@@ -213,7 +213,7 @@ public class TvActivity extends Activity implements Tjener.Skjerm {
             case "hopp": hopp(o.optInt("s")); break; case "lyd": visLyd(); break; case "stopp": tilHjem(null); break;
             case "av": if (p != null) tilHjem(null); break;
             case "hjem": les(); if (hei.getTag() == null) klokka(); if (modus.equals("hjem") || modus.equals("hviler")) { hoved.removeCallbacks(friskKort); hoved.postDelayed(friskKort, 900); } break;
-            case "prov": land.prov((float) o.optDouble("sol"), (float) o.optDouble("sky")); skipProv = o.has("kl") ? o.optLong("kl") - System.currentTimeMillis() : 0; break;
+            case "prov": land.prov((float) o.optDouble("sol"), (float) o.optDouble("sky"), (float) o.optDouble("az", 180)); skipProv = o.has("kl") ? o.optLong("kl") - System.currentTimeMillis() : 0; break;
             case "ringer": boolean paa = o.optBoolean("paa"); if (paa) { samtale = true; if (p != null) { settPause(true); skjul(); } ring(o.optString("hva").equals("ringer")); } else if (samtale) { samtale = false; ringelag.animate().alpha(0).setDuration(350).withEndAction(() -> ringelag.setVisibility(View.GONE)).start(); if (p != null) { pausetFra = SystemClock.elapsedRealtime(); vis(true); } } break;
             default: }
     }
