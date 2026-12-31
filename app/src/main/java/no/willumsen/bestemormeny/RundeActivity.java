@@ -12,7 +12,7 @@ import java.util.regex.*;
 import org.json.JSONObject;
 
 /**
- * Nyhetene: bildene på bordet med en hilsen, så én sak om gangen i kortversjon med bildet ved siden av. Etter den siste kommer resten av nyhetene.
+ * Nyhetene: én sak om gangen i kortversjon med bildet ved siden av. Etter den siste kommer resten av nyhetene.
  * En hel sak leses i full bredde: bildet ligger øverst og ruller bort med teksten.
  */
 public class RundeActivity extends Side {
