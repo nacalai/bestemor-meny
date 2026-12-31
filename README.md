@@ -88,3 +88,15 @@ Forstørrelsesglasset bruker kameraet bare mens siden vises. Ingenting lagres el
 `video` i oppsettet er en liste med temaer. Hvert tema har `kilder`: kanaler (`UC…`) eller spillelister (`PL…`) på YouTube. Hun ser bare videoer derfra, i en egen avspiller uten YouTube-meny.
 
 Nye sidetyper legges i oppsettet med `"type": "app", "pakke": "no.willumsen.ny.<navn>"`. Eldre versjoner av appen hopper da over flisen i stedet for å avvise hele oppsettet.
+
+## Bestemors TV
+
+`tv/` er appen på Google TV-pinnen. Den har samme versjonsnummer og nøkkel som nettbrettet, og henter selv siste stabile versjon om natta.
+
+- **Nettbrettet er fjernkontroll.** `Fjernsyn` i menyappen finner TV-en på hjemmenettet når `tv` er `auto` i de lokale opplysningene (`POST /lokalt {"tv":"auto"}`). Uten det gjør den ingenting. Knappen «Se på TV-en» vises bare når TV-en svarer.
+- **Historikken eies av nettbrettet.** TV-en husker det hun har sett til nettbrettet har kvittert.
+- **Ringer det, stopper TV-en** og sier fra. Anropet tas alltid på nettbrettet.
+- **Bakgrunnen er levende:** `Landskap` tegner hav, fjell og himmel etter sola og været på Sortland nå. `Skip` henter anløpene til Hurtigruten og Havila fra Entur, og skipet seiler inn når det skal være der.
+- **Fjernkontrollen holder seg på bestemors side.** Hold Tilbake i fem sekunder for å komme ut i et kvarter, eller `adb shell settings put global bestemor_fri 1`.
+
+Etter første installasjon: `appops set no.willumsen.bestemortv SYSTEM_ALERT_WINDOW allow`, `settings put secure enabled_accessibility_services no.willumsen.bestemortv/no.willumsen.bestemortv.Hjelper`, og `settings put global low_power_standby_enabled 0` så den kan vekkes fra nettbrettet.
