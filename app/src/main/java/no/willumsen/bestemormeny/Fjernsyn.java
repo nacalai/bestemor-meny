@@ -28,7 +28,7 @@ final class Fjernsyn {
     /** Noe er på TV-en nå, også når det står på pause. */
     static boolean viser() { return koblet && program != null && (modus.equals("spiller") || modus.equals("starter")) || venter(); }
     /** Hun har nettopp bedt om noe, og TV-en er på vei. */
-    static boolean venter() { return program != null && bedt > 0 && SystemClock.elapsedRealtime() - bedt < 30_000; }
+    static boolean venter() { return program != null && bedt > 0 && SystemClock.elapsedRealtime() - bedt < 60_000; }
     static void lytt(Runnable r, boolean paa) { if (paa) lyttere.add(r); else lyttere.remove(r); }
     private static void meld() { hoved.post(() -> { for (Runnable r : lyttere) r.run(); }); }
 
