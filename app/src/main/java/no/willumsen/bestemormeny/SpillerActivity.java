@@ -58,6 +58,7 @@ public class SpillerActivity extends Skjerm {
             FrameLayout h = new FrameLayout(this); h.setBackground(MenyActivity.flate(this, 0xFF5C3A4A, 20)); hjerte = new ImageView(this); hjerte.setImageResource(R.drawable.hjerte); hjerte.setClickable(false); h.addView(hjerte, new FrameLayout.LayoutParams(d(42), d(42), Gravity.CENTER)); h.setContentDescription("Jeg liker denne"); h.setOnClickListener(v -> { Videoer.lik(this, p); tegnHjerte(); visKnapper(); }); LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(d(92), d(80)); hp.leftMargin = d(20); topp.addView(h, hp); tegnHjerte();
             if (liste.size() > 1) { TextView n = MenyActivity.pille(this, "Neste", 34, R.drawable.fram); n.setBackground(MenyActivity.flate(this, 0xFF5C3A4A, 20)); n.setOnClickListener(v -> neste(false)); LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-2, -2); np.leftMargin = d(16); np.rightMargin = d(16); topp.addView(n, np); }
         }
+        tvKnapp = KinoActivity.knapp(this, "Se på TV-en", R.drawable.skjerm, Color.WHITE); ((TextView) tvKnapp.getChildAt(1)).setTextColor(MenyActivity.PLOMME); ((TextView) tvKnapp.getChildAt(1)).setTextSize(32); tvKnapp.setMinimumHeight(d(76)); tvKnapp.setVisibility(View.GONE); tvKnapp.setOnClickListener(v -> tilTv()); LinearLayout.LayoutParams tv = new LinearLayout.LayoutParams(-2, d(76)); tv.leftMargin = d(16); tv.rightMargin = d(16); topp.addView(tvKnapp, tv);
         TextView til = MenyActivity.pille(this, "Tilbake", 34, R.drawable.tilbake); til.setOnClickListener(v -> finish()); topp.addView(til);
         rot.addView(topp, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
@@ -81,7 +82,6 @@ public class SpillerActivity extends Skjerm {
         // Bildet og tida følger fingeren, rett over håndtaket.
         stor = new Forhand(this); stor.setVisibility(View.GONE); stor.setElevation(d(8)); rot.addView(stor, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START)); if (!kanal && !yt) stor.finn(p.id);
         volum = new Volum(this, true); FrameLayout.LayoutParams vp = new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL); vp.rightMargin = d(28); rot.addView(volum, vp); hold(volum);
-        tvKnapp = KinoActivity.knapp(this, "Se på TV-en", R.drawable.skjerm, Color.WHITE); ((TextView) tvKnapp.getChildAt(1)).setTextColor(MenyActivity.PLOMME); tvKnapp.setVisibility(View.GONE); tvKnapp.setOnClickListener(v -> tilTv()); FrameLayout.LayoutParams tv = new FrameLayout.LayoutParams(-2, d(98), Gravity.BOTTOM | Gravity.START); tv.setMargins(d(36), 0, 0, d(kanal ? 40 : 164)); rot.addView(tvKnapp, tv);
         setContentView(rot); MenyActivity.rent(this);
         Nrk.Program for_ = kanal ? null : Nrk.sett(this, p.id); if (for_ != null && !for_.ferdig) pos = for_.sett;
         visKnapper();
