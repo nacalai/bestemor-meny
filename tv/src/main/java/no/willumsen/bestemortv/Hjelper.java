@@ -11,14 +11,17 @@ public class Hjelper extends AccessibilityService {
     private static volatile Hjelper denne;
     @Override protected void onServiceConnected() { denne = this; }
     @Override public void onDestroy() { denne = null; super.onDestroy(); }
-    @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
+    /** Kommer Googles startside, søk eller innstillinger fram likevel, går den rett tilbake. Bare navnet på appen leses. */
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) { String p = String.valueOf(e.getPackageName()); if (fri() || !p.matches("com\\.google\\.android\\.(apps\\.tv\\.launcherx|katniss|play\\.games|youtube\\.tv|tungsten\\.setupwraith)|com\\.android\\.(tv\\.settings|vending)|com\\.droidlogic\\.tv\\.settings")) return; hjem(); }
+    private void hjem() { try { startActivity(new android.content.Intent(android.content.Intent.ACTION_MAIN).setClass(this, TvActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (RuntimeException ignorert) { } }
     @Override public void onInterrupt() { }
     private long tilbakeFra; private static volatile long fri;
-    static boolean fri() { return android.os.SystemClock.elapsedRealtime() < fri; }
+    /** Under vedlikehold: adb shell settings put global bestemor_fri 1 */
+    static boolean fri() { Hjelper h = denne; return android.os.SystemClock.elapsedRealtime() < fri || h != null && android.provider.Settings.Global.getInt(h.getContentResolver(), "bestemor_fri", 0) == 1; }
     @Override protected boolean onKeyEvent(android.view.KeyEvent e) {
         int k = e.getKeyCode(); boolean ned = e.getAction() == android.view.KeyEvent.ACTION_DOWN; long na = android.os.SystemClock.elapsedRealtime();
         if (k == android.view.KeyEvent.KEYCODE_BACK) { if (ned && e.getRepeatCount() == 0 && tilbakeFra == 0) { tilbakeFra = na; new android.os.Handler(getMainLooper()).postDelayed(() -> { if (tilbakeFra == na) slippUt(); }, 5000); } else if (!ned) tilbakeFra = 0; return false; }
-        if (na < fri) return false;
+        if (fri()) return false;
         switch (k) { case android.view.KeyEvent.KEYCODE_DPAD_UP: case android.view.KeyEvent.KEYCODE_DPAD_DOWN: case android.view.KeyEvent.KEYCODE_DPAD_LEFT: case android.view.KeyEvent.KEYCODE_DPAD_RIGHT: case android.view.KeyEvent.KEYCODE_DPAD_CENTER: case android.view.KeyEvent.KEYCODE_ENTER: case android.view.KeyEvent.KEYCODE_NUMPAD_ENTER:
             case android.view.KeyEvent.KEYCODE_VOLUME_UP: case android.view.KeyEvent.KEYCODE_VOLUME_DOWN: case android.view.KeyEvent.KEYCODE_VOLUME_MUTE: case android.view.KeyEvent.KEYCODE_POWER: case android.view.KeyEvent.KEYCODE_SLEEP: case android.view.KeyEvent.KEYCODE_WAKEUP: case android.view.KeyEvent.KEYCODE_SOFT_SLEEP:
             case android.view.KeyEvent.KEYCODE_MEDIA_PLAY: case android.view.KeyEvent.KEYCODE_MEDIA_PAUSE: case android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case android.view.KeyEvent.KEYCODE_MEDIA_REWIND: case android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: case android.view.KeyEvent.KEYCODE_MEDIA_STOP: return false; default: }

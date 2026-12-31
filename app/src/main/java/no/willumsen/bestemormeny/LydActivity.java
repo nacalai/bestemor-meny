@@ -56,6 +56,7 @@ public class LydActivity extends Skjerm {
             st.setOnClickListener(v -> { if (episode) RadioService.bytt(); else { RadioService.stopp(this); finish(); } });
             LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2); sp.setMargins(d(28), 0, d(28), 0); r.addView(st, sp);
             if (episode) r.addView(mork("Litt fram", v -> RadioService.hopp(30)));
+            if (Fjernsyn.finnes() && p != null) { LinearLayout k = KinoActivity.knapp(this, "Hør på TV-en", R.drawable.skjerm, Color.WHITE); ((TextView) k.getChildAt(1)).setTextColor(MenyActivity.PLOMME); k.setOnClickListener(v -> { Nrk.Program q = RadioService.naa; if (q == null) return; long fra = q.type.equals("episode") ? RadioService.pos : 0; RadioService.stopp(this); Fjernsyn.spill(this, q, fra); FjernActivity.vis(this); finish(); }); LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-2, d(96)); kp.leftMargin = d(episode ? 20 : 0); r.addView(k, kp); }
             rot.addView(r);
         }
         setContentView(rot); MenyActivity.rent(this); oppdater();

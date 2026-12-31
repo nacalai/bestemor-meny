@@ -76,13 +76,13 @@ public class Tjener extends Service {
         if (s != null && framme) s.beskjed(o);
         send(false);
     }
-    static boolean gyldig(JSONObject p) { return p.optString("id").matches("[A-Za-z0-9_-]{3,40}") && p.optString("type").matches("program|kanal|yt"); }
+    static boolean gyldig(JSONObject p) { return p.optString("id").matches("[A-Za-z0-9_-]{3,40}") && p.optString("type").matches("program|kanal|yt|radio|episode"); }
     @SuppressWarnings("deprecation") private void vekk() { PowerManager.WakeLock w = getSystemService(PowerManager.class).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "bestemortv:start"); w.acquire(15_000); }
 
     // --- beskjeder til nettbrettet
     static JSONObject usendt(Context c) { try { return new JSONObject(lager(c).getString("sett", "{}")); } catch (JSONException e) { return new JSONObject(); } }
     /** Framdriften ligger her til nettbrettet har kvittert, så ingenting går tapt om det er av. */
-    static void husk(Context c, JSONObject p, long pos, long lengde, boolean ferdig) { if (p == null || p.optString("type").equals("kanal")) return; try { JSONObject s = usendt(c); s.put(p.getString("id"), new JSONObject().put("p", p).put("pos", pos).put("len", lengde).put("ferdig", ferdig).put("tid", System.currentTimeMillis())); lager(c).edit().putString("sett", s.toString()).apply(); } catch (JSONException ignorert) { } meld(); }
+    static void husk(Context c, JSONObject p, long pos, long lengde, boolean ferdig) { if (p == null || p.optString("type").matches("kanal|radio")) return; try { JSONObject s = usendt(c); s.put(p.getString("id"), new JSONObject().put("p", p).put("pos", pos).put("len", lengde).put("ferdig", ferdig).put("tid", System.currentTimeMillis())); lager(c).edit().putString("sett", s.toString()).apply(); } catch (JSONException ignorert) { } meld(); }
     static void meld() { Tjener t = denne; if (t != null) t.hoved.post(() -> t.send(false)); }
     private String tilstand(boolean alt) {
         try {

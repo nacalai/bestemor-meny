@@ -199,7 +199,7 @@ public class TvActivity extends Skjerm {
         return v;
     }
     private void apne(Nrk.Program p) {
-        if (p.type.equals("radio") || p.type.equals("episode")) { if (RadioService.naa == null || !RadioService.naa.id.equals(p.id)) RadioService.spill(this, p); startActivity(new Intent(this, LydActivity.class)); }
+        if (p.type.equals("radio") || p.type.equals("episode")) { if (Fjernsyn.viser()) { Nrk.Program f = Nrk.sett(this, p.id); Fjernsyn.spill(this, p, p.type.equals("episode") && f != null && !f.ferdig ? f.sett : 0); FjernActivity.vis(this); return; } if (RadioService.naa == null || !RadioService.naa.id.equals(p.id)) RadioService.spill(this, p); startActivity(new Intent(this, LydActivity.class)); }
         else if (!lyd && !video && (p.type.equals("serie") || p.type.equals("program"))) KinoActivity.apne(this, p);
         else if (p.type.equals("spotify")) spotify(p);
         else if (!p.type.equals("program") && !p.type.equals("kanal")) startActivity(new Intent(this, TvActivity.class).putExtra("visning", p.type + ":" + p.id).putExtra("tittel", p.tittel));
