@@ -20,7 +20,7 @@ final class Fjernsyn {
     private Fjernsyn() { }
     static final int PORT = 8791;
     private static final Handler hoved = new Handler(Looper.getMainLooper()); private static final Set<Runnable> lyttere = new CopyOnWriteArraySet<>(); private static final ExecutorService ut = Executors.newSingleThreadExecutor(), arbeid = Executors.newSingleThreadExecutor();
-    private static Context app; private static Thread traad; private static volatile Socket sokkel; private static volatile boolean koblet; private static volatile long hjemSendt, bedt;
+    private static Context app; private static Thread traad; private static volatile Socket sokkel; private static volatile boolean koblet; private static volatile long hjemSendt, bedt; private static volatile JSONObject ubesvart;
     static volatile String modus = "av"; static volatile Nrk.Program program; static volatile long pos, lengde; static volatile int lyd = 50; static volatile boolean gar;
 
     static synchronized void start(Context c) { if (app == null) app = c.getApplicationContext(); if (traad == null) { traad = new Thread(Fjernsyn::kjor, "fjernsyn"); traad.setDaemon(true); traad.start(); } else traad.interrupt(); }
@@ -39,13 +39,13 @@ final class Fjernsyn {
     static void hopp(int sek) { try { send(new JSONObject().put("k", "hopp").put("s", sek)); } catch (JSONException ignorert) { } }
     static void spill(Context c, Nrk.Program p, long fra) {
         program = p; pos = fra; lengde = p.sek; gar = false; bedt = SystemClock.elapsedRealtime(); meld();
-        arbeid.execute(() -> { long r = p.type.equals("program") ? Nrk.rulletekst(c.getApplicationContext(), p.id) : 0; try { JSONObject q = p.json(); if (lyd(p)) q.put("url", Nrk.lydadresse(p)); send(new JSONObject().put("k", "spill").put("p", q).put("pos", fra).put("rull", r)); } catch (JSONException | IOException e) { bedt = 0; program = null; meld(); } });
+        arbeid.execute(() -> { long r = p.type.equals("program") ? Nrk.rulletekst(c.getApplicationContext(), p.id) : 0; try { JSONObject q = p.json(); if (lyd(p)) q.put("url", Nrk.lydadresse(p)); JSONObject b = new JSONObject().put("k", "spill").put("p", q).put("pos", fra).put("rull", r); if (p == program) ubesvart = b; send(b); } catch (JSONException | IOException e) { bedt = 0; program = null; meld(); } });
     }
     static boolean lyd(Nrk.Program p) { return p.type.equals("radio") || p.type.equals("episode"); }
     /** Sendes direkte, så det er ingenting å spole i. */
     static boolean direkte(Nrk.Program p) { return p.type.equals("radio") || p.type.equals("kanal"); }
-    static void stopp() { bedt = 0; program = null; gar = false; si("stopp"); meld(); }
-    static void slaaAv() { bedt = 0; program = null; gar = false; si("av"); meld(); }
+    static void stopp() { bedt = 0; ubesvart = null; program = null; gar = false; si("stopp"); meld(); }
+    static void slaaAv() { bedt = 0; ubesvart = null; program = null; gar = false; si("av"); meld(); }
     private static boolean opptatt;
     /** Ringer det, eller snakker hun med noen, venter TV-en. Kalles hvert sekund så lenge det er noe på den. */
     private static void sjekkSamtale() {
@@ -69,12 +69,13 @@ final class Fjernsyn {
     private static boolean prov(String adr) {
         boolean kom = false; try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress(adr, PORT), 3500); s.setSoTimeout(26_000); s.setTcpNoDelay(true); sokkel = s; InputStream i = new BufferedInputStream(s.getInputStream()); ByteArrayOutputStream l = new ByteArrayOutputStream(); int b;
-            while ((b = i.read()) >= 0) { if (b != '\n') { l.write(b); if (l.size() > 400_000) break; continue; } JSONObject o = new JSONObject(l.toString("UTF-8")); l.reset(); if (!o.has("s")) break; ta(o); if (!kom) { kom = koblet = true; hjemSendt = 0; meld(); hoved.post(vakt); } if (SystemClock.elapsedRealtime() - hjemSendt > 15 * 60_000L) hjem(); }
+            while ((b = i.read()) >= 0) { if (b != '\n') { l.write(b); if (l.size() > 400_000) break; continue; } JSONObject o = new JSONObject(l.toString("UTF-8")); l.reset(); if (!o.has("s")) break; ta(o); if (!kom) { kom = koblet = true; hjemSendt = 0; JSONObject u = ubesvart; if (u != null && venter()) send(u); // falt nettet ut akkurat da hun trykket, prøver vi igjen
+                meld(); hoved.post(vakt); } if (SystemClock.elapsedRealtime() - hjemSendt > 15 * 60_000L) hjem(); }
         } catch (IOException | JSONException | RuntimeException e) { if (kom) Log.i("Meny", "TV-en: " + e.getMessage()); } finally { sokkel = null; if (koblet) { koblet = false; if (!venter()) { gar = false; modus = "av"; } meld(); } }
         return kom;
     }
     private static void ta(JSONObject o) throws JSONException {
-        String m = o.optString("s"); JSONObject q = o.optJSONObject("p"); boolean nytt = !m.equals(modus) || gar != o.optBoolean("gar") || lyd != o.optInt("lyd"), slutt = modus.equals("spiller") && !m.equals("spiller") && !m.equals("starter"), vekket = modus.equals("av") && !m.equals("av"); modus = m; lyd = o.optInt("lyd"); if (m.equals("spiller")) bedt = 0;
+        String m = o.optString("s"); JSONObject q = o.optJSONObject("p"); if (q != null && program != null && program.id.equals(q.optString("id")) && (m.equals("starter") || m.equals("spiller"))) ubesvart = null; boolean nytt = !m.equals(modus) || gar != o.optBoolean("gar") || lyd != o.optInt("lyd"), slutt = modus.equals("spiller") && !m.equals("spiller") && !m.equals("starter"), vekket = modus.equals("av") && !m.equals("av"); modus = m; lyd = o.optInt("lyd"); if (m.equals("spiller")) bedt = 0;
         if (q != null) { if (program == null || !program.id.equals(q.optString("id"))) { if (!venter()) { program = Nrk.Program.av(q); nytt = true; } } if (program != null && program.id.equals(q.optString("id"))) { pos = o.optLong("pos"); lengde = o.optLong("len"); gar = o.optBoolean("gar"); } } else if (!venter() && program != null) { program = null; gar = false; nytt = true; }
         JSONArray s = o.optJSONArray("sett"); for (int i = 0; s != null && i < s.length(); i++) { JSONObject x = s.getJSONObject(i); Nrk.Program p = Nrk.Program.av(x.getJSONObject("p")); if (!p.id.matches("[A-Za-z0-9_-]{3,40}") || !p.type.matches("program|yt|episode")) continue; Nrk.fraTv(app, p, x.optLong("pos"), x.optLong("len"), x.optBoolean("ferdig"), x.optLong("tid")); send(new JSONObject().put("k", "kvittert").put("id", p.id).put("tid", x.optLong("tid"))); }
         if (vekket) hoved.post(vakt); if (nytt) meld(); if (slutt || vekket) hjem();
