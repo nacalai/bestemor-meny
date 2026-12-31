@@ -69,13 +69,15 @@ public class Tjener extends Service {
         String k = o.optString("k"); if (k.equals("ping")) { send(false); return; }
         if (k.equals("kvittert")) { JSONObject s = usendt(this); JSONObject x = s.optJSONObject(o.optString("id")); if (x != null && x.optLong("tid") == o.optLong("tid")) { s.remove(o.optString("id")); lager(this).edit().putString("sett", s.toString()).apply(); } return; }
         if (k.equals("hjem")) lager(this).edit().putString("hjem", o.toString()).apply();
-        if (k.equals("lyd")) { AudioManager a = getSystemService(AudioManager.class); int m = a.getStreamMaxVolume(AudioManager.STREAM_MUSIC), n = Math.max(1, Math.min(m, a.getStreamVolume(AudioManager.STREAM_MUSIC) + Integer.signum(o.optInt("v")) * Math.max(1, Math.round(m / 15f)))); a.setStreamVolume(AudioManager.STREAM_MUSIC, n, 0); }
+        if (k.equals("lyd")) { AudioManager a = getSystemService(AudioManager.class); int v = Integer.signum(o.optInt("v")); if (tvLyd(this)) for (int i = 0; i < 3; i++) hoved.postDelayed(() -> a.adjustStreamVolume(AudioManager.STREAM_MUSIC, v, 0), 140L * i); else { int m = a.getStreamMaxVolume(AudioManager.STREAM_MUSIC), n = Math.max(1, Math.min(m, a.getStreamVolume(AudioManager.STREAM_MUSIC) + v * Math.max(1, Math.round(m / 15f)))); a.setStreamVolume(AudioManager.STREAM_MUSIC, n, 0); } }
         if (k.equals("spill")) { JSONObject p = o.optJSONObject("p"); if (p == null || !gyldig(p)) return; if (!framme) { vent = o; vekk(); startActivity(new Intent(this, TvActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); send(false); return; } }
         Skjerm s = skjerm;
         if (k.equals("av")) { if (s != null) s.beskjed(o); if (!Hjelper.sov()) Log.w("BTV", "Kan ikke slå av skjermen"); send(false); return; }
         if (s != null && framme) s.beskjed(o);
         send(false);
     }
+    /** Er pinnen satt opp til å styre lyden i selve TV-en (HDMI-CEC), sendes trykkene dit. Da vet vi ikke hvor høyt den står, og TV-en viser det selv. */
+    static boolean tvLyd(Context c) { try { return android.provider.Settings.System.getInt(c.getContentResolver(), "AudioService_DeviceVolumeBehavior_hdmi", 0) == 1; } catch (RuntimeException e) { return false; } }
     static boolean gyldig(JSONObject p) { return p.optString("id").matches("[A-Za-z0-9_-]{3,40}") && p.optString("type").matches("program|kanal|yt|radio|episode"); }
     @SuppressWarnings("deprecation") private void vekk() { PowerManager.WakeLock w = getSystemService(PowerManager.class).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "bestemortv:start"); w.acquire(15_000); }
 
@@ -86,7 +88,7 @@ public class Tjener extends Service {
     static void meld() { Tjener t = denne; if (t != null) t.hoved.post(() -> t.send(false)); }
     private String tilstand(boolean alt) {
         try {
-            AudioManager a = getSystemService(AudioManager.class); JSONObject o = new JSONObject().put("s", getSystemService(PowerManager.class).isInteractive() ? modus : "av").put("v", BuildConfig.VERSION_CODE).put("pos", pos).put("len", lengde).put("gar", spiller).put("lyd", Math.round(100f * a.getStreamVolume(AudioManager.STREAM_MUSIC) / a.getStreamMaxVolume(AudioManager.STREAM_MUSIC))).put("kanSlaas", Hjelper.klar());
+            AudioManager a = getSystemService(AudioManager.class); JSONObject o = new JSONObject().put("s", getSystemService(PowerManager.class).isInteractive() ? modus : "av").put("v", BuildConfig.VERSION_CODE).put("pos", pos).put("len", lengde).put("gar", spiller).put("lyd", tvLyd(this) ? -1 : Math.round(100f * a.getStreamVolume(AudioManager.STREAM_MUSIC) / a.getStreamMaxVolume(AudioManager.STREAM_MUSIC))).put("kanSlaas", Hjelper.klar());
             JSONObject p = program; if (p != null) o.put("p", p); JSONObject s = usendt(this); if (s.length() > 0) { JSONArray l = new JSONArray(); for (Iterator<String> i = s.keys(); i.hasNext(); ) l.put(s.get(i.next())); o.put("sett", l); } return o.toString();
         } catch (JSONException e) { return "{}"; }
     }
