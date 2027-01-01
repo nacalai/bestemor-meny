@@ -35,13 +35,19 @@ public class Tjener extends Service {
     @Override public void onCreate() {
         super.onCreate(); denne = this; getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("t", "Nettbrettet", NotificationManager.IMPORTANCE_MIN));
         startForeground(1, new Notification.Builder(this, "t").setSmallIcon(R.drawable.spillstor).setContentTitle("Klar for nettbrettet").build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        new Thread(this::lytt, "tjener").start(); hoved.post(puls);
+        new Thread(this::lytt, "tjener").start(); hoved.post(puls); hoved.postDelayed(tilgang, TILGANG_MS);
         nsd = getSystemService(NsdManager.class); NsdServiceInfo n = new NsdServiceInfo(); n.setServiceName("bestemor-tv"); n.setServiceType("_bestemortv._tcp"); n.setPort(PORT);
         reg = new NsdManager.RegistrationListener() { @Override public void onRegistrationFailed(NsdServiceInfo i, int k) { Log.w("BTV", "NSD " + k); } @Override public void onUnregistrationFailed(NsdServiceInfo i, int k) { } @Override public void onServiceRegistered(NsdServiceInfo i) { } @Override public void onServiceUnregistered(NsdServiceInfo i) { } };
         try { nsd.registerService(n, NsdManager.PROTOCOL_DNS_SD, reg); } catch (RuntimeException e) { Log.w("BTV", "NSD: " + e.getMessage()); }
     }
     @Override public void onDestroy() { gar = false; denne = null; hoved.removeCallbacksAndMessages(null); try { nsd.unregisterService(reg); } catch (RuntimeException ignorert) { } try { sokkel.close(); } catch (IOException | RuntimeException ignorert) { } for (Klient k : klienter) k.lukk(); super.onDestroy(); }
 
+    /** Trådløs feilsøking er av etter hver omstart. Uten den kommer ingen til for å hjelpe utenfra. Bare noen få forsøk, for på et ukjent nett spør Android på skjermen. */
+    private static final long TILGANG_MS = 45_000; private static final int FORSOK = 3; private int forsok;
+    private final Runnable tilgang = new Runnable() { @Override public void run() {
+        if (checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return; android.content.ContentResolver r = getContentResolver(); if (android.provider.Settings.Global.getInt(r, "adb_wifi_enabled", 0) == 1) return;
+        try { android.provider.Settings.Global.putInt(r, "adb_wifi_enabled", 1); } catch (RuntimeException e) { Log.w("BTV", "Feilsøking: " + e.getMessage()); } if (++forsok < FORSOK) hoved.postDelayed(this, TILGANG_MS * 2);
+    } };
     private void lytt() {
         while (gar) try (ServerSocket s = new ServerSocket()) {
             s.setReuseAddress(true); s.bind(new InetSocketAddress(PORT)); sokkel = s;
