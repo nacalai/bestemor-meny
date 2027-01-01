@@ -92,8 +92,8 @@ public class KryssordActivity extends Side {
     private void alfabet(LinearLayout rot, boolean svart) {
         int bredde = staende() ? 10 : 15; for (int fra = 0; fra < ALFABET.length(); fra += bredde) {
             LinearLayout l = new LinearLayout(this); int til = Math.min(ALFABET.length(), fra + bredde); float luft = (bredde - til + fra) / 2f; if (luft > 0) l.addView(new View(this), new LinearLayout.LayoutParams(0, 1, luft));
-            for (int i = fra; i < til; i++) { char c = ALFABET.charAt(i); TextView t = mork(String.valueOf(c), 38, x -> velg(c)); t.setGravity(Gravity.CENTER); t.setPadding(0, 0, 0, 0); if (svart) t.setAlpha(.35f); l.addView(t, lp(0, -1, 1, 4)); }
-            if (luft > 0) l.addView(new View(this), new LinearLayout.LayoutParams(0, 1, luft)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, d(80)); if (fra == 0) p.topMargin = d(14); /* så hun ikke treffer bokstavene når hun vil ha hjelp */ rot.addView(l, p);
+            for (int i = fra; i < til; i++) { char c = ALFABET.charAt(i); TextView t = mork(String.valueOf(c), 50, x -> velg(c)); t.setGravity(Gravity.CENTER); t.setPadding(0, 0, 0, 0); if (svart) t.setAlpha(.35f); l.addView(t, lp(0, -1, 1, 3)); }
+            if (luft > 0) l.addView(new View(this), new LinearLayout.LayoutParams(0, 1, luft)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, d(90)); if (fra == 0) p.topMargin = d(14); /* så hun ikke treffer bokstavene når hun vil ha hjelp */ rot.addView(l, p);
         }
     }
     private void velg(char c) { Ord o = ord.get(naa); int i = her(o); if (i < 0) return; int q = o.rute(i); utkast[q] = c; videre(o, i); }
@@ -127,9 +127,12 @@ public class KryssordActivity extends Side {
             int l = alt ? -1 : her(o), her = l < 0 ? -1 : o.rute(l); long gatt = SystemClock.uptimeMillis() - start;
             if (!alt) { // nytt ord: en myk ramme glir ut langs ordet, i retningen det skrives, og skimrer én gang når den er framme
                 int n = o.ord.length(), q0 = o.rute(0); long gli = GLI + n * GLI_RUTE; float u = Math.min(1, gatt / (float) gli), v = u * u * (3 - 2 * u), lengde = s * (1 + (n - 1) * v), x = ox + q0 % KOL * s, y = oy + q0 / KOL * s; RectF ramme = new RectF(x, y, x + (o.bort ? lengde : s), y + (o.bort ? s : lengde));
-                c.save(); c.clipRect(ramme); for (int i = 0; i < n; i++) felt(c, o.rute(i), o.rute(i) == her ? MenyActivity.KORALL : 0xFFFFD9CB); c.restore();
+                c.save(); c.clipRect(ramme); for (int i = 0; i < n; i++) felt(c, o.rute(i), o.rute(i) == her ? 0xFFFFFFFF : 0xFFFFD9CB); c.restore();
                 p.setStyle(Paint.Style.STROKE); p.setColor(MenyActivity.KORALL); p.setStrokeWidth(d(3.5f)); c.drawRoundRect(ramme, d(9), d(9), p);
                 float g = (gatt - gli) / (float) SKIMMER; if (g > 0 && g < 1) { float ut = d(9) * g; ramme.inset(-ut, -ut); p.setAlpha((int) (150 * (1 - g))); p.setStrokeWidth(d(5)); c.drawRoundRect(ramme, d(9) + ut, d(9) + ut, p); } p.setStyle(Paint.Style.FILL); p.setAlpha(255);
+                if (her >= 0 && u == 1) { // ruta hun skriver i: hvit med tykk kant. En fylt rute så ut som om den var sperret
+                    float hx = ox + her % KOL * s, hy = oy + her / KOL * s; p.setStyle(Paint.Style.STROKE); p.setColor(MenyActivity.KORALL); p.setStrokeWidth(d(5.5f)); c.drawRoundRect(hx + d(1), hy + d(1), hx + s - d(1), hy + s - d(1), d(9), d(9), p); p.setStyle(Paint.Style.FILL);
+                }
                 if (g < 1) postInvalidateOnAnimation();
             }
             p.setColor(alt ? GRONN : MenyActivity.PLOMME); for (int q : ruter) if (fylt[q] != ' ') bokstav(c, q, fylt[q]);
