@@ -47,7 +47,7 @@ public class KnappService extends Service {
     private final Runnable demp = () -> { if (knapp != null) knapp.animate().alpha(.6f).setDuration(600); };
     private final Runnable puls = new Runnable() {
         @Override public void run() {
-            try { folg(); samtale = iSamtale(); vurder(); lading.sjekk(); Naer.puls(KnappService.this, iRo()); Drift.puls(KnappService.this); Beskjed.sjekk(KnappService.this); } catch (RuntimeException e) { android.util.Log.e("Meny", "Knappen", e); } // pulsen må aldri stoppe
+            try { folg(); samtale = iSamtale(); vurder(); lading.sjekk(); Naer.puls(KnappService.this, iRo()); Drift.puls(KnappService.this); Beskjed.sjekk(KnappService.this); Vakt.puls(KnappService.this); } catch (RuntimeException e) { android.util.Log.e("Meny", "Knappen", e); } // pulsen må aldri stoppe
             if (SystemClock.elapsedRealtime() - sistHentet > HENT_HVERT) hent();
             hoved.postDelayed(this, getSystemService(PowerManager.class).isInteractive() ? 1000 : 15000);
         }
@@ -79,6 +79,7 @@ public class KnappService extends Service {
         if (HENT.equals(hva)) { if (SystemClock.elapsedRealtime() - sistHentet > 30_000) hent(); }
         if (OPPSTART.equals(hva)) { hent(); hoved.postDelayed(() -> bak.execute(() -> Status.sikreAdb(this)), 20_000); }
         if (Beskjed.SJEKK.equals(hva)) try { Beskjed.sjekk(this); } catch (RuntimeException e) { android.util.Log.e("Meny", "Beskjed", e); }
+        if (Vakt.LIVSTEGN.equals(hva)) Vakt.alarm(this);
         if (RINGER.equals(hva)) { hoved.removeCallbacks(puls); hoved.post(puls); return START_STICKY; }
         vurder();
         return START_STICKY;

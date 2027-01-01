@@ -15,7 +15,7 @@ final class Lading {
     static final int LAVT = 20;
     /** Batteriet skal ikke bli varmere enn 45 grader. Sies fra i loggen én gang, og på nytt først når det har kjølt seg ned. */
     private static final double VARMT = 45, KJOLIG = 40; private boolean varmt;
-    static volatile int prosent = 100; static volatile boolean lader = true;
+    static volatile double grader; static volatile int prosent = 100; static volatile boolean lader = true;
     static boolean lavt() { return !lader && prosent <= LAVT; }
 
     private final KnappService c; private final Handler hoved = new Handler(Looper.getMainLooper()); private final WindowManager vindu;
@@ -31,7 +31,7 @@ final class Lading {
         prosent = 100 * i.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)); lader = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
         if (kjent && lader != ladet) Logg.skriv(c, "strom", (lader ? "Begynte å lade" : "Koblet fra laderen") + " på " + prosent + " %"); if (kjent && !lader && prosent < forrige && (prosent == 20 || prosent == 10 || prosent == 5)) Logg.skriv(c, "strom", "Lite strøm: " + prosent + " %"); forrige = prosent; kjent = true;
         if (lader && !ladet && varslet) { varslet = false; vis("Takk! Nå lader jeg.", "Batteriet er på " + prosent + " %.", 0xFF2F6B45, 5000); }
-        double grader = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0; if (!varmt && grader >= VARMT) { varmt = true; Logg.skriv(c, "feil", "Nettbrettet er for varmt: " + Math.round(grader) + " °C" + (lader ? ", mens det lader" : "")); } else if (varmt && grader <= KJOLIG) { varmt = false; Logg.skriv(c, "strom", "Nettbrettet er kjølig igjen: " + Math.round(grader) + " °C"); }
+        grader = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0; if (!varmt && grader >= VARMT) { varmt = true; Logg.skriv(c, "feil", "Nettbrettet er for varmt: " + Math.round(grader) + " °C" + (lader ? ", mens det lader" : "")); } else if (varmt && grader <= KJOLIG) { varmt = false; Logg.skriv(c, "strom", "Nettbrettet er kjølig igjen: " + Math.round(grader) + " °C"); }
         if (!lavt()) sistVist = 101; if (varLavt != lavt()) c.sendBroadcast(new Intent(KnappService.NYTT_OPPSETT).setPackage(c.getPackageName())); // hjemskjermen tegnes på nytt
         sjekk();
     }

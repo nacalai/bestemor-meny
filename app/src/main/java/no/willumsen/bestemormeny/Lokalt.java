@@ -24,6 +24,7 @@ final class Lokalt {
         if (inn.has("kvalitet")) { String n = inn.getString("kvalitet"); if (n.matches("|360|540|720")) ut.put("kvalitet", n); }
         if (inn.has("ytNokkel")) { String n = inn.getString("ytNokkel").trim(); if (n.isEmpty() || n.matches("[A-Za-z0-9_-]{30,60}")) ut.put("ytNokkel", n); }
         if (inn.has("kiNokkel")) { String n = inn.getString("kiNokkel").trim(); if (n.isEmpty() || n.matches("sk-ant-[A-Za-z0-9_-]{20,200}")) ut.put("kiNokkel", n); }
+        if (inn.has("varsel")) { String n = inn.getString("varsel").trim(); if (n.isEmpty() || n.matches("https://[a-z0-9.-]{4,80}/api/webhook/[A-Za-z0-9_-]{20,100}")) ut.put("varsel", n); } // hemmelig adresse for livstegn, se Vakt
         for (String k : new String[]{"sjakk", "sjakkNavn"}) if (inn.has(k)) { ut.put(k, kutt(inn.getString(k), 40)); new File(c.getCacheDir(), "sjakk2.json").delete(); }
         if (!gammel.equals(ut.optString("adresse"))) { ut.remove("tommeId"); new File(c.getCacheDir(), "tomming.json").delete(); }
         if (inn.has("avtaler")) {
