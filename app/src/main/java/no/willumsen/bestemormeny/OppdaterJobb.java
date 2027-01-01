@@ -16,6 +16,7 @@ import org.json.JSONObject;
 /**
  * Selvoppdatering i egen prosess. Leser versjon.json fra siste utgivelse på GitHub, laster ned,
  * kontrollerer SHA-256 og overlater til Android å kreve samme signeringsnøkkel.
+ * Prøvenettbrettet følger alltid bestemors versjon, også når det er slått av i oppsettet: når det slås på, og så hver time.
  */
 public class OppdaterJobb extends JobService {
     static final int FAST = 10, NA = 11;
@@ -59,7 +60,7 @@ public class OppdaterJobb extends JobService {
     }
 
     private void sjekk(boolean na) throws Exception {
-        String eier = Oppsett.eier(this), modus = Oppsett.les(this).oppdatering;
+        String eier = Oppsett.eier(this), modus = Dev.pa(this) ? "straks" : Oppsett.les(this).oppdatering;
         if (eier.isEmpty()) return;
         if (modus.equals("av") && !na) { logg(this, "Slått av i oppsettet"); return; }
         String rot = BuildConfig.KODEROT + eier + "/bestemor-meny/releases/latest/download/";

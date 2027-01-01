@@ -37,7 +37,7 @@ foreach ($n in @(@{navn='TCL'; ip='100.69.164.111'; skal=[int]$test; vent=$false
         gh release download "v$($n.skal)" -R $repo -D $til --clobber 2>$null
         $apk = Join-Path $til 'bestemor-meny.apk'; $info = Join-Path $til 'versjon.json'
         if (-not (Test-Path $apk) -or -not (Test-Path $info) -or (Get-FileHash $apk).Hash -ne (Get-Content $info -Raw | ConvertFrom-Json).sha256) { Logg "$($n.navn): nedlastingen stemmer ikke"; continue }
-        $svar = (adb -s $s install -r $apk 2>&1 | Out-String).Trim()
+        $svar = (adb -s $s install -r -i $app $apk 2>&1 | Out-String).Trim() # -i: appen står som sin egen installatør, og kan oppdatere seg selv uten å spørre
         if ($svar -notmatch 'Success') { Logg "$($n.navn): feilet: $svar"; continue }
         Logg "$($n.navn): v$na -> v$($n.skal)"
         $na = $n.skal
