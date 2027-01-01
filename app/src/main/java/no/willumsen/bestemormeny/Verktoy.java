@@ -32,7 +32,7 @@ final class Verktoy {
         if (rot.findViewWithTag(ARK) != null) return; FrameLayout ark = new FrameLayout(a); ark.setTag(ARK); ark.setElevation(d(a, 40)); ark.setBackgroundColor(0x99000000); ark.setOnClickListener(v -> rot.removeView(ark));
         LinearLayout l = new LinearLayout(a); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(d(a, 28), d(a, 20), d(a, 28), d(a, 24)); l.setBackground(MenyActivity.flate(a, Color.WHITE, 32)); l.setClickable(true);
         TextView t = new TextView(a); t.setText("Testing · v" + BuildConfig.VERSION_CODE); t.setTextSize(24); t.setTextColor(MenyActivity.PLOMME); t.setTypeface(MenyActivity.skrift(a)); t.setPadding(d(a, 6), 0, 0, d(a, 6)); l.addView(t);
-        rad(a, rot, ark, l, MenyActivity.KORALL, "Nyheter fra start", (Runnable) () -> { RundeActivity.paaNytt(a); bytt(a, RundeActivity.class); }, "«Nytt fra Nicolai» fra start", (Runnable) () -> { NyttActivity.paaNytt(a); bytt(a, NyttActivity.class); });
+        rad(a, rot, ark, l, MenyActivity.KORALL, "Nyheter fra start", (Runnable) () -> { RundeActivity.paaNytt(a); bytt(a, RundeActivity.class); }, "«Nytt fra Nicolai» fra start", (Runnable) () -> { NyttActivity.paaNytt(a); bytt(a, NyttActivity.class); }, "Kryssord fra start", (Runnable) () -> { KryssordActivity.paaNytt(a); bytt(a, KryssordActivity.class); });
         rad(a, rot, ark, l, MenyActivity.PLOMME, "Hjem", side(a, HjemActivity.class), "TV", side(a, OversiktActivity.class), "Nyheter", side(a, RundeActivity.class), "Været", side(a, VaerActivity.class));
         rad(a, rot, ark, l, MenyActivity.PLOMME, "Kalender", side(a, KalenderActivity.class), "Denne dagen", side(a, DagenActivity.class), "Videoer", side(a, VideoActivity.class), "Spill", side(a, SpillActivity.class));
         rad(a, rot, ark, l, 0xFF6E5560, "Bildene", (Runnable) () -> MenyActivity.bilder(a), "Alle innstillinger", side(a, OppsettActivity.class), "Lukk", (Runnable) () -> { });
@@ -41,7 +41,7 @@ final class Verktoy {
     /** adb shell am start -n no.willumsen.bestemormeny/.OppsettActivity --es side nyheter. Bare på testnettbrettet. */
     static boolean direkte(Activity a, String side) {
         Class<?> k; if (side == null) return false; switch (side) {
-            case "nyheter": RundeActivity.paaNytt(a); k = RundeActivity.class; break; case "nyheter-videre": k = RundeActivity.class; break; case "nytt": NyttActivity.paaNytt(a); k = NyttActivity.class; break;
+            case "nyheter": RundeActivity.paaNytt(a); k = RundeActivity.class; break; case "nyheter-videre": k = RundeActivity.class; break; case "nytt": NyttActivity.paaNytt(a); k = NyttActivity.class; break; case "kryssord": KryssordActivity.paaNytt(a); k = KryssordActivity.class; break;
             case "hjem": NyttActivity.sett(a); k = HjemActivity.class; break; case "tv": k = OversiktActivity.class; break; case "vaer": k = VaerActivity.class; break; case "kalender": k = KalenderActivity.class; break; case "dagen": k = DagenActivity.class; break; case "video": k = VideoActivity.class; break; case "spill": k = SpillActivity.class; break; default: return false;
         }
         a.startActivity(new Intent(a, k)); return true;

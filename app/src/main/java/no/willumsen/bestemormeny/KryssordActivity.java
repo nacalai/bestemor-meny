@@ -19,6 +19,8 @@ public class KryssordActivity extends Side {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("kryssord-ord.txt"), StandardCharsets.UTF_8))) { for (String l; (l = r.readLine()) != null; ) { String[] p = l.split("\\|"); if (p.length == 2) alle.add(p); } } catch (IOException e) { finish(); return; } hent();
     }
+    /** Alt fra start, også stjernene. Bare fra 🛠 på testnettbrettet. */
+    static void paaNytt(Context c) { if (Dev.pa(c)) c.getSharedPreferences("kryssord", MODE_PRIVATE).edit().clear().commit(); }
     private SharedPreferences lager() { return getSharedPreferences("kryssord", MODE_PRIVATE); }
     private void hent() {
         ord.clear(); Arrays.fill(fylt, ' '); Arrays.fill(utkast, ' '); Arrays.fill(borte, ' '); SharedPreferences p0 = lager(); LocalDate idag = LocalDate.now(Kalender.NORGE); dag = idag; String f = p0.getString("fylt", ""), ut = p0.getString("utkast", ""); long fra = p0.getLong("dag", 0); boolean paabegynt = f.length() == fylt.length && !(f + ut).trim().isEmpty(), samme = fra == idag.toEpochDay(); if (paabegynt && p0.getBoolean("ferdig", false)) husk(fra);
