@@ -8,3 +8,4 @@
 - **Bygg og test lokalt først** på familiens PC («creavid»): les `CLAUDE.md` i `Documents\bestemor-dev` der, og bruk `test.ps1 -Hent`. Det legger «Bestemor TEST» ved siden av den vanlige appen på TCL-en på under et minutt. Push hit bare det som skal ut som ny versjon.
 - Finn og trykk på ting med Android CLI (`android layout`, `android input tap "text=…"`), ikke koordinater.
 - Gjør arbeidet selv; Nicolai skal ikke måtte huske eller kjøre kommandoer.
+- Status, ønsker, lærdom og enheter ligger privat i `Documents\bestemor-dev` på «creavid» (`STATUS.md`, `ONSKER.md`, `LAERDOM.md`, `ENHETER.md`). Les dem før du begynner, og oppdater `STATUS.md` når du er ferdig.

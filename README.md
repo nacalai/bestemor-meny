@@ -100,3 +100,11 @@ Nye sidetyper legges i oppsettet med `"type": "app", "pakke": "no.willumsen.ny.<
 - **Fjernkontrollen holder seg på bestemors side.** Hold Tilbake i fem sekunder for å komme ut i et kvarter, eller `adb shell settings put global bestemor_fri 1`.
 
 Etter første installasjon: `appops set no.willumsen.bestemortv SYSTEM_ALERT_WINDOW allow`, `settings put secure enabled_accessibility_services no.willumsen.bestemortv/no.willumsen.bestemortv.Hjelper`, og `settings put global low_power_standby_enabled 0` så den kan vekkes fra nettbrettet.
+
+TV-lyden styres over HDMI-CEC. Google slår det av når fjernkontrollen settes opp med IR. Slå det på igjen og start pinnen på nytt: `cmd hdmi_control cec_setting set volume_control_enabled 1` og `settings put system AudioService_DeviceVolumeBehavior_hdmi 1`. Svarer ikke TV-en på CEC, virker verken lyd, av/på eller inngangsbytte fra nettbrettet.
+
+## Avspilling fra NRK
+
+- **Teksting er alltid på** (`TEKSTING` i `SpillerActivity` og `TvActivity`). Programmer har «på all tale» som standard. Direktekanalene har to spor, og spilleren velger «kun ved annet språk» hvis vi ikke bytter. Noen gamle programmer har ingen teksting hos NRK.
+- **Adressen til spilleren må være ny for hvert program** (`?n=…&id=…`). Er bare delen etter `#` ny, blir det gamle programmet stående, og framdriften havner på feil program.
+- **Direktesending:** `epgBuffer`-lenken fjernes fra svaret fra NRK, ellers stopper spilleren.
