@@ -10,7 +10,7 @@ import android.view.accessibility.AccessibilityEvent;
  * Gjør to ting:
  * 1. Når hun velger "Ring familien", trykkes det på hilsenen øverst til venstre i GrandmaCall, slik at bildene viker for ansiktene. Aldri på et ansikt eller en ringeknapp.
  * 2. Når noen i familien hjelper til fra nettsiden, vises pekeren deres, og trykkene deres gjennomføres.
- * 3. Når noen i familien er logget inn på statussiden og ber om det, tas ett bilde av skjermen, og hun får beskjed ({@link Skjermbilde}).
+ * 3. Når noen i familien åpner statussiden eller ber om det, tas ett bilde av skjermen, og hun får beskjed ({@link Skjermbilde}).
  * Leser aldri teksten på skjermen.
  */
 public class TrykkService extends AccessibilityService {

@@ -10,7 +10,7 @@ import java.util.*;
 /** Felles for alle skjermene bestemor ser. */
 abstract class Skjerm extends Activity {
     /** Sider der ingenting går tapt om hun forlater dem. Spill, film, video og taxi er med vilje ikke med. */
-    private static final Set<Class<?>> ROLIGE = new HashSet<>(Arrays.asList(TvActivity.class, NyheterActivity.class, RundeActivity.class, SkjerActivity.class, NettActivity.class, VaerActivity.class, SoppelActivity.class, HoroskopActivity.class,
+    private static final Set<Class<?>> ROLIGE = new HashSet<>(Arrays.asList(TvActivity.class, NyheterActivity.class, RundeActivity.class, SkjerActivity.class, SendeplanActivity.class, NettActivity.class, VaerActivity.class, SoppelActivity.class, HoroskopActivity.class,
         ApentActivity.class, KalenderActivity.class, StedActivity.class, SokActivity.class, SpillActivity.class, VideoActivity.class, KlippActivity.class, SporActivity.class, DagenActivity.class, FjernActivity.class, NyttActivity.class, KinoActivity.class, EpisoderActivity.class, OversiktActivity.class, LydActivity.class));
     private static final long RO = 4 * 60_000L; // før skjermen slukker etter fem minutter
     private final Handler ro = new Handler(Looper.getMainLooper());

@@ -16,7 +16,7 @@ import org.webrtc.*;
 
 /**
  * Viser skjermen for ett familiemedlem om gangen, rett i nettleseren, og tar imot peker og trykk derfra.
- * Startes bare av en som har logget inn på siden. Går kryptert og direkte over Tailscale. Ingen lyd, og ingenting lagres.
+ * Startes bare fra siden. Går kryptert og direkte over Tailscale. Ingen lyd, og ingenting lagres.
  */
 public class SkjermService extends Service {
     private static final Handler hoved = new Handler(Looper.getMainLooper()); private static final Object las = new Object();

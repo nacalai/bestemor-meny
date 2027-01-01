@@ -65,12 +65,15 @@ public class OversiktActivity extends Skjerm {
 
     // --- For deg
     private void forDeg() {
-        int r = runde; mine = rad("Fortsett å se", 344, 190); direkte = rad("Direkte nå", 344, 190); sendinger = rad("Nyhetssendinger", BREDDE, HOYDE); tips = rad("Forslag til deg", BREDDE, HOYDE); fyllMine(); if (!kanaler.isEmpty()) fyllDirekte();
+        int r = runde; mine = rad("Fortsett å se", 344, 190); innhold.addView(tilSendeplan(), sp()); direkte = rad("Direkte nå", 344, 190); sendinger = rad("Nyhetssendinger", BREDDE, HOYDE); tips = rad("Forslag til deg", BREDDE, HOYDE); fyllMine(); if (!kanaler.isEmpty()) fyllDirekte();
         bak.execute(() -> { List<Nrk.Program> n = Nrk.nyheter(this); hoved.post(() -> { if (r != runde || isDestroyed()) return; List<Rad.Kort> l = new ArrayList<>(); for (Nrk.Program p : n) { Rad.Kort k = new Rad.Kort(p.navn, p.bilde, () -> KinoActivity.spill(this, p)); k.under = Kalender.stor(p.tittel); l.add(k); } sendinger.sett(l); }); });
         bak.execute(() -> { try { List<Nrk.Program> a = Nrk.aktuelt(this); List<Runnable> v = new ArrayList<>(); for (Nrk.Program p : a) v.add(() -> hentRad(r, p.tittel, p.id)); hoved.post(() -> { if (r != runde || isDestroyed()) return; venter.addAll(0, v); naer(); }); } catch (Exception e) { android.util.Log.w("Meny", "Aktuelt: " + e.getMessage()); } });
         bak.execute(() -> { try { Map<String, List<Nrk.Program>> h = new LinkedHashMap<>(); for (String t : new String[]{"drama-serier", "film", "dokumentar"}) for (Map.Entry<String, List<Nrk.Program>> e : Nrk.hyller(this, t).entrySet()) h.put(t + e.getKey(), e.getValue()); List<Forslag> f = finnForslag(h); hoved.post(() -> { if (r != runde || isDestroyed()) return; forslag = f; fyllTips(f); if (Nrk.fortsett(this, false).isEmpty()) fyllMine(); }); } catch (Exception e) { android.util.Log.w("Meny", "Forslag: " + e.getMessage()); } });
         for (String[] t : Nrk.TEMAER) if (!t[0].equals("drama-serier") && !t[0].equals("film")) venter.add(() -> hentRad(r, t[1], t[0]));
     }
+    private LinearLayout.LayoutParams sp() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, d(92)); p.setMargins(d(KANT), d(4), d(KANT), d(30)); return p; }
+    /** Kanalene på selve TV-en, også TV 2 og TVNorge, som ikke finnes her. */
+    private View tilSendeplan() { TextView t = tekst("📺  Hva går på TV?", 36); t.setTextColor(MenyActivity.PLOMME); t.setIncludeFontPadding(false); t.setGravity(Gravity.CENTER); t.setPadding(d(40), 0, d(46), 0); t.setBackground(MenyActivity.flate(this, Color.WHITE, 30)); t.setElevation(d(5)); t.setOnClickListener(v -> startActivity(new Intent(this, SendeplanActivity.class))); return t; }
     private void hentRad(int r, String navn, String id) {
         Rad x = rad(navn, BREDDE, HOYDE); bak.execute(() -> { List<Nrk.Program> l = new ArrayList<>(); try { l = Nrk.side(this, id); } catch (Exception e) { android.util.Log.w("Meny", navn + ": " + e.getMessage()); } final List<Nrk.Program> f = l; hoved.post(() -> { if (r != runde || isDestroyed()) return; x.sett(kort(f)); hoved.post(this::naer); }); });
     }

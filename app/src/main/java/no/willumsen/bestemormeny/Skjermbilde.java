@@ -11,7 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.concurrent.*;
 
 /**
- * Ett bilde av skjermen til statussiden, når noen som er logget inn ber om det. Det lagres aldri, og tas aldri i en samtale.
+ * Ett bilde av skjermen til statussiden, når noen i familien åpner den eller ber om et nytt. Det lagres aldri, og tas aldri i en samtale.
  * Hun får alltid se at det skjer: en liten beskjed øverst. Kan den ikke vises, blir det heller ikke noe bilde.
  */
 final class Skjermbilde {
