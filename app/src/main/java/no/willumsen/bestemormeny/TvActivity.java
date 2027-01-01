@@ -179,7 +179,7 @@ public class TvActivity extends Skjerm {
         if (startet) finnNavn(sett); LinearLayout v = ark(); FrameLayout ramme = new FrameLayout(this); ramme.setBackgroundColor(0xFFF3E3D6);
         ImageView i = bilde(p.bilde); if (ferdig) { MenyActivity.ferdig(i); v.setBackground(MenyActivity.flate(this, 0xFFF6EADF, 32)); v.setElevation(0); } ramme.addView(i, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams oppe = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START); oppe.setMargins(d(14), d(12), 0, 0);
-        if (kanal) ramme.addView(merke(p.tittel + (spilles ? " spiller" : ""), 30, spilles ? MenyActivity.KORALL : MenyActivity.PLOMME), oppe);
+        if (kanal) { TextView m = merke(p.tittel + (spilles ? " spiller" : ""), 30, spilles ? MenyActivity.KORALL : MenyActivity.PLOMME); ramme.addView(m, oppe); if (!spilles) Logo.paa(m, Oppsett.les(this).logoer.get(p.tittel), d(56), bak); }
         else if (spilles) ramme.addView(merke("Spiller nå", 26, MenyActivity.KORALL), oppe);
         else if (ferdig) { FrameLayout.LayoutParams midt = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER); ramme.addView(MenyActivity.ferdigMerke(this, horer ? "Hørt" : "Sett"), midt); }
         else if (startet) ramme.addView(merke("Fortsett", 26, MenyActivity.KORALL), oppe);

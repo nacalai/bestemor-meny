@@ -17,7 +17,7 @@ final class Oppsett {
     static final class Flis { String tekst, ikon, type, pakke, adresse; int farge; }
 
     static final class Kilde { String navn, adresse, gruppe, logo; boolean abonnement; }
-    List<String> kanaler = new ArrayList<>(Arrays.asList("nrk1_nordland", "nrk2", "nrk3")); List<String> radiokanaler = new ArrayList<>(Arrays.asList("p1_nordland", "p1pluss", "klassisk", "folkemusikk", "jazz", "alltid_nyheter")); final List<Nrk.Program> musikk = new ArrayList<>(); final List<ApentActivity.Sted> apent = new ArrayList<>(); final List<String[]> taxi = new ArrayList<>(); final List<Video> video = new ArrayList<>(); final Map<String, String> klipp = new LinkedHashMap<>();
+    final Map<String, String> logoer = new HashMap<>(); /* kanalnavn og adresse */ List<String> kanaler = new ArrayList<>(Arrays.asList("nrk1_nordland", "nrk2", "nrk3")); List<String> radiokanaler = new ArrayList<>(Arrays.asList("p1_nordland", "p1pluss", "klassisk", "folkemusikk", "jazz", "alltid_nyheter")); final List<Nrk.Program> musikk = new ArrayList<>(); final List<ApentActivity.Sted> apent = new ArrayList<>(); final List<String[]> taxi = new ArrayList<>(); final List<Video> video = new ArrayList<>(); final Map<String, String> klipp = new LinkedHashMap<>();
     static final class Video { String navn, ikon; final List<String> kilder = new ArrayList<>(); }
     /** Første sted er hjemme. De andre vises ved siden av. */
     static final class Sted { String tittel, navn, hos; double lat, lon; Sted(String t, String n, String h, double la, double lo) { tittel = t; navn = n; hos = h; lat = la; lon = lo; } }
@@ -61,6 +61,7 @@ final class Oppsett {
             r.steder.set(0, new Sted("Været på " + vr.getString("sted"), vr.getString("sted"), "", vr.getDouble("lat"), vr.getDouble("lon"))); JSONArray fl = vr.optJSONArray("flere");
             for (int i = 0; fl != null && i < fl.length(); i++) { JSONObject x = fl.getJSONObject(i); r.steder.add(new Sted("Været i " + x.getString("sted"), x.getString("sted"), x.optString("hos"), x.getDouble("lat"), x.getDouble("lon"))); }
         }
+        JSONObject lo = o.optJSONObject("logoer"); if (lo != null) for (Iterator<String> i = lo.keys(); i.hasNext(); ) { String n = i.next(), a = lo.optString(n); if (a.startsWith("https://")) r.logoer.put(n, a); }
         JSONObject tv = o.optJSONObject("tv"); JSONArray kan = tv == null ? null : tv.optJSONArray("kanaler");
         if (kan != null && kan.length() > 0) { r.kanaler.clear(); for (int i = 0; i < kan.length(); i++) r.kanaler.add(kan.getString(i)); }
         JSONObject ra = o.optJSONObject("radio"); JSONArray rk = ra == null ? null : ra.optJSONArray("kanaler");
@@ -100,7 +101,7 @@ final class Oppsett {
             else if (x.type.equals("app") && x.pakke.equals("name.boyle.chris.sgtpuzzles")) x.type = "spill";
             else if (x.type.equals("app") && x.pakke.startsWith("no.willumsen.side.")) x.type = x.pakke.substring(18);
             else if (x.type.equals("app") && x.pakke.startsWith("no.willumsen.ny.")) x.type = x.pakke.substring(16);
-            if (Arrays.asList("vaer", "tv", "radio", "spill", "idag", "apent", "taxi", "soppel", "horoskop", "video", "sted", "spor", "kalender", "skjer").contains(x.type)) { /* trenger ingen adresse */ }
+            if (Arrays.asList("vaer", "tv", "radio", "spill", "idag", "apent", "taxi", "soppel", "horoskop", "video", "sted", "spor", "kalender", "skjer", "kryssord").contains(x.type)) { /* trenger ingen adresse */ }
             else if (x.pakke.startsWith("no.willumsen.")) continue; // en side vi ikke kjenner ennå
             else if (x.type.equals("nyheter")) { if (r.kilder.isEmpty()) continue; }
             else if (x.type.equals("nett") ? !x.adresse.startsWith("https://") : x.pakke.isEmpty())

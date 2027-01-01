@@ -28,10 +28,11 @@ final class Logg {
     static synchronized JSONArray les(Context c) {
         JSONArray r = new JSONArray(); try { List<String> l = linjer(c); for (int i = l.size() - 1; i >= 0; i--) try { JSONObject o = new JSONObject(l.get(i)); if (System.currentTimeMillis() - o.optLong("t") < HOLDBAR) r.put(o); } catch (JSONException ignorert) { } } catch (IOException ignorert) { } return r;
     }
+    private static String hvorfor(Context c) { try { List<ApplicationExitInfo> l = c.getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 1); if (l.isEmpty()) return ""; switch (l.get(0).getReason()) { case ApplicationExitInfo.REASON_LOW_MEMORY: return ": nettbrettet manglet minne"; case ApplicationExitInfo.REASON_CRASH: case ApplicationExitInfo.REASON_CRASH_NATIVE: return ": den krasjet"; case ApplicationExitInfo.REASON_ANR: return ": den hang"; case ApplicationExitInfo.REASON_USER_REQUESTED: case ApplicationExitInfo.REASON_USER_STOPPED: return ": den ble stoppet"; default: return ""; } } catch (RuntimeException e) { return ""; } }
     /** Ved oppstart: hvilken versjon, og om appen krasjet sist. */
     static void oppstart(Context c) {
         android.content.SharedPreferences p = Oppsett.lager(c); int for_ = p.getInt("loggVersjon", 0); boolean ny = for_ != BuildConfig.VERSION_CODE; p.edit().putInt("loggVersjon", BuildConfig.VERSION_CODE).apply();
-        skriv(c, "app", ny ? "Oppdatert til versjon " + BuildConfig.VERSION_CODE : SystemClock.elapsedRealtime() < 5 * 60_000L ? "Nettbrettet er slått på" : "Appen startet på nytt");
+        skriv(c, "app", ny ? "Oppdatert til versjon " + BuildConfig.VERSION_CODE : SystemClock.elapsedRealtime() < 5 * 60_000L ? "Nettbrettet er slått på" : "Appen startet på nytt" + hvorfor(c));
         if (ny) return;
         try { List<ApplicationExitInfo> l = c.getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 1); if (!l.isEmpty() && l.get(0).getTimestamp() > p.getLong("loggKrasj", 0)) { int g = l.get(0).getReason(); if (g == ApplicationExitInfo.REASON_CRASH || g == ApplicationExitInfo.REASON_CRASH_NATIVE || g == ApplicationExitInfo.REASON_ANR) skriv(c, "feil", (g == ApplicationExitInfo.REASON_ANR ? "Appen hang: " : "Appen krasjet: ") + l.get(0).getDescription()); p.edit().putLong("loggKrasj", l.get(0).getTimestamp()).apply(); } } catch (RuntimeException ignorert) { }
     }

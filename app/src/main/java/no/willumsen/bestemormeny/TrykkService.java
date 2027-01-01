@@ -10,7 +10,8 @@ import android.view.accessibility.AccessibilityEvent;
  * Gjør to ting:
  * 1. Når hun velger "Ring familien", trykkes det på hilsenen øverst til venstre i GrandmaCall, slik at bildene viker for ansiktene. Aldri på et ansikt eller en ringeknapp.
  * 2. Når noen i familien hjelper til fra nettsiden, vises pekeren deres, og trykkene deres gjennomføres.
- * Har ikke tilgang til å lese det som står på skjermen.
+ * 3. Når noen i familien er logget inn på statussiden og ber om det, tas ett bilde av skjermen, og hun får beskjed ({@link Skjermbilde}).
+ * Leser aldri teksten på skjermen.
  */
 public class TrykkService extends AccessibilityService {
     private static volatile TrykkService denne; private static final Handler hoved = new Handler(Looper.getMainLooper());
@@ -19,6 +20,7 @@ public class TrykkService extends AccessibilityService {
     @Override public void onDestroy() { visPeker(false); denne = null; super.onDestroy(); }
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
     @Override public void onInterrupt() { }
+    static AccessibilityService tjeneste() { return denne; }
     static boolean paa() { return denne != null; }
     static boolean hentAnsiktene() {
         TrykkService t = denne; if (t == null) return false; Rect r = t.skjerm();

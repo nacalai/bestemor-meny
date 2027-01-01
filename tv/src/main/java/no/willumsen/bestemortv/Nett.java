@@ -17,7 +17,7 @@ final class Nett {
         HttpURLConnection h = (HttpURLConnection) new URL(adr).openConnection(); h.setConnectTimeout(12_000); h.setReadTimeout(20_000);
         try { if (h.getResponseCode() != 200) throw new IOException("Svar " + h.getResponseCode()); try (InputStream i = h.getInputStream()) { ByteArrayOutputStream u = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n; while ((n = i.read(b)) > 0) { u.write(b, 0, n); if (u.size() > maks) throw new IOException("For stort"); } return u.toByteArray(); } } finally { h.disconnect(); }
     }
-    static boolean lov(String adr) { return adr.startsWith("https://") && String.valueOf(URI.create(adr.replace(" ", "%20")).getHost()).matches("(.+\\.)?(nrk\\.no|ytimg\\.com)"); }
+    static boolean lov(String adr) { return adr.startsWith("https://") && String.valueOf(URI.create(adr.replace(" ", "%20")).getHost()).matches("(.+\\.)?(nrk\\.no|ytimg\\.com)|tvguide\\.vg\\.no"); }
     /** NRK lager bildet i den bredden vi ber om, når adressen slutter på et tall. */
     static Bitmap bilde(Context c, String adr) {
         try {
