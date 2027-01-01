@@ -11,7 +11,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.JSONException;
 
-/** «Hva går på TV?»: kanalene hun har på TV-en, ved siden av hverandre som i avisa. I dag og tre dager fram, med beskjed når noe begynner. */
+/** TV-guiden: kanalene hun har på TV-en, ved siden av hverandre som i avisa. I dag og tre dager fram, med beskjed når noe begynner. */
 public class SendeplanActivity extends Side {
     private static final long FERSKT = 12 * 3600_000L, FRISK_MS = 60_000L; private static final int MAKS = 4_000_000;
     private final ExecutorService bak = Executors.newFixedThreadPool(2); private final Map<LocalDate, List<List<Sendeplan.Sending>>> dager = new HashMap<>(); private final Set<LocalDate> henter = new HashSet<>();
@@ -46,7 +46,7 @@ public class SendeplanActivity extends Side {
     private View logo(int k, int hoyde) { LinearLayout l = new LinearLayout(this); l.setGravity(Gravity.CENTER); TextView t = tekst(Sendeplan.NAVN[k], 28); t.setGravity(Gravity.CENTER); l.addView(t, new LinearLayout.LayoutParams(-2, -2)); String a = Oppsett.les(this).logoer.get(Sendeplan.NAVN[k]); Logo.paa(t, a, d(k == 3 ? hoyde * .7f : hoyde), bak); if (k == 4 && a != null) { TextView n = tekst(Sendeplan.NAVN[k], 22); n.setPadding(d(8), 0, 0, 0); l.addView(n); } l.setContentDescription(Sendeplan.NAVN[k]); return l; }
 
     @Override void tegn() {
-        if (aapen != null) { program(aapen); return; } if (rull != null && rull.isAttachedToWindow()) plass = rull.getScrollY(); LocalDateTime na = naa(); LocalDate idag = Sendeplan.idag(na); LinearLayout rot = ramme("På TV", staende() ? null : dagvalg(idag)); if (staende()) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.topMargin = d(14); rot.addView(dagvalg(idag), p); }
+        if (aapen != null) { program(aapen); return; } if (rull != null && rull.isAttachedToWindow()) plass = rull.getScrollY(); LocalDateTime na = naa(); LocalDate idag = Sendeplan.idag(na); LinearLayout rot = ramme("TV-guide", staende() ? null : dagvalg(idag)); if (staende()) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.topMargin = d(14); rot.addView(dagvalg(idag), p); }
         List<List<Sendeplan.Sending>> l = dager.get(valgt); rull = null;
         if (l == null) { boolean h = henter.contains(valgt); LinearLayout m = kol(); m.setGravity(Gravity.CENTER); TextView t = dus(h ? "Henter programmene …" : "Fikk ikke hentet programmene akkurat nå.", 34); t.setGravity(Gravity.CENTER); m.addView(t); if (!h) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, d(100)); p.topMargin = d(28); m.addView(lys("Prøv igjen", 34, v -> { hent(valgt); tegn(); }), p); } rot.addView(m, new LinearLayout.LayoutParams(-1, 0, 1)); vis(rot); return; }
         LinearLayout topp = new LinearLayout(this), kolonner = new LinearLayout(this), inni = kol(); LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, d(78)); tp.topMargin = d(14); rot.addView(topp, tp);
