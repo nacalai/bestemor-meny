@@ -94,7 +94,7 @@ public class Tjener extends Service {
     static void meld() { Tjener t = denne; if (t != null) t.hoved.post(() -> t.send(false)); }
     private String tilstand(boolean alt) {
         try {
-            AudioManager a = getSystemService(AudioManager.class); JSONObject o = new JSONObject().put("s", getSystemService(PowerManager.class).isInteractive() ? modus : "av").put("v", BuildConfig.VERSION_CODE).put("pos", pos).put("len", lengde).put("gar", spiller).put("lyd", tvLyd(this) ? -1 : Math.round(100f * a.getStreamVolume(AudioManager.STREAM_MUSIC) / a.getStreamMaxVolume(AudioManager.STREAM_MUSIC))).put("kanSlaas", Hjelper.klar());
+            AudioManager a = getSystemService(AudioManager.class); JSONObject o = new JSONObject().put("s", getSystemService(PowerManager.class).isInteractive() ? modus : "av").put("v", BuildConfig.VERSION_CODE).put("mb", Databruk.les(this)[0]).put("mbDag", Databruk.les(this)[1]).put("pos", pos).put("len", lengde).put("gar", spiller).put("lyd", tvLyd(this) ? -1 : Math.round(100f * a.getStreamVolume(AudioManager.STREAM_MUSIC) / a.getStreamMaxVolume(AudioManager.STREAM_MUSIC))).put("kanSlaas", Hjelper.klar());
             JSONObject p = program; if (p != null) o.put("p", p); JSONObject s = usendt(this); if (s.length() > 0) { JSONArray l = new JSONArray(); for (Iterator<String> i = s.keys(); i.hasNext(); ) l.put(s.get(i.next())); o.put("sett", l); } return o.toString();
         } catch (JSONException e) { return "{}"; }
     }

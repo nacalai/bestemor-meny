@@ -82,8 +82,12 @@ final class Fjernsyn {
         } catch (IOException | JSONException | RuntimeException e) { if (kom) Log.i("Meny", "TV-en: " + e.getMessage()); } finally { sokkel = null; if (koblet) { koblet = false; if (!venter()) { gar = false; modus = "av"; } meld(); } }
         return kom;
     }
+    private static long mb = -1, mbDag = -1;
+    /** Databruken til pinnen, også når den er slått av. Gjelder bare måneden og dagen den ble meldt. */
+    private static void husk(long m, long d) { if (m < 0 || m == mb && d == mbDag) return; mb = m; mbDag = d; lager().edit().putLong("mb", m).putLong("mbDag", d).putString("mbDato", java.time.LocalDate.now(Kalender.NORGE).toString()).apply(); }
+    static long[] data(Context c) { SharedPreferences p = c.getSharedPreferences("fjernsyn", Context.MODE_PRIVATE); String i = java.time.LocalDate.now(Kalender.NORGE).toString(), d = p.getString("mbDato", ""); if (d.isEmpty()) return new long[]{-1, -1}; boolean maaned = d.startsWith(i.substring(0, 7)); return new long[]{maaned ? p.getLong("mb", -1) : 0, d.equals(i) ? p.getLong("mbDag", -1) : 0}; }
     private static void ta(JSONObject o) throws JSONException {
-        versjon = o.optInt("v", versjon);
+        versjon = o.optInt("v", versjon); husk(o.optLong("mb", -1), o.optLong("mbDag", -1));
         String m = o.optString("s"); JSONObject q = o.optJSONObject("p"); if (q != null && program != null && program.id.equals(q.optString("id")) && (m.equals("starter") || m.equals("spiller"))) ubesvart = null; boolean nytt = !m.equals(modus) || gar != o.optBoolean("gar") || lyd != o.optInt("lyd"), slutt = modus.equals("spiller") && !m.equals("spiller") && !m.equals("starter"), vekket = modus.equals("av") && !m.equals("av"); modus = m; lyd = o.optInt("lyd"); if (m.equals("spiller")) bedt = 0;
         if (q != null) { if (program == null || !program.id.equals(q.optString("id"))) { if (!venter()) { program = Nrk.Program.av(q); nytt = true; } } if (program != null && program.id.equals(q.optString("id"))) { pos = o.optLong("pos"); lengde = o.optLong("len"); gar = o.optBoolean("gar"); } } else if (!venter() && program != null) { program = null; gar = false; nytt = true; }
         JSONArray s = o.optJSONArray("sett"); for (int i = 0; s != null && i < s.length(); i++) { JSONObject x = s.getJSONObject(i); Nrk.Program p = Nrk.Program.av(x.getJSONObject("p")); if (!p.id.matches("[A-Za-z0-9_-]{3,40}") || !p.type.matches("program|yt|episode")) continue; Nrk.fraTv(app, p, x.optLong("pos"), x.optLong("len"), x.optBoolean("ferdig"), x.optLong("tid")); send(new JSONObject().put("k", "kvittert").put("id", p.id).put("tid", x.optLong("tid"))); }

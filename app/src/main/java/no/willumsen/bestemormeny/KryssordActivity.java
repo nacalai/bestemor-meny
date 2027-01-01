@@ -50,12 +50,18 @@ public class KryssordActivity extends Side {
     /** Det uløste ordet der hun alt har fått mest hjelp av ordene som krysser. */
     private int lettest() { int best = 0; double mest = -1; for (int n = 0; n < ord.size(); n++) { Ord o = ord.get(n); if (ferdig(o)) continue; int f = 0; for (int i = 0; i < o.ord.length(); i++) if (fylt[o.rute(i)] != ' ') f++; double del = f / (double) o.ord.length(); if (del > mest) { mest = del; best = n; } } return best; }
 
+    private Brett brett; private TextView hintet; private final List<TextView> taster = new ArrayList<>();
+    private static int storrelse(Ord o) { return o.hint.length() > 24 ? 44 : 50; }
+    /** Bare det som endret seg, så siden ikke bygges opp på nytt for hvert trykk. Gli: rammen glir ut når ordet kommer av seg selv eller med knappene. Trykker hun på brettet, vet hun alt hvor hun er, og da står alt i ro. */
+    private void oppdater(boolean gli) {
+        if (brett == null || feir) { tegn(); return; } Ord o = ord.get(naa); boolean svart = ferdig(o); if (!hintet.getText().toString().equals(o.hint)) { hintet.setTextSize(storrelse(o)); hintet.setText(o.hint); } for (TextView t : taster) t.setAlpha(svart ? .35f : 1); brett.vis(gli);
+    }
     @Override void tegn() {
-        if (feir) { feiring(); return; }
-        LinearLayout rot = ramme("Dagens kryssord", dus(Kalender.stor(Kalender.dag(dag)) + " " + Kalender.dato(dag), 26)), to = new LinearLayout(this), v = kol(); to.setOrientation(staende() ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); to.addView(new Brett(this), staende() ? new LinearLayout.LayoutParams(-1, 0, 6) : new LinearLayout.LayoutParams(0, -1, 63)); v.setPadding(d(staende() ? 0 : 20), 0, 0, 0); Ord o = ord.get(naa);
+        if (feir) { brett = null; feiring(); return; } taster.clear(); brett = new Brett(this);
+        LinearLayout rot = ramme("Dagens kryssord", dus(Kalender.stor(Kalender.dag(dag)) + " " + Kalender.dato(dag), 26)), to = new LinearLayout(this), v = kol(); to.setOrientation(staende() ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); to.addView(brett, staende() ? new LinearLayout.LayoutParams(-1, 0, 6) : new LinearLayout.LayoutParams(0, -1, 63)); v.setPadding(d(staende() ? 0 : 20), 0, 0, 0); Ord o = ord.get(naa);
         {
-            LinearLayout k = kort(); k.setGravity(Gravity.CENTER_VERTICAL); k.setPadding(d(30), d(12), d(26), d(14)); TextView h = tekst(o.hint, o.hint.length() > 24 ? 44 : 50); h.setMaxLines(4); h.setLineSpacing(0, .95f); k.addView(h); v.addView(k, lp(-1, 0, 5, 8));
-            LinearLayout l = new LinearLayout(this); l.addView(hvit("← Forrige ord", 25, x -> { bla(-1); tegn(); }), lp(0, -1, 1, 8)); l.addView(hvit("Neste ord →", 25, x -> { bla(1); tegn(); }), lp(0, -1, 1, 8)); v.addView(l, new LinearLayout.LayoutParams(-1, 0, 2)); v.addView(hvit("💡 Hjelp, gi meg én bokstav", 27, x -> hint()), lp(-1, 0, 1.8f, 8));
+            LinearLayout k = kort(); k.setGravity(Gravity.CENTER_VERTICAL); k.setPadding(d(30), d(12), d(26), d(14)); TextView h = hintet = tekst(o.hint, storrelse(o)); h.setMaxLines(4); h.setLineSpacing(0, .95f); k.addView(h); v.addView(k, lp(-1, 0, 5, 8));
+            LinearLayout l = new LinearLayout(this); l.addView(hvit("← Forrige ord", 25, x -> { bla(-1); oppdater(true); }), lp(0, -1, 1, 8)); l.addView(hvit("Neste ord →", 25, x -> { bla(1); oppdater(true); }), lp(0, -1, 1, 8)); v.addView(l, new LinearLayout.LayoutParams(-1, 0, 2)); v.addView(hvit("💡 Hjelp, gi meg én bokstav", 27, x -> hint()), lp(-1, 0, 1.8f, 8));
         }
         to.addView(v, staende() ? new LinearLayout.LayoutParams(-1, 0, 5) : new LinearLayout.LayoutParams(0, -1, 37)); rot.addView(to, new LinearLayout.LayoutParams(-1, 0, 1)); alfabet(rot, ferdig(o)); vis(rot);
     }
@@ -92,7 +98,7 @@ public class KryssordActivity extends Side {
     private void alfabet(LinearLayout rot, boolean svart) {
         int bredde = staende() ? 10 : 15; for (int fra = 0; fra < ALFABET.length(); fra += bredde) {
             LinearLayout l = new LinearLayout(this); int til = Math.min(ALFABET.length(), fra + bredde); float luft = (bredde - til + fra) / 2f; if (luft > 0) l.addView(new View(this), new LinearLayout.LayoutParams(0, 1, luft));
-            for (int i = fra; i < til; i++) { char c = ALFABET.charAt(i); TextView t = mork(String.valueOf(c), 50, x -> velg(c)); t.setGravity(Gravity.CENTER); t.setPadding(0, 0, 0, 0); if (svart) t.setAlpha(.35f); l.addView(t, lp(0, -1, 1, 3)); }
+            for (int i = fra; i < til; i++) { char c = ALFABET.charAt(i); TextView t = mork(String.valueOf(c), 50, x -> velg(c)); t.setGravity(Gravity.CENTER); t.setPadding(0, 0, 0, 0); if (svart) t.setAlpha(.35f); taster.add(t); l.addView(t, lp(0, -1, 1, 3)); }
             if (luft > 0) l.addView(new View(this), new LinearLayout.LayoutParams(0, 1, luft)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, d(90)); if (fra == 0) p.topMargin = d(14); /* så hun ikke treffer bokstavene når hun vil ha hjelp */ rot.addView(l, p);
         }
     }
@@ -104,20 +110,21 @@ public class KryssordActivity extends Side {
         List<int[]> ruter = new ArrayList<>(); List<String> fasit = new ArrayList<>(); for (Ord x : ord) { int[] r = new int[x.ord.length()]; for (int j = 0; j < r.length; j++) r[j] = x.rute(j); ruter.add(r); fasit.add(x.ord); }
         char[] for0 = utkast.clone(); int losteFor = antallLost(); List<Integer> gale = Kryssord.sjekk(fylt, utkast, ruter, fasit); pos = -1; if (gale != null && !gale.isEmpty()) { Arrays.fill(borte, ' '); for (int q : gale) borte[q] = for0[q]; bortFra = SystemClock.uptimeMillis(); } else for (int j = i + 1; j < o.ord.length() && pos < 0; j++) if (tom(o.rute(j))) pos = j;
         lagre(); if (alt()) { husk(dag.toEpochDay()); Spillyd.spill(Spillyd.FERDIG); hoved.postDelayed(() -> { if (alt() && !feir) { feir = true; tegn(); } }, FEIR_ETTER); } else if (antallLost() > losteFor) Spillyd.spill(Spillyd.RIKTIG);
-        if (ferdig(o) && !alt()) hoved.postDelayed(() -> { if (ord.contains(o) && ferdig(ord.get(naa)) && !alt()) { gaaTil(lettest()); tegn(); } }, VIDERE); tegn();
+        if (ferdig(o) && !alt()) hoved.postDelayed(() -> { if (ord.contains(o) && ferdig(ord.get(naa)) && !alt()) { gaaTil(lettest()); oppdater(true); } }, VIDERE); oppdater(false);
     }
     private int antallLost() { int n = 0; for (Ord o : ord) if (ferdig(o)) n++; return n; }
     /** Trykk i brettet. y og x er i ruter, med desimaler. Der to ord krysser, bytter et nytt trykk mellom dem. Et bomtrykk velger det nærmeste ordet. */
     private void trykk(float y, float x) {
         int r = (int) Math.floor(y), k = (int) Math.floor(x), q = r < 0 || k < 0 || r >= RADER || k >= KOL ? -1 : r * KOL + k; Ord o = ord.get(naa); int i = q < 0 ? -1 : plass(o, q), valgt = -1;
         if (q >= 0) for (int n = 0; n < ord.size(); n++) { Ord a = ord.get(n); int p = plass(a, q); if (n == naa || p < 0 || ferdig(a)) continue; if (valgt < 0 || p == 0 && plass(ord.get(valgt), q) != 0) valgt = n; }
-        if (valgt < 0 && i >= 0) { if (fylt[q] == ' ') { pos = i; tegn(); } return; } // en annen rute i samme ord
+        if (valgt < 0 && i >= 0) { if (fylt[q] == ' ') { pos = i; oppdater(false); } return; } // en annen rute i samme ord
         if (valgt < 0) { float best = NAERT; for (int n = 0; n < ord.size(); n++) { Ord a = ord.get(n); if (!ferdig(a)) for (int j = 0; j < a.ord.length(); j++) { float av = (float) Math.hypot(a.rute(j) / KOL + .5f - y, a.rute(j) % KOL + .5f - x); if (av < best) { best = av; valgt = n; } } } }
-        if (valgt >= 0 && valgt != naa) { gaaTil(valgt); if (q >= 0) pos = plass(ord.get(valgt), q); tegn(); } // ruta hun traff, blir markert. Er den fylt eller bommet hun, tar her() første ledige
+        if (valgt >= 0 && valgt != naa) { gaaTil(valgt); if (q >= 0) pos = plass(ord.get(valgt), q); oppdater(false); } // ruta hun traff, blir markert. Er den fylt eller bommet hun, tar her() første ledige
     }
     private final class Brett extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final long start; private float s, ox, oy;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private long start; private float s, ox, oy;
         Brett(Context c) { super(c); setContentDescription("Kryssord"); Ord o = ord.get(naa); start = o == sistVist ? 0 : SystemClock.uptimeMillis(); sistVist = o; }
+        void vis(boolean gli) { Ord o = ord.get(naa); start = gli && o != sistVist ? SystemClock.uptimeMillis() : 0; sistVist = o; invalidate(); }
         private void felt(Canvas c, int q, int farge) { float x = ox + q % KOL * s + d(1.5f), y = oy + q / KOL * s + d(1.5f); p.setColor(farge); c.drawRoundRect(x, y, x + s - d(3), y + s - d(3), d(6), d(6), p); }
         private void bokstav(Canvas c, int q, char b) { c.drawText(String.valueOf(b), ox + (q % KOL + .5f) * s, oy + q / KOL * s + d(1.5f) + (s - d(3)) * .71f, p); }
         @Override protected void onDraw(Canvas c) {

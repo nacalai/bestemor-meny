@@ -10,7 +10,7 @@ import org.json.*;
 /** Tall til statussiden: batterikurven det siste døgnet, hvor godt nettet er, og hvor mye data nettbrettet har brukt denne måneden. */
 final class Drift {
     private Drift() { }
-    private static final long HVERT_MS = 15 * 60_000L, DOGN_MS = 86_400_000L, DATA_MS = 10 * 60_000L; private static final int GODT = -65, SVAKT = -78; private static long sist, dataLest, data = -1;
+    private static final long HVERT_MS = 15 * 60_000L, DOGN_MS = 86_400_000L, DATA_MS = 10 * 60_000L; private static final int GODT = -65, SVAKT = -78; private static long sist, dataLest; private static long[] data = {-1, -1};
     private static SharedPreferences lager(Context c) { return c.getSharedPreferences("drift", Context.MODE_PRIVATE); }
 
     /** Fra pulsen. Ett punkt hvert kvarter, og når laderen kobles til eller fra. Et punkt er tid, prosent og om den lader. */
@@ -23,10 +23,12 @@ final class Drift {
     static String nett(Context c) {
         ConnectivityManager m = c.getSystemService(ConnectivityManager.class); String beste = ""; for (Network n : m.getAllNetworks()) { NetworkCapabilities k = m.getNetworkCapabilities(n); if (k == null || k.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue; if (k.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) { int s = k.getSignalStrength(); return s == NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED ? "wifi" : s >= GODT ? "wifi, godt" : s >= SVAKT ? "wifi, greit" : "wifi, svakt"; } beste = k.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "mobilnett" : "annet nett"; } return beste;
     }
-    /** Megabyte siden den første i måneden, eller -1 når det ikke kan leses. */
-    static long data(Context c) {
-        if (dataLest > 0 && SystemClock.elapsedRealtime() - dataLest < DATA_MS) return data; dataLest = SystemClock.elapsedRealtime(); long fra = LocalDate.now(Kalender.NORGE).withDayOfMonth(1).atStartOfDay(Kalender.NORGE).toInstant().toEpochMilli(); long sum = 0; boolean fant = false;
-        for (int type : new int[]{NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.TRANSPORT_CELLULAR}) try { NetworkStats.Bucket b = c.getSystemService(NetworkStatsManager.class).querySummaryForDevice(type == NetworkCapabilities.TRANSPORT_WIFI ? ConnectivityManager.TYPE_WIFI : ConnectivityManager.TYPE_MOBILE, null, fra, System.currentTimeMillis()); if (b != null) { sum += b.getRxBytes() + b.getTxBytes(); fant = true; } } catch (RemoteException | RuntimeException e) { android.util.Log.i("Meny", "Databruk: " + e.getMessage()); }
-        return data = fant ? sum / 1_000_000 : -1;
+    /** Megabyte denne måneden og i dag, eller -1 når det ikke kan leses. */
+    static synchronized long[] data(Context c) { if (dataLest > 0 && SystemClock.elapsedRealtime() - dataLest < DATA_MS) return data; dataLest = SystemClock.elapsedRealtime(); LocalDate d = LocalDate.now(Kalender.NORGE); return data = new long[]{siden(c, d.withDayOfMonth(1)), siden(c, d)}; }
+    @SuppressWarnings("deprecation") // typene er de eneste denne tjenesten tar imot
+    private static long siden(Context c, LocalDate dag) {
+        long fra = dag.atStartOfDay(Kalender.NORGE).toInstant().toEpochMilli(), sum = 0; boolean fant = false;
+        for (int type : new int[]{ConnectivityManager.TYPE_WIFI, ConnectivityManager.TYPE_MOBILE}) try { NetworkStats.Bucket b = c.getSystemService(NetworkStatsManager.class).querySummaryForDevice(type, null, fra, System.currentTimeMillis()); if (b != null) { sum += b.getRxBytes() + b.getTxBytes(); fant = true; } } catch (RemoteException | RuntimeException e) { android.util.Log.i("Meny", "Databruk: " + e.getMessage()); }
+        return fant ? sum / 1_000_000 : -1;
     }
 }

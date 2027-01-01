@@ -142,7 +142,7 @@ final class Status extends Thread {
         return new JSONObject()
             .put("skjerm", SkjermService.kan(c)).put("deler", SkjermService.deler()).put("folk", folk()).put("tilstand", tilstand()).put("gjor", gjor()).put("ferdigOm", SpillerActivity.slutter > System.currentTimeMillis() ? (SpillerActivity.slutter - System.currentTimeMillis()) / 60_000 + 1 : 0).put("adresse", adresse()).put("skjermPa", c.getSystemService(PowerManager.class).isInteractive())
             .put("sistTatt", KnappService.sistTatt == 0 ? "" : new Date(KnappService.sistTatt).toString())
-            .put("nett", Drift.nett(c)).put("dataMb", Drift.data(c)).put("kurve", Drift.kurve(c)).put("ki", Kortversjon.status(c)).put("tv", new JSONObject().put("funnet", Fjernsyn.finnes()).put("modus", Fjernsyn.modus).put("versjon", Fjernsyn.versjon).put("iBruk", !Lokalt.les(c).optString("tv").isEmpty()))
+            .put("nett", Drift.nett(c)).put("dataMb", Drift.data(c)[0]).put("dataDagMb", Drift.data(c)[1]).put("kurve", Drift.kurve(c)).put("ki", Kortversjon.status(c)).put("tv", new JSONObject().put("funnet", Fjernsyn.finnes()).put("modus", Fjernsyn.modus).put("versjon", Fjernsyn.versjon).put("mb", Fjernsyn.data(c)[0]).put("mbDag", Fjernsyn.data(c)[1]).put("iBruk", !Lokalt.les(c).optString("tv").isEmpty()))
             .put("prove", Dev.pa(c))
             .put("versjon", BuildConfig.VERSION_NAME).put("versjonskode", BuildConfig.VERSION_CODE)
             .put("android", Build.VERSION.RELEASE).put("modell", Build.MANUFACTURER + " " + Build.MODEL)
