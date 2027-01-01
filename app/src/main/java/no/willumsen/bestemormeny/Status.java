@@ -66,7 +66,7 @@ final class Status extends Thread {
             else if (metode.equals("GET") && sti.equals("/status")) b = tekst(status().toString(2));
             else if (metode.equals("GET") && sti.equals("/")) { try (InputStream f = c.getAssets().open("panel.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
             else if (metode.equals("GET") && sti.equals("/logg")) b = tekst(Logg.les(c).toString());
-            else if (metode.equals("GET") && (sti.equals("/andre/status") || sti.equals("/andre/logg")) || metode.equals("POST") && sti.equals("/andre/hent")) b = andre(sti.substring(6));
+            else if (metode.equals("GET") && (sti.equals("/andre/status") || sti.equals("/andre/logg")) || metode.equals("POST") && (sti.equals("/andre/hent") || sti.equals("/andre/rustdesk"))) b = andre(sti.substring(6));
             else if (metode.equals("GET") && sti.equals("/styr")) { try (InputStream f = c.getAssets().open("styr.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
             else if (metode.equals("GET") && sti.equals("/skjerm")) { try (InputStream f = c.getAssets().open("skjerm.html")) { b = Oppsett.les(f, 200_000); } type = "text/html"; }
             else if (metode.equals("GET") && sti.equals("/skjerm/status")) b = tekst(new JSONObject().put("prove", Dev.pa(c)).put("harPassord", Inngang.harPassord(c)).put("inne", Inngang.slipperInn(c, kaker)).put("sperret", Inngang.sperret()).put("kan", SkjermService.kan(c)).put("egenPil", Peker.utenforVideo).put("tilstand", tilstand()).put("gjor", gjor()).toString());
@@ -87,6 +87,7 @@ final class Status extends Thread {
             else if (metode.equals("POST") && sti.equals("/hent")) { hent.run(); Logg.skriv(c, "fjern", "Oppsettet hentet på nytt"); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/oppdater")) { OppdaterJobb.na(c); b = tekst("{\"ok\":true}"); }
             else if (metode.equals("POST") && sti.equals("/adb")) b = tekst(new JSONObject().put("slattPa", sikreAdb(c)).put("porter", new JSONArray(apnePorter())).toString());
+            else if (metode.equals("POST") && sti.equals("/rustdesk")) { boolean ja = SkjermService.startReserve(c); if (!ja) kode = 409; b = tekst("{\"ok\":" + ja + "}"); }
             else { kode = 404; b = tekst("{\"feil\":\"ukjent\"}"); }
         } catch (JSONException | java.time.DateTimeException | java.security.GeneralSecurityException e) { kode = 400; b = tekst("{\"feil\":\"ugyldig\"}"); }
         OutputStream s = k.getOutputStream();
@@ -115,7 +116,7 @@ final class Status extends Thread {
     /** Svarer med en gang med det vi vet, og spør i bakgrunnen. Et nettbrett i dyp hvile kan bruke et halvt minutt på å våkne, og ingen skal stå i kø bak det. */
     private byte[] andre(String sti) {
         if ((!sti.equals("/logg") || System.currentTimeMillis() - Oppsett.lager(c).getLong("andreHort", 0) < 60_000) && SPORRES.add(sti)) SPOR.execute(() -> { try {
-            for (int i = 0; i < (sti.equals("/logg") ? 1 : 8); i++) try { byte[] b = spor(sti.equals("/hent") ? "POST" : "GET", sti); if (sti.equals("/logg")) andreLogg = b; else if (sti.equals("/status")) Oppsett.lager(c).edit().putString("andre", new String(b, StandardCharsets.UTF_8)).putLong("andreHort", System.currentTimeMillis()).apply(); break; } catch (IOException e) { SystemClock.sleep(1000); }
+            for (int i = 0; i < (sti.equals("/logg") ? 1 : 8); i++) try { byte[] b = spor(sti.equals("/hent") || sti.equals("/rustdesk") ? "POST" : "GET", sti); if (sti.equals("/logg")) andreLogg = b; else if (sti.equals("/status")) Oppsett.lager(c).edit().putString("andre", new String(b, StandardCharsets.UTF_8)).putLong("andreHort", System.currentTimeMillis()).apply(); break; } catch (IOException e) { SystemClock.sleep(1000); }
         } catch (RuntimeException e) { android.util.Log.w("Meny", "Det andre nettbrettet: " + e); } finally { SPORRES.remove(sti); } });
         if (sti.equals("/logg")) return andreLogg; SharedPreferences p = Oppsett.lager(c); JSONObject o; try { o = new JSONObject(p.getString("andre", "{}")); } catch (JSONException e) { o = new JSONObject(); }
         try { o.put("hort", p.getLong("andreHort", 0)).put("naa", System.currentTimeMillis()); } catch (JSONException ignorert) { } return tekst(o.toString());

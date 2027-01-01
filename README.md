@@ -120,7 +120,7 @@ Fly, helikopter og Hurtigruta som er så nær at hun kunne hørt eller sett dem,
 
 ## Spill
 
-Sudoku har 6 × 6 ruter og alltid én løsning. «Dagens kryssord» er nytt hver dag, har ikke noe tastatur og lages på nettbrettet (`Kryssord`) av ordene i `assets/kryssord-ord.txt`. De tar aldri slutt. Nye ord legges til som `ORD|Hint`, med høyst åtte ulike bokstaver. Spillene har små toner, men tier når TV-en eller radioen står på.
+Sudoku har 6 × 6 ruter og alltid én løsning. «Dagens kryssord» er nytt hver dag, har hele alfabetet på faste plasser nederst og lages på nettbrettet (`Kryssord`) av ordene i `assets/kryssord-ord.txt`. De tar aldri slutt. Nye ord legges til som `ORD|Hint`. Spillene har små toner, men tier når TV-en eller radioen står på.
 
 ## Avspilling fra NRK
 

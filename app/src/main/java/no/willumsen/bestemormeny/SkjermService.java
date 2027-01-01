@@ -98,10 +98,19 @@ public class SkjermService extends Service {
         PeerConnection p = pc; pc = null; try { if (opptak != null) { opptak.stopCapture(); opptak.dispose(); } } catch (RuntimeException e) { android.util.Log.w("Meny", "Skjermdeling: " + e); } opptak = null;
         if (p != null) p.dispose(); if (kilde != null) kilde.dispose(); kilde = null; if (flate != null) flate.dispose(); flate = null; if (fabrikk != null) fabrikk.dispose(); fabrikk = null; egl.release(); egl = null; denne = null;
         if (koblet) Logg.skriv(this, "fjern", "Hjelpen på skjermen er avsluttet"); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf();
-        // Android lar bare én app vise skjermen om gangen, så RustDesk mistet den da vi begynte. Be den ta den tilbake, så den er klar som reserve.
-        Context c = getApplicationContext(); hoved.postDelayed(() -> { if (denne == null && !KnappService.samtale) c.sendBroadcast(new Intent("com.carriez.flutter_hbb.DEBUG_BOOT_COMPLETED").setClassName("com.carriez.flutter_hbb", "com.carriez.flutter_hbb.BootReceiver").addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)); }, "rustdesk", 6000);
-        // Den kan legge sitt eget vindu framme når den gjør det. Da går vi tilbake til det som sto der.
-        for (int ms = 8000; ms <= 11_000; ms += 1000) hoved.postDelayed(() -> { if (denne == null) TrykkService.vekkFra("com.carriez.flutter_hbb"); }, "rustdesk", ms);
+    }
+    private static final String RUSTDESK = "com.carriez.flutter_hbb"; private static final int RUSTDESK_APNET = 4000, RUSTDESK_DELER = 8000, RUSTDESK_BORT = 12_000;
+    /**
+     * Starter RustDesk, reserven når skjermhjelpen her svikter. Ellers står den av, for den deler skjermen hele tiden og bruker strøm.
+     * En app som er tvunget til å stoppe, hører ikke beskjeden om å dele før den er åpnet. Derfor åpnes den først, og legges så bort igjen.
+     * False: den mangler, eller hun er i en samtale.
+     */
+    static boolean startReserve(Context x) {
+        Context c = x.getApplicationContext(); Intent i = c.getPackageManager().getLaunchIntentForPackage(RUSTDESK); if (i == null || KnappService.samtale) return false;
+        hoved.removeCallbacksAndMessages("rustdesk"); c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        hoved.postDelayed(() -> { if (!KnappService.samtale) c.sendBroadcast(new Intent(RUSTDESK + ".DEBUG_BOOT_COMPLETED").setClassName(RUSTDESK, RUSTDESK + ".BootReceiver")); }, "rustdesk", RUSTDESK_APNET);
+        for (int ms = RUSTDESK_DELER; ms <= RUSTDESK_BORT; ms += 1000) hoved.postDelayed(() -> TrykkService.vekkFra(RUSTDESK), "rustdesk", ms);
+        Logg.skriv(c, "fjern", "RustDesk startet som reserve"); return true;
     }
 
     private final class Lytter implements PeerConnection.Observer {

@@ -8,7 +8,18 @@ import java.util.*;
  */
 final class Kryssord {
     private Kryssord() { }
-    static final int RADER = 9, KOL = 13, MAKS_ULIKE = 8; private static final int GRUPPER = 10, FORSOK = 8, LANGT = 6, KORT = 3, KORT_HVER = 4;
+    static final int RADER = 9, KOL = 13; private static final int GRUPPER = 10, FORSOK = 8, LANGT = 6, KORT = 3, KORT_HVER = 4;
+    /**
+     * Sjekker ordene som er fulle, og bare dem. Riktige bokstaver flyttes fra utkast til fylt, gale fjernes fra utkast.
+     * Gir rutene som var gale, eller null når ingen uløste ord er fulle.
+     */
+    static List<Integer> sjekk(char[] fylt, char[] utkast, List<int[]> ruter, List<String> fasit) {
+        List<Integer> fulle = new ArrayList<>(), gale = new ArrayList<>(); for (int n = 0; n < ruter.size(); n++) { boolean full = true, lost = true; for (int q : ruter.get(n)) { if (fylt[q] == ' ') { lost = false; if (utkast[q] == ' ') full = false; } } if (full && !lost) fulle.add(n); }
+        for (int n : fulle) for (int i = 0; i < ruter.get(n).length; i++) { int q = ruter.get(n)[i]; if (fylt[q] != ' ' || utkast[q] == ' ') continue; if (utkast[q] == fasit.get(n).charAt(i)) fylt[q] = utkast[q]; else gale.add(q); utkast[q] = ' '; }
+        return fulle.isEmpty() ? null : gale;
+    }
+    /** Dager på rad med løst kryssord, til og med i dag. Er ikke dagens løst ennå, telles det til og med i går. */
+    static int paaRad(Set<Long> dager, long idag) { long d = dager.contains(idag) ? idag : idag - 1; int n = 0; while (dager.contains(d - n)) n++; return n; }
     private static final class Brett { final char[][] g = new char[RADER][KOL]; final List<int[]> plass = new ArrayList<>(); final List<String> ord = new ArrayList<>(); int ruter; }
 
     static String lag(List<String[]> alle, long dag) {
