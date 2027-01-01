@@ -22,6 +22,8 @@ abstract class Side extends Skjerm {
     LinearLayout kort() { LinearLayout v = kol(); v.setBackground(MenyActivity.kort(this)); v.setElevation(d(5)); v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060); return v; }
     TextView mork(String s, int st, View.OnClickListener v) { TextView t = MenyActivity.pille(this, s, st, 0); t.setPadding(d(34), 0, d(34), 0); t.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 20)); t.setOnClickListener(v); return t; }
     TextView lys(String s, int st, View.OnClickListener v) { TextView t = MenyActivity.pille(this, s, st, 0); t.setPadding(d(40), 0, d(40), 0); t.setOnClickListener(v); return t; }
+    /** Hvit knapp i spillene, ved siden av de mørke. */
+    TextView hvit(String s, int st, View.OnClickListener v) { TextView t = mork(s, st, v); t.setTextColor(MenyActivity.PLOMME); t.setBackground(MenyActivity.flate(this, 0xFFFFFFFF, 28)); t.setGravity(Gravity.CENTER); t.setPadding(0, 0, 0, 0); return t; }
     LinearLayout.LayoutParams lp(int b, int h, float vekt, int marg) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(b, h, vekt); p.setMargins(d(marg), d(marg), d(marg), d(marg)); return p; }
     /** Hele siden med overskrift og Tilbake. Innholdet legges i det som returneres. */
     LinearLayout ramme(String tittel, View ekstra) {

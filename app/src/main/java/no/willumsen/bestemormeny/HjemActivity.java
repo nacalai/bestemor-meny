@@ -24,9 +24,10 @@ public class HjemActivity extends MenyActivity {
     @Override protected void onCreate(Bundle b) { super.onCreate(b); overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
     @Override protected void onResume() {
-        super.onResume(); if (NyttActivity.skal(this)) hoved.postDelayed(() -> { if (KnappService.egenSkjerm == this && NyttActivity.skal(this)) til(NyttActivity.class); }, 700); hentTomming(); hentVidere(); hentDagen(); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::hentVidere); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
+        super.onResume(); if (NyttActivity.skal(this)) hoved.postDelayed(() -> { if (KnappService.egenSkjerm == this && NyttActivity.skal(this)) til(NyttActivity.class); }, 700); hentTomming(); hentSkjer(); hentVidere(); hentDagen(); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::hentVidere); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
         if (vaer == null || SystemClock.elapsedRealtime() - vaerHentet > 15 * 60_000) bak.execute(() -> { String[] v = VaerActivity.naa(this); if (v != null) hoved.post(() -> { vaer = v; vaerHentet = SystemClock.elapsedRealtime(); tegn(); }); });
     }
+    private static long skjerSjekket; private void hentSkjer() { if (skjerSjekket != 0 && SystemClock.elapsedRealtime() - skjerSjekket < 3600_000) return; skjerSjekket = SystemClock.elapsedRealtime(); bak.execute(() -> { SkjerActivity.hent(getApplicationContext()); hoved.post(() -> { if (!isDestroyed()) tegn(); }); }); }
     private void hentTomming() { if (tomming == null || SystemClock.elapsedRealtime() - tommingHentet > 3600_000) bak.execute(() -> { org.json.JSONObject t = Lokalt.tomming(this); hoved.post(() -> { tomming = t; tommingHentet = SystemClock.elapsedRealtime(); if (t.length() > 0) tegn(); }); }); }
     private final Runnable fjern = () -> { if (!isDestroyed()) { hentVidere(); tegn(); } };
     @Override protected void onStart() { super.onStart(); Fjernsyn.lytt(fjern, true); }
@@ -61,7 +62,7 @@ public class HjemActivity extends MenyActivity {
         LinearLayout rot = new LinearLayout(this); rot.setOrientation(LinearLayout.VERTICAL); rot.setPadding(d(26), d(14), d(26), d(20)); rot.setClipChildren(false);
         LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(18), 0, d(18), 0);
         TextView n = tekst(Kalender.stor(Kalender.dag(dag)) + " " + Kalender.dato(dag), 40); n.setMaxLines(1); n.setGravity(Gravity.CENTER_VERTICAL); n.setAutoSizeTextTypeUniformWithConfiguration(26, 40, 1, android.util.TypedValue.COMPLEX_UNIT_SP); trykk(n, () -> til(KalenderActivity.class)); topp.addView(n, new LinearLayout.LayoutParams(0, d(72), 1));
-        if (vaer != null) { TextView v = tekst(vaer[0] + " " + vaer[1], 40); v.setGravity(Gravity.CENTER); v.setPadding(d(14), 0, d(28), 0); v.setContentDescription("Været: " + vaer[1] + ", " + vaer[2]); trykk(v, () -> til(VaerActivity.class)); topp.addView(v, new LinearLayout.LayoutParams(-2, d(72))); }
+        if (vaer != null) { TextView v = tekst(vaer[0] + " " + vaer[1], 50); v.setGravity(Gravity.CENTER); v.setIncludeFontPadding(false); v.setBackground(flate(this, Color.WHITE, 30)); v.setPadding(d(22), 0, d(26), 0); v.setContentDescription("Været: " + vaer[1] + ", " + vaer[2]); trykk(v, () -> til(VaerActivity.class)); LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(-2, d(72)); vp.rightMargin = d(28); topp.addView(v, vp); }
         topp.addView(tekst(LocalTime.now(Kalender.NORGE).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), 52)); rot.addView(topp);
 
         LinearLayout midt = new LinearLayout(this); midt.setOrientation(st ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); midt.setClipChildren(false); midt.addView(stort(), st ? lp(-1, 0, 5) : lp(0, -1, 59));
@@ -79,10 +80,10 @@ public class HjemActivity extends MenyActivity {
     static Nrk.Program detStore() { return videre != null ? videre.p : naa != null ? naa : tips; }
     private static Nrk.Videre videre; private static boolean vet; private int leter;
     /** Leser historikken på nytt. Kortet byttes når svaret er klart, så hun ikke ser feil program først. */
-    private void hentVidere() { int n = ++leter; bak.execute(() -> { Nrk.Videre v = Dev.prove(this, "stort").isEmpty() ? Nrk.videre(this) : null; hoved.post(() -> { if (n != leter) return; videre = v; vet = true; hentStort(); if (!isDestroyed()) tegn(); }); }); }
+    private void hentVidere() { if (bak.isShutdown()) return; int n = ++leter; bak.execute(() -> { Nrk.Videre v = Dev.prove(this, "stort").isEmpty() ? Nrk.videre(this) : null; hoved.post(() -> { if (n != leter) return; videre = v; vet = true; hentStort(); if (!isDestroyed()) tegn(); }); }); }
     private boolean gaar() { long t = System.currentTimeMillis(); return naa != null && naa.start <= t && naa.slutt > t + 3 * 60_000L; }
     private void hentStort() {
-        if (henter || !vet || videre != null || gaar() && Dev.prove(this, "stort").isEmpty()) return; henter = true;
+        if (bak.isShutdown() || henter || !vet || videre != null || gaar() && Dev.prove(this, "stort").isEmpty()) return; henter = true;
         bak.execute(() -> { Nrk.Program k = null, f = tips; List<String> l = Oppsett.les(this).kanaler; String pr = Dev.prove(this, "stort"); if (!l.isEmpty()) k = Nrk.kanal(this, pr.startsWith("nrk") ? pr : l.get(0));
             if (f == null || SystemClock.elapsedRealtime() - tipsHentet > 3 * 3600_000L) try { List<Nrk.Program> a = new ArrayList<>(); for (Nrk.Program p : Nrk.side(this, "frontpage")) if (!p.bilde.isEmpty() && a.size() < 12) a.add(p); if (!a.isEmpty()) f = a.get((int) Math.floorMod(System.currentTimeMillis() / (6 * 3600_000L), (long) a.size())); } catch (java.io.IOException | org.json.JSONException | RuntimeException e) { android.util.Log.w("Meny", "Forslag: " + e.getMessage()); }
             final Nrk.Program k1 = k, f1 = f; hoved.post(() -> { henter = false; if (k1 != null) naa = k1; if (f1 != null && f1 != tips) { tips = f1; tipsHentet = SystemClock.elapsedRealtime(); } tegn(); }); });

@@ -19,6 +19,7 @@ final class Nytt {
                 if (om == 1 && t.slag == Dager.MERKE) continue;
                 boolean merke = t.slag == Dager.MERKE, bursdag = t.slag == Dager.BURSDAG; Nytt x = new Nytt(t.ikon, t.tekst + (merke || !t.tid.isEmpty() && om == 0 ? merke ? "" : " i dag" : ""), t.tid.isEmpty() ? merke ? "" : naar : om == 0 ? "klokka " + t.tid.replaceFirst("^0", "").replaceFirst("[.]00$", "") : naar, () -> c.startActivity(new Intent(c, KalenderActivity.class).putExtra("dato", d.toString()))); x.haster = om == 0 && !merke; if (bursdag && om == 0) r.add(0, x); else r.add(x);
             } }
+        for (Skjer.Ting t : SkjerActivity.lagret(c)) { LocalDate d = t.naar.toLocalDate(); if (d.isAfter(idag.plusDays(1))) break; if (!Skjer.forHenne(t) || d.equals(idag) && t.naar.toLocalTime().isBefore(na)) continue; r.add(new Nytt("🎭", t.tittel.replaceFirst(":.*", "") + (d.equals(idag) ? " i dag" : " i morgen"), SkjerActivity.klokka(t.naar), () -> c.startActivity(new Intent(c, SkjerActivity.class)))); break; }
         return r;
     }
 }

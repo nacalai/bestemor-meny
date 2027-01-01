@@ -48,15 +48,21 @@ final class Fjernsyn {
     static void slaaAv() { bedt = 0; ubesvart = null; program = null; gar = false; si("av"); meld(); }
     private static boolean opptatt; private static int toner; private static final int TONER_FOR_PAUSE = 2; // sekunder på rad, så en kort lyd ikke stopper TV-en
     /** Ringer det, eller snakker hun med noen, venter TV-en. Kalles hvert sekund så lenge det er noe på den. */
-    private static void sjekkSamtale() {
+    private static void sjekkSamtale() { // hvert sekund
         // Lydmodus alene er ikke nok: GrandmaCall lar den stå på etter en samtale, og setter den ikke før noen svarer.
         boolean ringer = RingerService.ringer || app.getSystemService(AudioManager.class).getMode() == AudioManager.MODE_RINGTONE, samtale = KnappService.naaSamtale(); toner = KnappService.ringetone() ? toner + 1 : 0;
         boolean prat = ringer || samtale || toner >= TONER_FOR_PAUSE; String hva = ringer || !samtale && !KnappService.ringteSelv() ? "ringer" : "samtale";
         if (prat != opptatt || prat && !hva.equals(sistHva)) { opptatt = prat; sistHva = hva; try { send(new JSONObject().put("k", "ringer").put("paa", prat).put("hva", hva)); } catch (JSONException ignorert) { } }
+        sjekkFerdig(samtale, prat);
     }
-    private static String sistHva = "";
+    private static String sistHva = ""; private static boolean snakket; private static int ro; private static final int RO_ETTER = 3, RO_SENEST = 10; // sekunder
+    /** Etter en ekte samtale skal hun tilbake til fjernkontrollen. Bare ringing teller ikke: fikk hun ikke svar, vil hun kanskje prøve en annen. */
+    private static void sjekkFerdig(boolean samtale, boolean prat) {
+        if (samtale && !RingerService.ringer) snakket = true; if (prat) { ro = 0; return; } if (!snakket) return;
+        if (++ro < RO_ETTER || ro < RO_SENEST && app.getSystemService(AudioManager.class).getMode() != AudioManager.MODE_NORMAL) return; snakket = false; ro = 0; if (viser()) KnappService.etterSamtale();
+    }
     static void ringer() { if (koblet && !modus.equals("av")) hoved.post(Fjernsyn::sjekkSamtale); }
-    private static final Runnable vakt = new Runnable() { @Override public void run() { hoved.removeCallbacks(this); if (!koblet || modus.equals("av")) { opptatt = false; return; } sjekkSamtale(); hoved.postDelayed(this, 1000); } };
+    private static final Runnable vakt = new Runnable() { @Override public void run() { hoved.removeCallbacks(this); if (!koblet || modus.equals("av")) { opptatt = snakket = false; ro = 0; return; } sjekkSamtale(); hoved.postDelayed(this, 1000); } };
 
     // --- forbindelsen
     private static SharedPreferences lager() { return app.getSharedPreferences("fjernsyn", Context.MODE_PRIVATE); }

@@ -21,6 +21,7 @@ final class Lokalt {
         if (inn.has("fornavn")) ut.put("fornavn", kutt(inn.getString("fornavn"), 20)); if (inn.has("folk")) { JSONObject f = inn.getJSONObject("folk"), r = new JSONObject(); for (Iterator<String> i = f.keys(); i.hasNext() && r.length() < 6; ) { String k = i.next(), n = kutt(f.getString(k), 30); if (k.matches("[a-z]{2,20}") && !n.isEmpty()) r.put(k, n); } ut.put("folk", r); new File(c.getFilesDir(), "sted.json").delete(); /* begynner på nytt */ }
         if (inn.has("tv")) { String n = inn.getString("tv").trim(); if (n.isEmpty() || n.equals("auto") || n.matches("(10|192\\.168|172\\.(1[6-9]|2\\d|3[01])|100\\.\\d{1,3})(\\.\\d{1,3}){1,3}")) ut.put("tv", n); }
         if (inn.has("tvLyd")) ut.put("tvLyd", inn.getString("tvLyd").equals("av") ? "av" : ""); // «av» skjuler lydknappene når TV-en mangler HDMI-CEC
+        if (inn.has("kvalitet")) { String n = inn.getString("kvalitet"); if (n.matches("|360|540|720")) ut.put("kvalitet", n); }
         if (inn.has("ytNokkel")) { String n = inn.getString("ytNokkel").trim(); if (n.isEmpty() || n.matches("[A-Za-z0-9_-]{30,60}")) ut.put("ytNokkel", n); }
         if (inn.has("kiNokkel")) { String n = inn.getString("kiNokkel").trim(); if (n.isEmpty() || n.matches("sk-ant-[A-Za-z0-9_-]{20,200}")) ut.put("kiNokkel", n); }
         for (String k : new String[]{"sjakk", "sjakkNavn"}) if (inn.has(k)) { ut.put(k, kutt(inn.getString(k), 40)); new File(c.getCacheDir(), "sjakk2.json").delete(); }

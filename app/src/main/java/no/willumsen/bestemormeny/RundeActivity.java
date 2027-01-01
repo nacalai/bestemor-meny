@@ -41,10 +41,10 @@ public class RundeActivity extends Side {
     /** Velger sakene. Kjøres utenfor hovedtråden. */
     private void lag(List<Nyheter.Sak> l) {
         Set<String> vist = new HashSet<>(lager().getStringSet("vist", Collections.emptySet())); for (Nyheter.Sak s : l) if (Nyheter.lest(this, s.lenke)) vist.add(s.lenke);
-        List<Runde.Emne> v = Runde.velg(l, siden, vist); List<Nyheter.Sak> f = Runde.spredt(l);
+        Runde.Valg valg = Runde.velg(l, siden, vist); List<Runde.Emne> v = valg.emner; List<Nyheter.Sak> f = Runde.rekke(l);
         hoved.post(() -> {
             if (isDestroyed() || !henter) return; henter = false; laget = System.currentTimeMillis(); lagt = SystemClock.elapsedRealtime(); flere = f;
-            for (int i = 0; i < v.size(); i++) if (i < Runde.ANTALL) { Plass p = new Plass(); p.emne = v.get(i); p.sak = p.emne.valgt; runde.add(p); } else reserver.add(v.get(i));
+            for (int i = 0; i < v.size(); i++) if (i < valg.antall) { Plass p = new Plass(); p.emne = v.get(i); p.sak = p.emne.valgt; runde.add(p); } else reserver.add(v.get(i));
             for (Plass p : new ArrayList<>(runde)) prov(p); if (her.slag == HILSEN) { tegn(); for (int ms : new int[]{2600, 6100}) hoved.postDelayed(() -> { if (!isDestroyed() && her.slag == HILSEN) tegn(); }, ms); }
         });
     }
@@ -91,22 +91,27 @@ public class RundeActivity extends Side {
     private void midt(LinearLayout k, TextView t, int over) { t.setGravity(Gravity.CENTER); t.setPadding(0, d(over), 0, 0); k.addView(t); }
 
     private void hilsen() {
-        String navn = Lokalt.les(this).optString("fornavn"), hei = navn.isEmpty() ? "Hei!" : "Hei, " + navn + "!"; boolean tomt = !henter && igjen().isEmpty(); if (!tomt) { aapning(); return; }
-        venterForst = false; LinearLayout k = stortKort(); midt(k, tekst("☕", 96), 0); TextView h = tekst(hei, 66); h.setTextColor(ROD); midt(k, h, 18); midt(k, tekst("Du har sett det nyeste.", 38), 8); k.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
+        String navn = Lokalt.les(this).optString("fornavn"), hei = navn.isEmpty() ? "Hei!" : "Hei, " + navn + "!"; boolean tomt = !henter && igjen().isEmpty(); if (!tomt) { aapning(hei); return; }
+        utenFilm(); LinearLayout k = stortKort(); midt(k, tekst("☕", 96), 0); TextView h = tekst(hei, 66); h.setTextColor(ROD); midt(k, h, 18); midt(k, tekst("Du har sett det nyeste.", 38), 8); k.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout ned = new LinearLayout(this); ned.setBaselineAligned(false); ned.setGravity(Gravity.CENTER); knapp(ned, mork("Tilbake", 34, v -> finish()), 270); if (flere != null && !flere.isEmpty()) knapp(ned, lys("Flere nyheter", 42, v -> gaa(new Sted(LISTE))), 480); k.addView(ned, new LinearLayout.LayoutParams(-1, -2));
     }
-    private boolean venterForst; private Plass forst; private long venterFra; private final Handler vekker = new Handler(Looper.getMainLooper());
-    /** Rett til den første saken. Bare hvis den lar vente på seg, står det at nyhetene hentes. */
-    private void aapning() {
-        vekker.removeCallbacksAndMessages(null);
-        if (!venterForst) { venterForst = true; venterFra = SystemClock.elapsedRealtime(); FrameLayout f = new FrameLayout(this); f.setBackgroundColor(getColor(R.color.bunn)); TextView t = tekst("Henter nyhetene …", 44); t.setAlpha(0); t.animate().alpha(1).setStartDelay(900).setDuration(300).start(); f.addView(t, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); vis(f); }
-        if (!henter) velgForst(); if (!henter && forst != null) { venterForst = false; vekker.post(() -> { if (!isDestroyed() && her.slag == HILSEN && forst != null) neste(); }); } else vekker.postDelayed(() -> { if (!isDestroyed() && her.slag == HILSEN) hilsen(); }, 300);
+    private Aapning film; private boolean filmStartet; private Plass forst; private long filmFra;
+    /** Bildene ligger over siden, så den første saken kan legges klar under dem. Et trykk hopper rett dit. */
+    private void aapning(String hei) {
+        if (!filmStartet) {
+            filmStartet = true; filmFra = SystemClock.elapsedRealtime(); View bak = new View(this); bak.setBackgroundColor(getColor(R.color.bunn)); vis(bak); boolean nylig = System.currentTimeMillis() - lager().getLong("vignett", 0) < 2 * 3600_000L; if (!nylig) lager().edit().putLong("vignett", System.currentTimeMillis()).apply();
+            TextView h = tekst(hei, 88), u = tekst(forste ? "Dette er det viktigste i dag" : "Dette har skjedd siden sist", 44); h.setTextColor(ROD); u.setPadding(d(40), d(8), d(40), 0);
+            film = new Aapning(this, h, u, staende(), nylig ? 2.6f : 4.2f, this::videre); film.setElevation(d(20)); film.setOutlineProvider(null); film.setOnClickListener(v -> { if (film != null) film.hopp(); }); ((ViewGroup) getWindow().getDecorView()).addView(film, new FrameLayout.LayoutParams(-1, -1));
+        }
+        if (film == null || henter) return; velgForst(); if (forst == null) return; film.bilde(0, forst.bilde); int i = 1; for (Plass p : igjen()) if (p != forst && p.bilde != null && i < 5) film.bilde(i++, p.bilde); film.klar();
     }
     /** Den første saken bør ha bilde. Har den ikke fått det etter en stund, tar vi en som har. */
     private void velgForst() {
-        if (forst != null && !forst.borte) return; forst = null; List<Plass> l = igjen(); long gaatt = SystemClock.elapsedRealtime() - Math.max(venterFra, lagt); for (int i = 0; i < l.size() && forst == null; i++) { Plass p = l.get(i); if (p.tekst != null && p.bilde != null && (i == 0 || gaatt > 2500)) forst = p; }
+        if (forst != null && !forst.borte) return; forst = null; List<Plass> l = igjen(); long gaatt = SystemClock.elapsedRealtime() - Math.max(filmFra, lagt); for (int i = 0; i < l.size() && forst == null; i++) { Plass p = l.get(i); if (p.tekst != null && p.bilde != null && (i == 0 || gaatt > 2500)) forst = p; }
         if (forst == null && gaatt > 6000) for (Plass p : l) if (p.tekst != null) { forst = p; break; } if (forst != null) { runde.remove(forst); runde.add(0, forst); }
     }
+    private void videre() { if (!isDestroyed() && her.slag == HILSEN && forst != null) { film = null; neste(); } }
+    private void utenFilm() { Aapning x = film; film = null; if (x != null) x.fjern(); }
     private void knapp(LinearLayout l, TextView t, int bredde) { t.setGravity(Gravity.CENTER); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(d(bredde), d(112)); p.setMargins(d(12), 0, d(12), 0); l.addView(t, p); }
 
     // --- én sak: kortversjonen har bildet til venstre, hele saken leses i full bredde

@@ -4,16 +4,23 @@ import java.util.*;
 import java.util.regex.*;
 
 /**
- * Velger de seks sakene hun får først: det nærmeste hjemme, det viktigste ellers, og noe hyggelig til slutt.
+ * Velger sakene hun får først, fra 3 til 10 etter hvor mye som har skjedd: det nærmeste hjemme, det viktigste ellers, og noe hyggelig til slutt.
  * Hver sak står alltid for seg selv. At to saker ligner, brukes bare til å slippe samme tema to ganger i runden og til å spre lista.
  * Tar likheten feil, blir bare rekkefølgen en annen. Ingenting skjules, og alt finnes under «Flere nyheter».
  */
 final class Runde {
     private Runde() { }
-    static final int ANTALL = 6; private static final long TIME = 3600_000L;
+    private static final int MINST = 3, MEST = 10, MAKS_PER_KILDE = 3; private static final long TIME = 3600_000L;
     private static final Pattern ORD = Pattern.compile("[\\p{L}\\d]{4,}");
     /** Tungt stoff kan være med når det er viktig, men aldri først eller sist. */
     private static final Pattern TUNGT = Pattern.compile("(?i)\\b(død|døde|dødd|dødsfall|omkom|drep|drap|knivst|skutt|skyting|skadd|skadet|skadegrad|sykehus|voldt|vold|overgrep|misbruk|siktet|tiltalt|dømt|varetekt|fengs|terror|bombe|krig|angrep|angrip|drone|missil|ulykke|kollisjon|savnet|brann|kreft|selvmord|narko|promille|ran\\b|trus|konkurs|gravlagt|begrav|minneord|på taket|utforkjør|i grøft)");
+    /** Rikspolitikk og storpolitikk. Hun er lei av det, så bare det aller største blir med i runden. Saker fra Nordland og Vesterålen slipper alltid til. */
+    private static final Pattern POLITIKK = Pattern.compile("(?i)\\b(politikk|politisk|politiker|statsminister|regjering|storting|\\p{L}*minister(en)?\\b|statsråd|partileder|høyre-|arbeiderpartiet|ap-|frp\\b|senterpartiet|sosialistisk venstre|støre\\b|listhaug|trump|putin|zelensk|presidentvalg|president(en)?\\b|kongressen|valgkamp|stortingsvalg|velger(e|ne)\\b|nato\\b|eu-|sanksjon|diplomat|utenriks|cuba|iran\\b|israel|gaza|ukrain|russland|kreml|statsbudsjett|lovforslag)");
+    private static final int STORT_NOK = 3; // så mange kilder må skrive om det
+    static boolean politikk(Nyheter.Sak s) { return !s.gruppe.equals("lokalt") && POLITIKK.matcher(alt(s)).find(); }
+    /** Store øyeblikk. De står ofte i bare én avis, og ville ellers druknet i det alle skriver om. */
+    private static final Pattern STORT = Pattern.compile("(?i)(\\bverdensmester|\\b(vm|ol|em)-gull|\\b(vant|vinner|tok|tar) (vm|ol|em|gull|verdenscupen)\\b|olympisk mester|verdensrekord|historisk (seier|gull|triumf)|nobelpris|kongebryllup|kongelig baby)");
+    static boolean stort(Nyheter.Sak s) { return STORT.matcher(alt(s)).find(); }
     private static final Pattern LYST = Pattern.compile("(?i)(\\b(19[0-8]\\d)\\b|historie|gamle dager|minne[rs]?\\b|jubile|bursdag|fyller \\d|gull|vant|vinner|seier|fest|konsert|musikk|sang|kor\\b|revy|humor|latter|glede|glad|smil|lykke|drøm|kjærlighet|bryllup|baby|barnehage|skole|hund|katt|valp|hest|sau|lam\\b|kalv|fjøs|bonde|gård|hytte|fiske|ørn|hval|rein|elg|nordlys|vår\\b|sol|snø|tradisjon|oppskrift|baker|kake|strikk|håndarbeid|frivillig|hjelper|dugnad|gave|overrask|opplevelse|eventyr|reise|besøk)");
     /** Ikke egentlige nyheter: konkurranser, direktesendinger, boligsalg, tips og reklame. */
     private static final Pattern VEKK = Pattern.compile("(?i)(^siste\\b|siste nytt|^direkte|quiz|dødsannonse|kjøpt for|solgt for|\\bodds\\b|tippe|rabatt|annonsør|podkast|podcast|^se (video|bilde)|horoskop|kryssord|minutt for minutt)");
@@ -21,7 +28,7 @@ final class Runde {
     private static final Set<String> VANLIG = new HashSet<>(Arrays.asList(("norge norges norsk norske nordmenn nordland vesterålen sortland andøya andenes lødingen bognes narvik tjeldsund salten helgeland harstad hadsel lofoten bodø tromsø oslo bergen trondheim finnmark troms russland trump donald europa sverige danmark kina politiet politi regjeringen stortinget "
         + "etter over under mellom siden flere ikke dette denne disse være blitt skal ville kunne måtte hadde mener sier ifølge mandag tirsdag onsdag torsdag fredag lørdag søndag desember januar februar mars april juni juli august september oktober november første andre tredje store stor mange hele helt også eller hvor hvordan derfor slik nytt nye saker året dager timer kveld natt morgen ettermiddag melder opplyser kommer gjør blir igjen ute inne fått tatt personer person folk mann kvinne landet verden").split(" ")));
 
-    static final class Emne { final List<Nyheter.Sak> saker = new ArrayList<>(); Nyheter.Sak valgt; int kilder; double poeng; boolean tungt; }
+    static final class Emne { final List<Nyheter.Sak> saker = new ArrayList<>(); Nyheter.Sak valgt; int kilder; double poeng; boolean tungt, stort, politikk; }
     private static String alt(Nyheter.Sak s) { return s.tittel + " " + s.ingress; }
     private static Set<String> ord(String t) { Set<String> r = new HashSet<>(); Matcher m = ORD.matcher(t.toLowerCase(Locale.ROOT)); while (m.find()) if (!VANLIG.contains(m.group())) r.add(stamme(m.group())); return r; }
     private static String stamme(String o) { return o.length() > 6 ? o.substring(0, 6) : o; }
@@ -43,29 +50,35 @@ final class Runde {
     }
     /** Den saken som best dekker emnet står for alle. Er emnet stort nok, kommer det høyere. */
     private static void vurder(Emne e) {
-        Set<String> k = new HashSet<>(); Map<String, Integer> felles = new HashMap<>(); long nyest = 0; int plass = 99, tunge = 0; for (Nyheter.Sak s : e.saker) if (tungt(s)) tunge++; e.tungt = tunge * 2 > e.saker.size() || e.saker.size() == 1 && tunge == 1;
+        Set<String> k = new HashSet<>(); Map<String, Integer> felles = new HashMap<>(); long nyest = 0; int plass = 99, tunge = 0; int pol = 0; for (Nyheter.Sak s : e.saker) { if (tungt(s)) tunge++; if (politikk(s)) pol++; if (stort(s)) e.stort = true; } e.politikk = pol * 2 > e.saker.size(); e.tungt = tunge * 2 > e.saker.size() || e.saker.size() == 1 && tunge == 1;
         for (Nyheter.Sak s : e.saker) { k.add(s.kilde); nyest = Math.max(nyest, s.tid); plass = Math.min(plass, s.plass); for (String w : ord(s.tittel)) felles.merge(w, 1, Integer::sum); }
-        double best = -1e9; for (Nyheter.Sak s : e.saker) { Set<String> t = ord(s.tittel); double p = 0; for (String w : t) p += felles.get(w) - 1; p = p / Math.max(2, t.size()) + (s.kilde.startsWith("NRK") ? 1.2 : 0) + (s.bilde.isEmpty() ? 0 : 3) - s.plass * .03 - (nyest - s.tid) / (double) TIME * .04 - (s.tittel.startsWith("–") || s.tittel.startsWith("-") ? 1.5 : 0) - (s.tittel.contains("?") ? 1 : 0); if (!e.tungt && tungt(s)) p -= 6; if (t.size() < 3) p -= 1; if (lokal(s)) p += 6; /* står saken i lokalavisa, er det den hun får */ if (p > best) { best = p; e.valgt = s; } }
-        e.kilder = k.size(); e.poeng = 3 * (k.size() - 1) + Math.min(4, e.saker.size() - 1) * .8 - plass * .12 - (System.currentTimeMillis() - nyest) / (double) TIME * .06 + (e.valgt.bilde.isEmpty() ? 0 : .5);
+        double best = -1e9; for (Nyheter.Sak s : e.saker) { Set<String> t = ord(s.tittel); double p = 0; for (String w : t) p += felles.get(w) - 1; p = p / Math.max(2, t.size()) + (s.kilde.startsWith("NRK") ? 1.2 : 0) + (s.bilde.isEmpty() ? 0 : 3) - s.plass * .03 - (nyest - s.tid) / (double) TIME * .04 - (s.tittel.startsWith("–") || s.tittel.startsWith("-") ? 1.5 : 0) - (s.tittel.contains("?") ? 1 : 0); if (!e.tungt && tungt(s)) p -= 6; if (t.size() < 3) p -= 1; if (e.stort && stort(s)) p += 3; if (!e.politikk && politikk(s)) p -= 6; if (lokal(s)) p += 6; /* står saken i lokalavisa, er det den hun får */ if (p > best) { best = p; e.valgt = s; } }
+        e.kilder = k.size(); e.poeng = 3 * (k.size() - 1) + Math.min(4, e.saker.size() - 1) * .8 - plass * .12 - (System.currentTimeMillis() - nyest) / (double) TIME * .06 + (e.valgt.bilde.isEmpty() ? 0 : .5) + (!e.tungt && e.stort ? 5 : 0) + (e.tungt ? 0 : Math.min(3, lyst(e.valgt)) * .5);
     }
-    /** Nye saker siden sist, i den rekkefølgen hun får dem. Reservene kommer etter de seks, i tilfelle en sak ikke lar seg lese. */
-    static List<Emne> velg(List<Nyheter.Sak> alle, long siden, Set<String> vist) {
+    private static int lyst(Nyheter.Sak s) { Matcher m = LYST.matcher(alt(s)); int n = 0; while (m.find()) n++; return n; }
+    /** De første «antall» er runden. Resten er reserver, i tilfelle en sak ikke lar seg lese. */
+    static final class Valg { List<Emne> emner; int antall; }
+    /** Nye saker siden sist, i den rekkefølgen hun får dem. */
+    static Valg velg(List<Nyheter.Sak> alle, long siden, Set<String> vist) {
         List<Nyheter.Sak> nye = new ArrayList<>(); for (Nyheter.Sak s : alle) if (s.tid > siden && !VEKK.matcher(s.tittel).find()) nye.add(s);
-        List<Emne> e = emner(nye); e.removeIf(x -> { for (Nyheter.Sak s : x.saker) if (vist.contains(s.lenke)) return true; return false; }); e.sort((a, b) -> Double.compare(b.poeng, a.poeng)); List<Emne> naer = new ArrayList<>(), nord = new ArrayList<>(), land = new ArrayList<>();
+        List<Emne> e = emner(nye); e.removeIf(x -> { for (Nyheter.Sak s : x.saker) if (vist.contains(s.lenke)) return true; return false; }); e.sort((a, b) -> Double.compare(b.poeng, a.poeng)); boolean[] har = {false}; e.removeIf(x -> { if (x.valgt.gruppe.equals("sport") && x.kilder < 2 && !x.stort) return true; /* av sporten får hun bare det store */ if (!x.politikk) return false; if (x.kilder >= STORT_NOK && !har[0]) { har[0] = true; return false; } return true; }); List<Emne> naer = new ArrayList<>(), nord = new ArrayList<>(), land = new ArrayList<>();
         for (Emne x : e) { boolean v = false; for (Nyheter.Sak s : x.saker) if (lokal(s)) v = true; (v ? naer : x.valgt.gruppe.equals("lokalt") ? nord : land).add(x); }
         List<Emne> r = new ArrayList<>(); Emne slutt = null; double best = 0;
-        for (Emne x : e) { if (x.tungt) continue; Matcher m = LYST.matcher(alt(x.valgt)); int treff = 0; while (m.find()) treff++; if (treff == 0) continue; double p = treff + (naer.contains(x) ? 1.5 : nord.contains(x) ? .7 : 0) + (x.valgt.bilde.isEmpty() ? 0 : 1) - x.kilder * .5; if (p > best) { best = p; slutt = x; } }
+        for (Emne x : e) { if (x.tungt) continue; int treff = lyst(x.valgt); if (treff == 0) continue; double p = treff + (naer.contains(x) ? 1.5 : nord.contains(x) ? .7 : 0) + (x.valgt.bilde.isEmpty() ? 0 : 1) - x.kilder * .5; if (p > best) { best = p; slutt = x; } }
         for (List<Emne> l : Arrays.asList(naer, nord, land)) l.remove(slutt);
         // Hjemme, landet, Nordland, landet, hjemme. Høyst to tunge saker.
-        ta(r, naer, 0); ta(r, land, 2); ta(r, nord, 2); ta(r, land, 2); ta(r, naer, 2);
-        List<Emne> rest = new ArrayList<>(naer); rest.addAll(nord); rest.addAll(land); rest.sort((a, b) -> Double.compare(b.poeng, a.poeng)); int seks = ANTALL - (slutt == null ? 0 : 1); while (r.size() < seks && ta(r, rest, 2)) { } while (r.size() < seks && !rest.isEmpty()) r.add(rest.remove(0));
-        if (slutt != null) r.add(slutt); r.addAll(rest.subList(0, Math.min(8, rest.size()))); return r;
+        int antall = (int) Math.max(MINST, Math.min(MEST, Math.round(Math.sqrt(e.size())))), plass = antall - (slutt == null ? 0 : 1); int nr = 0; for (List<Emne> l : Arrays.asList(naer, land, nord, land, naer)) if (r.size() < plass) ta(r, l, nr++ == 0 ? 0 : 2);
+        List<Emne> rest = new ArrayList<>(naer); rest.addAll(nord); rest.addAll(land); rest.sort((a, b) -> Double.compare(b.poeng, a.poeng)); while (r.size() < plass && ta(r, rest, 2)) { }
+        if (slutt != null) r.add(slutt); Valg v = new Valg(); v.antall = r.size(); r.addAll(rest.subList(0, Math.min(8, rest.size()))); v.emner = r; return v;
     }
+    /** «Flere nyheter»: alt er med, men politikken ligger til slutt. */
+    static List<Nyheter.Sak> rekke(List<Nyheter.Sak> alle) { List<Nyheter.Sak> a = new ArrayList<>(), b = new ArrayList<>(); for (Nyheter.Sak s : alle) (politikk(s) ? b : a).add(s); List<Nyheter.Sak> r = spredt(a); r.addAll(spredt(b)); return r; }
     /** Alle sakene i samme rekkefølge, men saker som ligner, får minst seks andre imellom så langt det går. */
     static List<Nyheter.Sak> spredt(List<Nyheter.Sak> alle) {
         Map<Nyheter.Sak, Emne> hos = new HashMap<>(); for (Emne e : emner(alle)) for (Nyheter.Sak s : e.saker) hos.put(s, e); List<Nyheter.Sak> igjen = new LinkedList<>(alle), r = new ArrayList<>(); ArrayDeque<Emne> siste = new ArrayDeque<>();
         while (!igjen.isEmpty()) { Nyheter.Sak v = null; for (Nyheter.Sak s : igjen) if (!siste.contains(hos.get(s))) { v = s; break; } if (v == null) v = igjen.get(0); igjen.remove(v); r.add(v); siste.add(hos.get(v)); if (siste.size() > 6) siste.poll(); } return r;
     }
-    /** Tar den første som ikke gir flere enn så mange tunge saker. */
-    private static boolean ta(List<Emne> r, List<Emne> fra, int tunge) { int har = 0; for (Emne x : r) if (x.tungt) har++; for (Emne x : fra) if (!x.tungt || har < tunge) { r.add(x); fra.remove(x); return true; } return false; }
+    private static int fra(List<Emne> r, String kilde) { int n = 0; for (Emne x : r) if (x.valgt.kilde.equals(kilde)) n++; return n; }
+    /** Tar den første som ikke gir flere enn så mange tunge saker, og ikke for mange fra samme avis. */
+    private static boolean ta(List<Emne> r, List<Emne> fra, int tunge) { int har = 0; for (Emne x : r) if (x.tungt) har++; for (Emne x : fra) if ((!x.tungt || har < tunge) && fra(r, x.valgt.kilde) < MAKS_PER_KILDE) { r.add(x); fra.remove(x); return true; } return false; }
 }

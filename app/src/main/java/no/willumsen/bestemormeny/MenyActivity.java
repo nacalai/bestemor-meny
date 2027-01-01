@@ -107,7 +107,6 @@ public class MenyActivity extends Skjerm {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, 0, 1);
         rp.topMargin = dp(this, 12);
         rot.addView(rull, rp);
-        TextView apent = new TextView(this); apent.setText("Familien kan se om nettbrettet er i bruk, og om du for eksempel ser på TV eller hører på radio. Ikke hva du ser på."); apent.setTextSize(19); apent.setTextColor(0xFF6E5560); apent.setGravity(Gravity.CENTER); apent.setPadding(0, dp(this, 12), 0, 0); rot.addView(apent);
         setContentView(rot);
         rent(this);
     }
@@ -188,6 +187,7 @@ public class MenyActivity extends Skjerm {
             else if (f.type.equals("horoskop")) startActivity(new Intent(this, HoroskopActivity.class));
             else if (f.type.equals("video")) startActivity(new Intent(this, VideoActivity.class));
             else if (f.type.equals("spor")) startActivity(new Intent(this, SporActivity.class));
+            else if (f.type.equals("skjer")) startActivity(new Intent(this, SkjerActivity.class));
             else if (f.type.equals("taxi")) startActivity(new Intent(this, TaxiActivity.class));
             else if (f.type.equals("nyheter")) startActivity(new Intent(this, RundeActivity.class));
             else

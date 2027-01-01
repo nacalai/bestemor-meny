@@ -47,7 +47,7 @@ public class KnappService extends Service {
     private final Runnable demp = () -> { if (knapp != null) knapp.animate().alpha(.6f).setDuration(600); };
     private final Runnable puls = new Runnable() {
         @Override public void run() {
-            try { folg(); samtale = iSamtale(); vurder(); lading.sjekk(); } catch (RuntimeException e) { android.util.Log.e("Meny", "Knappen", e); } // pulsen må aldri stoppe
+            try { folg(); samtale = iSamtale(); vurder(); lading.sjekk(); Naer.puls(KnappService.this, iRo()); } catch (RuntimeException e) { android.util.Log.e("Meny", "Knappen", e); } // pulsen må aldri stoppe
             if (SystemClock.elapsedRealtime() - sistHentet > HENT_HVERT) hent();
             hoved.postDelayed(this, getSystemService(PowerManager.class).isInteractive() ? 1000 : 15000);
         }
@@ -247,9 +247,22 @@ public class KnappService extends Service {
     private void taOver() {
         if (!o.egetHjem || SystemClock.elapsedRealtime() - ringerSelv < 20_000 || iSamtale() || annenLyd()) return;
         hoved.postDelayed(() -> {
-            if (iSamtale() || annenLyd() || egenSkjerm != null) return; if (Fjernsyn.viser() && !RadioService.spiller()) FjernActivity.fraBildene(this); else MenyActivity.hjem(this);
-            for (int ms = 400; ms <= 6000; ms += 400) hoved.postDelayed(() -> { if ((egenSkjerm instanceof HjemActivity || egenSkjerm instanceof FjernActivity) && (iSamtale() || annenLyd())) MenyActivity.bilder(this); }, ms);
+            if (iSamtale() || annenLyd() || egenSkjerm != null) return; if (Fjernsyn.viser() && !RadioService.spiller()) FjernActivity.fraBildene(this); else MenyActivity.hjem(this); vikForAnrop();
         }, 120);
+    }
+    /** De første sekundene etter at vi la oss foran GrandmaCall: kommer det et anrop, går vi vekk igjen. */
+    private void vikForAnrop() {
+        for (int ms = 400; ms <= 6000; ms += 400) hoved.postDelayed(() -> { if (egenSkjerm instanceof NaerActivity && (iSamtale() || annenLyd())) ((NaerActivity) egenSkjerm).vik(); else if ((egenSkjerm instanceof HjemActivity || egenSkjerm instanceof FjernActivity) && (iSamtale() || annenLyd())) MenyActivity.bilder(this); }, ms);
+    }
+    /** Hun ser på familiebildene, og ingenting annet skjer: ingen samtale, ingen lyd og ingenting på TV-en. */
+    private boolean iRo() { return o.egetHjem && hosGrandmaCall && egenSkjerm == null && iBildene() && !iSamtale() && !annenLyd() && !Fjernsyn.viser() && !ringteSelv() && !skjerm.toLowerCase(Locale.ROOT).contains("incoming") && getSystemService(PowerManager.class).isInteractive(); }
+    /** Noe er i nærheten. Har hun begynt på noe annet imens, lar vi det være. */
+    static void visNaer(Naer.Ting t) { KnappService k = denne; if (k == null || !k.iRo()) return; Naer.naa = t; Naer.merk(k, t); k.startActivity(new Intent(k, NaerActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); k.vikForAnrop(); }
+    /** Noen ringer eller snakker. Bare fra hovedtråden. */
+    static boolean anrop() { KnappService k = denne; return RingerService.ringer || k != null && (k.iSamtale() || k.annenLyd()); }
+    /** Samtalen er over, og noe står på TV-en: tilbake til fjernkontrollen, så hun kan velge «Fortsett». Bare fra hovedtråden. */
+    static void etterSamtale() {
+        KnappService k = denne; if (k == null || !k.o.egetHjem || !hosGrandmaCall || egenSkjerm != null || k.iSamtale() || k.annenLyd() || RadioService.spiller()) return; FjernActivity.fraBildene(k); k.vikForAnrop();
     }
     /** GrandmaCall er framme og lager lyd. Ringetonen er vanlig medialyd, både inn og ut, og når appen alt er framme, er det ikke sikkert det kommer noe varsel. Bare fra hovedtråden. */
     static boolean ringetone() { KnappService k = denne; return k != null && hosGrandmaCall && egenSkjerm == null && k.annenLyd(); }

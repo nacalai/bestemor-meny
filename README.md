@@ -43,10 +43,11 @@ Vesentlige endringer vises over hele skjermen med «Vis meg» og «Forstått». 
 
 ## Nyheter
 
-`RundeActivity` går rett til den første saken, uten åpning eller vignett. Det kommer seks saker, én om gangen i kortversjon, og etter den siste kommer resten av nyhetene. «Les hele saken» åpner saken i full bredde. `Runde.java` velger sakene på nettbrettet, bare med faste regler og avisenes egne ord:
+`RundeActivity` starter med bilder fra dagens saker og «Hei! Dette har skjedd siden sist» (`Aapning`), uten lyd. Et trykk hopper videre. Så kommer 3 til 10 saker etter hvor mye som har skjedd, én om gangen i kortversjon, og etter den siste kommer resten av nyhetene. «Les hele saken» åpner saken i full bredde. `Runde.java` velger sakene på nettbrettet, bare med faste regler og avisenes egne ord:
 
 - Bare det som er nytt siden hun sist fullførte en runde. Saker hun alt har fått, kommer ikke igjen.
-- Hjemme i Vesterålen først, så det viktigste ellers, og noe hyggelig til slutt. Høyst to tunge saker så langt det går.
+- Hjemme i Vesterålen først, så det viktigste ellers, og noe hyggelig til slutt. Høyst to tunge saker og tre fra samme avis.
+- Høyst én sak om rikspolitikk eller storpolitikk, og bare når minst tre kilder har den. Lokale saker slipper alltid til. Store øyeblikk, som et VM-gull, løftes selv om bare én avis har dem. Kilder med `"gruppe": "sport"` bidrar bare med slike, eller det flere skriver om.
 - Hver sak står alltid for seg selv, for grupper som bommer, blir synlige feil. Likhet brukes bare til å unngå samme tema to ganger i runden og til å spre lista. «Flere nyheter» har alt, også det hun har sett.
 
 Hver sak vises som en kortversjon med «Les hele saken» ved siden av «Neste sak» (`Kortversjon.java`). Uten nøkkel er det avisens egen ingress. Med en Anthropic-nøkkel, lagt inn på `/styr` og lagret bare på nettbrettet, skriver Claude to setninger. De vises bare når alle tall og navn i dem også står i saken, og aldri flere enn 80 kall i døgnet.
@@ -95,7 +96,7 @@ Nye sidetyper legges i oppsettet med `"type": "app", "pakke": "no.willumsen.ny.<
 
 - **Nettbrettet er fjernkontroll.** `Fjernsyn` i menyappen finner TV-en på hjemmenettet når `tv` er `auto` i de lokale opplysningene (`POST /lokalt {"tv":"auto"}`). Uten det gjør den ingenting. Knappen «Se på TV-en» vises bare når TV-en svarer.
 - **Historikken eies av nettbrettet.** TV-en husker det hun har sett til nettbrettet har kvittert.
-- **Ringer det, stopper TV-en** og sier fra, både når noen ringer inn og når hun ringer ut. Anropet tas alltid på nettbrettet. TV-en står på pause til hun velger «Fortsett».
+- **Ringer det, stopper TV-en** og sier fra, både når noen ringer inn og når hun ringer ut. Anropet tas alltid på nettbrettet. Etter en samtale kommer hun tilbake til fjernkontrollen, og TV-en står på pause til hun velger «Fortsett».
 - **Bakgrunnen er levende, og ekte:** `Landskap` viser utsikten fra Sortland over sundet. Fjellene er regnet ut av åpne høydedata ([Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), for Norge data fra © Kartverket) med skriptene i `verktoy/landskap`, litt høyere enn i virkeligheten. Lyset følger sola og været der nå. `Skip` henter anløpene til Hurtigruten og Havila fra Entur, og skipet seiler inn når det skal være der, uten tekst.
 - **Fjernkontrollen holder seg på bestemors side.** Hold Tilbake i fem sekunder for å komme ut i et kvarter, eller `adb shell settings put global bestemor_fri 1`.
 
@@ -105,8 +106,25 @@ TV-lyden styres over HDMI-CEC. Google slår det av når fjernkontrollen settes o
 
 Står noe på TV-en, fører et trykk på familiebildene rett til fjernkontrollen (`FjernActivity`), ikke til hjemskjermen.
 
+## I nærheten
+
+Fly, helikopter og Hurtigruta som er så nær at hun kunne hørt eller sett dem, kommer opp over familiebildene (`Naer`, `NaerActivity`, `Kart`). Bare mellom 9 og 21, når hun ser på bildene, og aldri under en samtale eller mens noe står på TV-en. Høyst tre fly om dagen. Siden lukker seg når det er langt borte.
+
+- **Fly:** [adsb.lol](https://adsb.lol), med [adsb.fi](https://adsb.fi) i reserve. Rute og eier fra [adsbdb](https://www.adsbdb.com). Alle fly og helikoptre er ikke med.
+- **Skip:** tidene fra Entur, og posisjonen fra [Kystverkets åpne AIS-strøm](https://www.kystverket.no/en/sea-transport-and-ports/ais/access-to-ais-data/) (NLOD). Skipet vises først når det faktisk er på vei inn. Den kobler seg til i korte støt.
+- **Kart:** © Kartverket. **Bilder:** Wikimedia Commons, med fotograf og lisens i `assets/naer/bilder.tsv`. De er gjort mindre.
+
+## Skjer på Sortland
+
+`Skjer` leser programmet til Kulturfabrikken én gang i døgnet. Seniorkino, konserter og lignende velges først, og nevnes på hjemskjermen dagen før og samme dag.
+
+## Spill
+
+Sudoku har 6 × 6 ruter og alltid én løsning. Kryssordene ligger i `assets/kryssord.txt` og har ikke noe tastatur. Spillene har små toner, men tier når TV-en eller radioen står på.
+
 ## Avspilling fra NRK
 
+- **Høyst 540p**, for å spare mobildata (`Kvalitet`). Det bruker rundt 40 % mindre enn 720p. Full kvalitet: `POST /lokalt {"kvalitet":"720"}` på nettbrettet og `adb shell settings put global bestemor_kvalitet 720` på TV-en.
 - **Teksting er alltid på** (`TEKSTING` i `SpillerActivity` og `TvActivity`). Programmer har «på all tale» som standard. Direktekanalene har to spor, og spilleren velger «kun ved annet språk» hvis vi ikke bytter. Noen gamle programmer har ingen teksting hos NRK.
 - **Adressen til spilleren må være ny for hvert program** (`?n=…&id=…`). Er bare delen etter `#` ny, blir det gamle programmet stående, og framdriften havner på feil program.
 - **Direktesending:** `epgBuffer`-lenken fjernes fra svaret fra NRK, ellers stopper spilleren.

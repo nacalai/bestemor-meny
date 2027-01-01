@@ -40,7 +40,7 @@ public class SpillerActivity extends Skjerm {
         nett.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return yt ? r.isForMainFrame() : !"static.nrk.no".equals(r.getUrl().getHost()); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest q) {
-                Uri u = q.getUrl();
+                Uri u = q.getUrl(); if (!yt && "GET".equals(q.getMethod()) && Kvalitet.gjelder(u.getPath())) return lavere(u);
                 return kanal && "GET".equals(q.getMethod()) && "psapi.nrk.no".equals(u.getHost()) && String.valueOf(u.getPath()).startsWith("/playback/metadata/") ? kanalinfo(u) : null;
             }
             @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail d) { finish(); return true; }
@@ -112,6 +112,15 @@ public class SpillerActivity extends Skjerm {
             hode.put("Access-Control-Allow-Origin", "https://static.nrk.no"); hode.put("Access-Control-Allow-Credentials", "true"); hode.put("Cache-Control", "no-store");
             return new WebResourceResponse("application/json", "utf-8", 200, "OK", hode, new java.io.ByteArrayInputStream(o.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         } catch (java.io.IOException | JSONException e) { return null; }
+    }
+    /** Lista over kvaliteter uten de høyeste. Full kvalitet igjen: POST /lokalt {"kvalitet":"720"}. */
+    private WebResourceResponse lavere(Uri u) {
+        try {
+            String k = Kvalitet.kutt(new String(Nyheter.last(u.toString(), 200_000), java.nio.charset.StandardCharsets.UTF_8), Lokalt.les(this).optInt("kvalitet", Kvalitet.TAK)); if (k == null) return null;
+            java.util.Map<String, String> hode = new java.util.HashMap<>();
+            hode.put("Access-Control-Allow-Origin", "https://static.nrk.no"); hode.put("Access-Control-Allow-Credentials", "true"); hode.put("Cache-Control", "no-store");
+            return new WebResourceResponse("application/vnd.apple.mpegurl", "utf-8", 200, "OK", hode, new java.io.ByteArrayInputStream(k.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.io.IOException | RuntimeException e) { return null; }
     }
     /** NRK har full norsk teksting på det meste, men på direktesendinger velger spilleren bare «ved annet språk». Her er tekstingen alltid på, og stor nok. */
     private static final String TEKSTING = "var v=document.querySelector('video');if(!v)return;var k=[].filter.call(v.textTracks,function(t){return t.kind=='subtitles'||t.kind=='captions'}),h=k.filter(function(t){return !/kun ved/i.test(t.label)})[0];if(h)k.forEach(function(t){var m=t===h?'showing':'disabled';if(t.mode!=m)t.mode=m});if(!document.getElementById('btekst')){var s=document.createElement('style');s.id='btekst';s.textContent='.ludo-captions{font-size:3.1vw!important;font-weight:600}video::cue{font-size:3.1vw;font-weight:600;background:rgba(0,0,0,.72);color:#fff}';document.head.appendChild(s)}";

@@ -100,7 +100,7 @@ final class Oppsett {
             else if (x.type.equals("app") && x.pakke.equals("name.boyle.chris.sgtpuzzles")) x.type = "spill";
             else if (x.type.equals("app") && x.pakke.startsWith("no.willumsen.side.")) x.type = x.pakke.substring(18);
             else if (x.type.equals("app") && x.pakke.startsWith("no.willumsen.ny.")) x.type = x.pakke.substring(16);
-            if (Arrays.asList("vaer", "tv", "radio", "spill", "idag", "apent", "taxi", "soppel", "horoskop", "video", "sted", "spor", "kalender").contains(x.type)) { /* trenger ingen adresse */ }
+            if (Arrays.asList("vaer", "tv", "radio", "spill", "idag", "apent", "taxi", "soppel", "horoskop", "video", "sted", "spor", "kalender", "skjer").contains(x.type)) { /* trenger ingen adresse */ }
             else if (x.pakke.startsWith("no.willumsen.")) continue; // en side vi ikke kjenner ennå
             else if (x.type.equals("nyheter")) { if (r.kilder.isEmpty()) continue; }
             else if (x.type.equals("nett") ? !x.adresse.startsWith("https://") : x.pakke.isEmpty())
