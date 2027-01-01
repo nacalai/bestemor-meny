@@ -66,7 +66,7 @@ public class KinoActivity extends Skjerm {
         if (tekster == null) return; tekster.removeAllViews(); if (info != null && !info.bakgrunn.isEmpty()) visBilde(info.bakgrunn);
         String navn = info != null && !info.tittel.isEmpty() ? info.tittel : p.navn.isEmpty() ? p.tittel : p.navn;
         Nrk.Program n = null; int sp = -1; if (s != null && !s.episoder.isEmpty()) { sp = Nrk.nesteAv(this, s); n = s.episoder.get(Math.max(0, sp < 0 ? s.forsteSiste : sp)); }
-        TextView t = tekst(navn, 62); t.setIncludeFontPadding(false); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); t.setLineSpacing(0, .95f); boolean lang = navn.length() > 20; if (lang) t.setTextSize(navn.length() > 44 ? 42 : 50); LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(d(740), -2); tekster.addView(t, tp);
+        TextView t = tekst(navn, 62); t.setIncludeFontPadding(false); t.setMaxLines(4); t.setEllipsize(TextUtils.TruncateAt.END); t.setLineSpacing(0, .95f); boolean lang = navn.length() > 20; if (lang) t.setTextSize(navn.length() > 75 ? 32 : navn.length() > 44 ? 42 : 50); LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(d(740), -2); tekster.addView(t, tp);
         List<String> m = new ArrayList<>(); if (info != null) { if (!info.sjanger.isEmpty()) m.add(info.sjanger);
             if (serie && n != null) { if (n.sesong > 0 && s.sesonger().size() > 0) m.add("Sesong " + n.sesong); int a = 0; for (Nrk.Program x : s.episoder) if (x.sesong == n.sesong) a++; m.add(a == 1 ? "1 episode" : a + " episoder"); }
             else m.addAll(info.fakta); }

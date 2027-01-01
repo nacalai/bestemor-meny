@@ -53,7 +53,7 @@ public class SpillerActivity extends Skjerm {
         venter = tekst("Starter …", 36); rot.addView(venter, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
 
         topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(36), d(16), d(28), d(46)); topp.setBackground(skygge(true));
-        navn = tekst(p.tittel, 34); navn.setMaxLines(1); navn.setEllipsize(android.text.TextUtils.TruncateAt.END); topp.addView(navn, new LinearLayout.LayoutParams(0, -2, 1));
+        navn = tekst(p.tittel, p.tittel.length() > 30 ? 25 : 34); navn.setMaxLines(2); navn.setEllipsize(android.text.TextUtils.TruncateAt.END); topp.addView(navn, new LinearLayout.LayoutParams(0, -2, 1));
         if (yt) {
             FrameLayout h = new FrameLayout(this); h.setBackground(MenyActivity.flate(this, 0xFF5C3A4A, 20)); hjerte = new ImageView(this); hjerte.setImageResource(R.drawable.hjerte); hjerte.setClickable(false); h.addView(hjerte, new FrameLayout.LayoutParams(d(42), d(42), Gravity.CENTER)); h.setContentDescription("Jeg liker denne"); h.setOnClickListener(v -> { Videoer.lik(this, p); tegnHjerte(); visKnapper(); }); LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(d(92), d(80)); hp.leftMargin = d(20); topp.addView(h, hp); tegnHjerte();
             if (liste.size() > 1) { TextView n = MenyActivity.pille(this, "Neste", 34, R.drawable.fram); n.setBackground(MenyActivity.flate(this, 0xFF5C3A4A, 20)); n.setOnClickListener(v -> neste(false)); LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-2, -2); np.leftMargin = d(16); np.rightMargin = d(16); topp.addView(n, np); }

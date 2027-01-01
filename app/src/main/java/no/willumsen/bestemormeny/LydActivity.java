@@ -39,7 +39,7 @@ public class LydActivity extends Skjerm {
             FrameLayout ramme = new FrameLayout(this); ramme.setBackground(MenyActivity.kort(this)); ramme.setClipToOutline(true); ramme.setElevation(d(5));
             ImageView i = new ImageView(this); i.setScaleType(ImageView.ScaleType.CENTER_CROP); if (bilde != null) i.setImageBitmap(bilde); ramme.addView(i, new FrameLayout.LayoutParams(-1, -1));
             midt.addView(ramme, new LinearLayout.LayoutParams(d(episode ? 380 : 440), d(episode ? 214 : 248)));
-            TextView navn = tekst(episode ? p.tittel : p.tittel + (p.under.isEmpty() ? "" : ": " + p.under.split("\n")[0]), 34); navn.setGravity(Gravity.CENTER); navn.setMaxLines(2); navn.setEllipsize(TextUtils.TruncateAt.END); navn.setPadding(d(40), d(18), d(40), 0); midt.addView(navn);
+            TextView navn = tekst(episode ? p.tittel : p.tittel + (p.under.isEmpty() ? "" : ": " + p.under.split("\n")[0]), 34); navn.setGravity(Gravity.CENTER); navn.setMaxLines(4); navn.setEllipsize(TextUtils.TruncateAt.END); navn.setPadding(d(40), d(18), d(40), 0); midt.addView(navn);
         }
         if (!av && !episode) { ImageView w = new ImageView(this); w.setImageDrawable(new Bolge(d(56), MenyActivity.KORALL)); w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(-2, -2); wp.topMargin = d(14); midt.addView(w, wp); }
         status = tekst("", 26); status.setTextColor(0xFF6E5560); status.setGravity(Gravity.CENTER); status.setPadding(0, d(6), 0, d(10)); midt.addView(status);
