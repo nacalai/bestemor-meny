@@ -46,10 +46,12 @@ final class Fjernsyn {
     static boolean direkte(Nrk.Program p) { return p.type.equals("radio") || p.type.equals("kanal"); }
     static void stopp() { bedt = 0; ubesvart = null; program = null; gar = false; si("stopp"); meld(); }
     static void slaaAv() { bedt = 0; ubesvart = null; program = null; gar = false; si("av"); meld(); }
-    private static boolean opptatt;
+    private static boolean opptatt; private static int toner; private static final int TONER_FOR_PAUSE = 2; // sekunder på rad, så en kort lyd ikke stopper TV-en
     /** Ringer det, eller snakker hun med noen, venter TV-en. Kalles hvert sekund så lenge det er noe på den. */
     private static void sjekkSamtale() {
-        int m = app.getSystemService(AudioManager.class).getMode(); boolean ringer = RingerService.ringer || m == AudioManager.MODE_RINGTONE, prat = ringer || m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION; String hva = ringer ? "ringer" : "samtale";
+        // Lydmodus alene er ikke nok: GrandmaCall lar den stå på etter en samtale, og setter den ikke før noen svarer.
+        boolean ringer = RingerService.ringer || app.getSystemService(AudioManager.class).getMode() == AudioManager.MODE_RINGTONE, samtale = KnappService.naaSamtale(); toner = KnappService.ringetone() ? toner + 1 : 0;
+        boolean prat = ringer || samtale || toner >= TONER_FOR_PAUSE; String hva = ringer || !samtale && !KnappService.ringteSelv() ? "ringer" : "samtale";
         if (prat != opptatt || prat && !hva.equals(sistHva)) { opptatt = prat; sistHva = hva; try { send(new JSONObject().put("k", "ringer").put("paa", prat).put("hva", hva)); } catch (JSONException ignorert) { } }
     }
     private static String sistHva = "";

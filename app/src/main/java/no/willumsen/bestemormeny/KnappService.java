@@ -240,17 +240,21 @@ public class KnappService extends Service {
     /** Annen lyd enn vår egen radio. Ringetonen til GrandmaCall er vanlig medialyd. */
     private boolean annenLyd() { int n = 0; for (android.media.AudioPlaybackConfiguration a : lyd.getActivePlaybackConfigurations()) if (a.getAudioAttributes().getUsage() == android.media.AudioAttributes.USAGE_MEDIA) n++; return n > (RadioService.lyder() ? 1 : 0); }
     /**
-     * Hun tok på familiebildene: vis hjemskjermen vår. Ringer det, holder vi oss unna, så trykket går til GrandmaCall.
+     * Hun tok på familiebildene: vis hjemskjermen vår, eller fjernkontrollen mens noe står på TV-en. Ringer det, holder vi oss unna, så trykket går til GrandmaCall.
      * De første sekundene følger vi med, og viker straks hvis et anrop kom samtidig.
      */
     private static volatile long ringerSelv;
     private void taOver() {
         if (!o.egetHjem || SystemClock.elapsedRealtime() - ringerSelv < 20_000 || iSamtale() || annenLyd()) return;
         hoved.postDelayed(() -> {
-            if (iSamtale() || annenLyd() || egenSkjerm != null) return; MenyActivity.hjem(this);
-            for (int ms = 400; ms <= 6000; ms += 400) hoved.postDelayed(() -> { if (egenSkjerm instanceof HjemActivity && (iSamtale() || annenLyd())) MenyActivity.bilder(this); }, ms);
+            if (iSamtale() || annenLyd() || egenSkjerm != null) return; if (Fjernsyn.viser() && !RadioService.spiller()) FjernActivity.fraBildene(this); else MenyActivity.hjem(this);
+            for (int ms = 400; ms <= 6000; ms += 400) hoved.postDelayed(() -> { if ((egenSkjerm instanceof HjemActivity || egenSkjerm instanceof FjernActivity) && (iSamtale() || annenLyd())) MenyActivity.bilder(this); }, ms);
         }, 120);
     }
+    /** GrandmaCall er framme og lager lyd. Ringetonen er vanlig medialyd, både inn og ut, og når appen alt er framme, er det ikke sikkert det kommer noe varsel. Bare fra hovedtråden. */
+    static boolean ringetone() { KnappService k = denne; return k != null && hosGrandmaCall && egenSkjerm == null && k.annenLyd(); }
+    /** Hun valgte «Ring familien» for litt siden. */
+    static boolean ringteSelv() { return ringerSelv > 0 && SystemClock.elapsedRealtime() - ringerSelv < 5 * 60_000L; }
     /** Viser ansiktene i GrandmaCall. Hun velger selv hvem hun vil ringe. */
     static void ringFamilien(Context c) {
         ringerSelv = SystemClock.elapsedRealtime(); MenyActivity.bilder(c); KnappService k = denne; if (k == null) return;
