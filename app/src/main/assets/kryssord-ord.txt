@@ -1,0 +1,614 @@
+NORDLYS|Grønt lys som danser på himmelen
+FJORD|Lang arm av havet inn i landet
+LAKS|Rosa fisk som går opp i elva
+TORSK|Fisken vi lager klippfisk av
+SILD|Liten sølvblank fisk, god med poteter
+MÅKE|Hvit fugl som skriker ved havna
+ØRN|Stor rovfugl med brede vinger
+HVAL|Det største dyret i havet
+REV|Rødt og lurt dyr
+ELG|Skogens konge
+HARE|Dyr med lange ører
+SAU|Den gir oss ull
+GEIT|Den gir melk til brunost
+KU|Den sier mø
+HEST|Den kan trekke sleden
+KATT|Den maler når den er fornøyd
+HUND|Menneskets beste venn
+VOTTER|Varmer hendene om vinteren
+SKJERF|Ullent plagg rundt halsen
+LUE|Plagg på hodet
+GARN|Det du strikker med
+NÅL|Den trer du tråd i
+KNAPP|Den lukker jakka
+VAFFEL|Hjerteformet, god med syltetøy
+LEFSE|Flat og myk, med smør og sukker
+KAFFE|Svart og varm, hører til kaka
+BRØD|Bakes av mel og gjær
+SMØR|Det første du har på brødskiva
+OST|Gul eller brun på brødskiva
+EPLE|Frukt på et tre, rød eller grønn
+POTET|Kokes til middag, vokser i jorda
+GULROT|Oransje rotgrønnsak
+MULTE|Oransje bær fra myra
+BLÅBÆR|Bær som farger tunga blå
+SUPPE|Spises med skje av dyp tallerken
+SNØ|Hvitt som faller om vinteren
+REGN|Vått som faller fra skyene
+STORM|Veldig sterk vind
+SOL|Den er borte i mørketida
+MÅNE|Lyser på himmelen om natta
+TÅKE|Da ser du nesten ingenting ute
+IS|Frosset vann
+VINTER|Den kaldeste årstida
+SOMMER|Årstida med midnattssol
+HØST|Årstida da bladene faller
+VÅR|Årstida da snøen smelter
+JUL|Høytid med gran og gaver
+PÅSKE|Høytid med egg og appelsiner
+BÅT|Den tar deg ut på sjøen
+ANKER|Holder båten på plass
+NAUST|Huset der båten står
+BRYGGE|Der legger båten til
+FYR|Tårn som lyser for skipene
+HAV|Stort og salt, utenfor Vesterålen
+TROLL|Stort eventyrvesen som ikke tåler sol
+KONGE|Han bor på slottet
+FLAGG|Det heises 17. mai
+SANG|Det koret framfører
+DANS|Det man gjør til trekkspill
+RADIO|Der hører du nyheter uten bilde
+AVIS|Nyheter på papir
+BREV|Det kommer i postkassa
+KLOKKE|Den viser hva tida er
+LAMPE|Den gir lys i stua
+STOL|Møbel til å sitte på
+SENG|Der sover du
+OVN|Den varmer stua
+DØR|Den går du inn gjennom
+ROSE|Blomst med torner
+TULIPAN|Vårblomst fra løk, kjent fra Nederland
+BJØRK|Tre med hvit stamme
+LYNG|Lilla plante på heia
+FOSS|Der stuper elva
+FJELL|Møysalen er et
+ELV|Renner fra fjellet til havet
+ØY|Land med vann rundt
+SORTLAND|Den blå byen
+KRYDDER|Pepper og kanel er det
+ISBJØRN|Hvitt rovdyr på Svalbard
+ONKEL|Mors eller fars bror
+TANTE|Mors eller fars søster
+NESE|Den lukter du med
+MUNN|Der putter du maten inn
+ØRE|Det hører du med
+ØYE|Det ser du med
+HÅND|Den har fem fingre
+FOT|Den har fem tær
+KNE|Midt på beinet
+ALBUE|Midt på armen
+HJERTE|Det slår i brystet
+MAGE|Der havner maten
+HÅR|Det klipper frisøren
+TANN|Den pusser du morgen og kveld
+SKULDER|Der begynner armen
+TE|Varm drikk, grønn eller svart
+ARK|Papir å skrive på
+SKI|De spennes på om vinteren
+RIPS|Små røde bær i klaser
+TYTTEBÆR|Rødt, surt bær til kjøttkaker
+JORDBÆR|Rødt sommerbær, godt med fløte
+EGG|Det legger høna
+HØNE|Den legger egg
+HANE|Den galer om morgenen
+GRIS|Den gir oss bacon
+LAM|Sauens barn
+KALV|Kuas barn
+FØLL|Hestens barn
+VALP|Hundens barn
+REIN|Dyret samene gjeter
+BJØRN|Den sover hele vinteren
+ULV|Den hyler i flokk
+MUS|Lite dyr som katten jakter på
+OTER|Brunt dyr som fisker i fjæra
+SEL|Ligger på skjær og soler seg
+KRABBE|Den går sidelengs på havbunnen
+REKE|Den pilles og spises på loff
+SKREI|Torsken som kommer i januar
+SEI|Fisk som lages til karbonader
+KVEITE|Stor flatfisk
+HYSE|Fisk som er god i fiskekaker
+LINE|Langt fisketau med mange kroker
+KROK|Der henger agnet
+SNØRE|Det sitter på fiskestanga
+ÅRE|Den ror du med
+SEIL|Det fanger vinden på båten
+MAST|Den høye stanga på seilbåten
+ROR|Det styrer båten
+TAU|Det binder båten fast
+SKIP|Hurtigruta er et
+KAI|Der ligger Hurtigruta
+FERGE|Den frakter biler over fjorden
+BRU|Den går over Sortlandssundet
+TUNNEL|Vei gjennom fjellet
+BUSS|Den tar mange passasjerer på veien
+TOG|Det går på skinner
+FLY|Det letter fra Stokmarknes
+SYKKEL|Den har to hjul og pedaler
+TRAKTOR|Bondens maskin
+TRILLE|Der ligger babyen på tur
+SLEDE|Den trekkes over snøen
+SPARK|Den bruker du på isete vei
+SKØYTE|Den går du på isen med
+LØYPE|Der går skiløperen
+HYTTE|Der er vi i påska
+TELT|Det sover du i på tur
+BÅL|Der griller vi pølser
+PØLSE|Den spises i lompe
+LOMPE|Flat potetkake til pølsa
+GRØT|Den får nissen på julaften
+NISSE|Han har rød lue og skjegg
+GAVE|Den ligger under juletreet
+STJERNE|Den sitter i toppen av juletreet
+ENGEL|Den har vinger og hvit kjole
+GRAN|Juletreet er ofte en
+FURU|Nåletre med lange nåler
+ROGN|Tre med røde bær om høsten
+OSP|Treet med blader som skjelver
+ASK|Yggdrasil var en
+ORE|Tre som trives langs bekken
+BLAD|Det faller fra treet om høsten
+ROT|Den holder treet fast i jorda
+GRESS|Det klippes om sommeren
+HØY|Tørket gress til dyra
+ÅKER|Der vokser kornet
+KORN|Det males til mel
+MEL|Det trenger du til brød
+GJÆR|Den får deigen til å heve
+SUKKER|Det søte i kaka
+SALT|Det finnes i havet og på egget
+PEPPER|Svart og sterkt krydder
+KANEL|Brunt krydder på grøten
+MELK|Den kommer fra kua
+FLØTE|Den piskes til krem
+KREM|Hvit og luftig på bløtkaka
+KAKE|Den hører til bursdagen
+BOLLE|Den kan ha rosiner i
+KRINGLE|Bakverk som er bøyd som et åttetall
+KJEKS|Tørr og sprø, god med ost
+SJOKOLADE|Brun og søt, kommer i plate
+DROPS|Hard sukkerbit til å suge på
+SAFT|Blandes med vann
+VANN|Det kommer fra springen
+ERTER|Små, grønne og runde
+LØK|Den får deg til å gråte
+KÅL|Den hører til får
+NEPE|Rund rotgrønnsak, hvit og lilla
+RØDBETE|Den blir til rødt pålegg på glass
+RABARBRA|Sur stilk til syltetøy
+PLOMME|Lilla frukt med stein
+PÆRE|Frukt, eller den i lampa
+BANAN|Gul og krum frukt
+SITRON|Gul og sur frukt
+APPELSIN|Påskefrukten
+DRUE|Den blir til vin
+KOPP|Den drikker du kaffe av
+GLASS|Det drikker du vann av
+FAT|Det ligger maten på
+KNIV|Den skjærer du med
+GAFFEL|Den har tenner, men biter ikke
+SKJE|Den spiser du suppe med
+GRYTE|Den står på komfyren
+PANNE|Den steker du i
+KJELE|Den koker du poteter i
+DUK|Den pynter bordet
+BORD|Der står maten
+SOFA|Lang og myk i stua
+TEPPE|Det ligger på golvet
+GARDIN|Den henger foran vinduet
+VINDU|Det ser du ut av
+GOLV|Det går du på inne
+TAK|Det er over hodet inne
+VEGG|Der henger bildene
+TRAPP|Den går du opp til loftet
+LOFT|Øverst i huset
+KJELLER|Nederst i huset
+PIPE|Der går røyken ut av huset
+NØKKEL|Den låser opp døra
+LÅS|Den passer nøkkelen i
+SPEIL|Der ser du deg selv
+KAM|Den grer du håret med
+SÅPE|Den vasker du hendene med
+HÅNDKLE|Det tørker du deg med
+KOST|Den feier du med
+BØTTE|Den har vann i når du vasker golv
+SAKS|Den klipper du med
+TRÅD|Den går gjennom nåløyet
+STOFF|Det syr du kjole av
+KJOLE|Plagg til fest
+SKJORTE|Plagg med krage og knapper
+BUKSE|Plagg med to bein
+GENSER|Den kan være strikket
+SOKK|Den har du på foten
+SKO|De knyter du
+STØVEL|Den er god å ha i regn
+JAKKE|Den tar du på når du går ut
+BELTE|Det holder buksa oppe
+RING|Den bæres på fingeren
+SØLJE|Sølvet på bunaden
+BUNAD|Den brukes 17. mai
+BRILLER|De sitter på nesa
+VESKE|Der er lommeboka
+PARAPLY|Den slår du opp i regn
+BOK|Den leser du
+EVENTYR|Det var en gang
+DIKT|Det kan rime
+PENN|Den skriver du med
+SKOLE|Der lærer barna å lese
+LÆRER|Den som står ved tavla
+PREST|Den som taler i kirka
+KIRKE|Der er det gudstjeneste
+ORGEL|Det spiller i kirka
+SALME|Den synges i kirka
+DÅP|Da får barnet navnet sitt i kirka
+BRUD|Hun har slør og hvit kjole
+BRUDGOM|Han som gifter seg
+BABY|Helt nytt barn
+SØSTER|Jente med samme foreldre som deg
+BROR|Gutt med samme foreldre som deg
+MOR|Hun som fødte deg
+FAR|Mannen til mor
+BARNEBARN|Barna til barna dine
+LEGE|Den du går til når du er syk
+BONDE|Han har kyr og jorder
+FISKER|Han drar ut med båten
+SMED|Han banker glødende jern
+BAKER|Han lager brød
+MALER|Han bruker pensel
+FIOLIN|Strykeinstrument
+GITAR|Den har seks strenger
+PIANO|Det har svarte og hvite tangenter
+TROMME|Den slår du på
+VALS|Dans i tretakt
+POLKA|Rask dans i par
+KOR|Mange som synger sammen
+REVY|Morsom forestilling med sketsjer
+KINO|Der ser du film
+FILM|Den vises på kino
+SJAKK|Spill med konge og dronning
+TERNING|Den har seks sider
+ESS|Det høyeste kortet
+KABAL|Kortspill for én
+BALL|Den sparkes i mål
+MÅL|Det roper vi når ballen er inne
+GULL|Det får vinneren
+SØLV|Det får nummer to
+TORDEN|Det brøler etter lynet
+LYN|Det blinker før tordenen
+VIND|Den blåser
+SKY|Den seiler over himmelen
+RIM|Hvitt på bakken en kald morgen
+FROST|Det er kaldere enn null grader
+SLUDD|Halvt snø og halvt regn
+BØLGE|Den slår mot land
+FJÆRE|Motsatt av flo
+FLO|Motsatt av fjære
+STRAND|Der er det sand og skjell
+SAND|Det bygger barna slott av
+STEIN|Hard og grå, ligger i ura
+MYR|Der vokser multene
+BEKK|Liten elv
+DAL|Den ligger mellom to fjell
+VEI|Der kjører bilene
+BIL|Den har fire hjul og ratt
+HUS|Det bor du i
+BY|Oslo er en
+HAGE|Der vokser blomstene
+GJERDE|Det går rundt hagen
+PORT|Den går du gjennom i gjerdet
+BLOMST|Den settes i vase
+VASE|Den har blomster i
+SYRIN|Lilla busk som dufter i juni
+HVITVEIS|Hvit vårblomst i skogen
+LØVETANN|Gul blomst i plenen
+MAUR|Liten og flittig i tua
+BIE|Den lager honning
+HONNING|Den lager biene
+FLUE|Den summer i vinduet
+MYGG|Den stikker om sommeren
+SPURV|Liten brun fugl
+KRÅKE|Grå og svart fugl
+SKJÆRE|Svart og hvit fugl med lang hale
+UGLE|Den er våken om natta
+SVANE|Stor hvit fugl med lang hals
+AND|Den bader i dammen
+GÅS|Stor fugl som flyr i plog
+LUNDE|Sjøfuglen med det fargerike nebbet
+REIR|Der bor fugleungene
+VINGE|Den flyr fuglen med
+MANDAG|Den første dagen i uka
+FREDAG|Da er det snart helg
+LØRDAG|Dagen før søndag
+JANUAR|Årets første måned
+MAI|Måneden med grunnlovsdagen
+JUNI|Måneden med sankthans
+ADVENT|Da tenner vi fire lys
+NATT|Da er det mørkt og vi sover
+MORGEN|Da står du opp
+KVELD|Da går sola ned
+MIDDAG|Dagens varme måltid
+FROKOST|Dagens første måltid
+TI|Så mange fingre har du
+TO|Så mange øyne har du
+SEKS|Så mange sider har terningen
+RØD|Fargen på blod
+BLÅ|Fargen på havet og Sortland
+GUL|Fargen på sola
+GRØNN|Fargen på gresset
+SVART|Den mørkeste fargen
+HVIT|Fargen på snøen
+ETE|Spise grådig
+ESE|Det gjør deigen når den hever
+ANE|Ha på følelsen
+ENS|Helt like
+IDE|Et godt innfall
+REN|Nyvasket
+LEI|Har fått nok
+STA|Gir seg ikke
+TIE|Holde munn
+ERT|Liten og grønn i belgen
+RIP|Kanten på båten
+MEI|Den glir sleden på
+AKT|Del av et teaterstykke
+ERTE|Plage litt på skøy
+ESEL|Sta dyr med lange ører
+EDEL|Fin og høyverdig
+ELEV|Den som går på skole
+REDE|Hjemmet til fuglen
+TELE|Frost i jorda
+ANTA|Regne med
+IVER|Stor lyst til å gjøre noe
+IRE|Mann fra Dublin
+TSAR|Russisk keiser
+TOR|Gud med hammer
+ODIN|Gud med ett øye
+LOKE|Den lure guden
+FRØYA|Gudinnen for kjærlighet
+ULL|Det sauen gir
+HEL|Uten sprekk
+OTTA|Elv og sted i Gudbrandsdalen
+TANA|Stor lakseelv i Finnmark
+ALTA|By i Finnmark med helleristninger
+GLOMMA|Norges lengste elv
+MJØSA|Norges største innsjø
+ETNA|Vulkan på Sicilia
+ÅS|Lav og avlang høyde
+LY|Vern mot vind og vær
+YR|Lett og fint regn
+ASE|Slite og mase
+ILE|Skynde seg
+SUT|Bekymring
+SPE|Tynne ut suppa
+OSLO|Norges hovedstad
+BERGEN|Byen mellom de sju fjell
+BODØ|By med Saltstraumen like ved
+NARVIK|Byen med malmbanen
+TROMSØ|Byen med Ishavskatedralen
+HARSTAD|By på Hinnøya
+SVOLVÆR|Byen under Svolværgeita
+ANDENES|Her drar folk på hvalsafari
+LØDINGEN|Ferga hit går fra Bognes
+STAMSUND|Hurtigruta stopper her i Lofoten
+MOLDE|Rosenes by
+ÅLESUND|Byen i jugendstil
+HAMAR|Byen med Vikingskipet
+RØROS|Gammel bergstad
+VARDØ|Norges østligste by
+LOFOTEN|Øyene sør for Vesterålen
+HINNØYA|Norges største øy utenom Svalbard
+ANDØYA|Øya med rakettskytefelt
+SENJA|Stor øy i Troms
+SVALBARD|Øyene med isbjørn
+TROMS|Fylket nord for Nordland
+LOM|Stavkirke og kjent bakeri
+VOSS|Kjent for smalahove
+SAMER|Urfolket i nord
+JOIK|Samisk sang
+LAVVO|Samisk telt
+KOFTE|Samisk plagg
+DANMARK|Landet med Legoland
+SVERIGE|Nabolandet i øst
+FINLAND|Landet med tusen sjøer
+ISLAND|Øya med geysirer
+ITALIA|Landet som ligner en støvel
+ROMA|Byen med Colosseum
+PARIS|Byen med Eiffeltårnet
+LONDON|Byen med Big Ben
+SPANIA|Landet med flamenco
+HELLAS|Landet med Akropolis
+EGYPT|Landet med pyramidene
+NILEN|Elva gjennom Egypt
+KINA|Landet med den lange muren
+JAPAN|Der spiser de sushi
+USA|Stjerner og striper
+ASIA|Den største verdensdelen
+EUROPA|Verdensdelen vi bor i
+AFRIKA|Verdensdelen med løver og sebraer
+LØVE|Dyrenes konge
+TIGER|Stort, stripet kattedyr
+ELEFANT|Den har snabel
+SJIRAFF|Dyret med den lengste halsen
+APE|Den klatrer og spiser banan
+KAMEL|Den har to pukler
+SLANGE|Den kryper uten bein
+FROSK|Den kvekker
+PINGVIN|Fugl i kjole og hvitt
+PAPEGØYE|Fuglen som kan herme
+PÅFUGL|Fuglen med den flotte halen
+DUE|Fredens fugl
+ERLE|Liten fugl som vipper med stjerten
+STÆR|Svart fugl som kommer om våren
+TIUR|Stor skogsfugl som spiller
+RYPE|Fugl som blir hvit om vinteren
+TERNE|Hvit sjøfugl med kløyvd stjert
+SKARV|Svart sjøfugl som tørker vingene
+ÆRFUGL|Den gir dun til dyna
+DUN|Mykt fyll i dyna
+DYNE|Den varmer deg om natta
+PUTE|Den ligger under hodet
+LAKEN|Det ligger på madrassen
+PYJAMAS|Den sover du i
+TØFLER|Gode å ha på beina inne
+STAV|Den går du tur med
+SEKK|Den har du på ryggen på tur
+TERMOS|Den holder kaffen varm
+NISTE|Maten du tar med på tur
+KART|Det viser veien
+KOMPASS|Nåla peker alltid mot nord
+NORD|Der er Nordpolen
+SØR|Motsatt av nord
+ØST|Der står sola opp
+VEST|Der går sola ned
+ROTE|Lete uten orden
+RYDDE|Få orden i rommet
+VASKE|Gjøre rent
+STRYKE|Få skjorta glatt
+SY|Bruke nål og tråd
+HEKLE|Lage grytekluter med krok
+STRIKKE|Lage votter med to pinner
+VEVE|Lage ryer og tepper
+RYE|Vevd teppe på golvet
+MØNSTER|Det følger du når du strikker
+ROKK|Den spinner ull til garn
+BAKE|Lage brød i ovnen
+KOKE|Det gjør vannet ved hundre grader
+STEKE|Bruke panna
+RØRE|Bruke sleiva
+SMAKE|Kjenne om maten er god
+SPISE|Det gjør du med middagen
+DRIKKE|Det gjør du med kaffen
+SOVE|Det gjør du om natta
+DRØM|Den kommer når du sover
+LE|Det gjør du av en god vits
+GRÅTE|Felle tårer
+TÅRE|Den triller når du er lei deg
+SMIL|Det gjør ansiktet blidt
+KLEM|To armer rundt deg
+KYSS|Det får du på kinnet
+GLAD|I godt humør
+SINT|Ikke blid
+TRØTT|Klar for senga
+SULTEN|Klar for mat
+TØRST|Trenger et glass vann
+SYK|Ikke frisk
+FRISK|Ikke syk
+GAMMEL|Ikke ung
+UNG|Ikke gammel
+STOR|Ikke liten
+LITEN|Ikke stor
+LANG|Ikke kort
+KORT|Ikke lang
+VARM|Ikke kald
+KALD|Ikke varm
+MYK|Ikke hard
+HARD|Ikke myk
+TUNG|Ikke lett
+LETT|Ikke tung
+RASK|Ikke treig
+NY|Ikke brukt
+RIK|Har mange penger
+SNILL|God mot andre
+KLOK|Vet mye om livet
+MODIG|Tør det andre ikke tør
+RETT|Ikke galt
+GAL|Helt feil
+SUR|Som en sitron
+SØT|Som sukker
+SANN|Ikke løgn
+LØGN|Ikke sant
+VITS|Den ler vi av
+GÅTE|Den må du gruble på
+SVAR|Det følger etter et spørsmål
+ORD|Det er mange av dem i en setning
+NAVN|Det får du i dåpen
+BOKSTAV|Det er 29 av dem i alfabetet
+TALL|Sju er et
+NULL|Ingenting i tall
+EN|Det første tallet
+TRE|Bukkene Bruse var så mange
+FIRE|Så mange bein har en stol
+FEM|Så mange fingre på en hånd
+SJU|Så mange dager i uka
+ÅTTE|Så mange armer har blekkspruten
+NI|Så mange liv har katten
+ELLEVE|Spillere på et fotballag
+TOLV|Så mange måneder i året
+HUNDRE|Ti ganger ti
+ASKELADD|Han vant prinsessa og halve riket
+PRINSESSE|Kongens datter
+PRINS|Kongens sønn
+DRONNING|Gift med kongen
+SLOTT|Der bor kongefamilien
+KRONE|Gull på hodet, eller en mynt
+HEKS|Hun flyr på kost
+ULDRE|Vakker kvinne med kuhale
+NØKKEN|Skremselet i tjernet
+DRAUG|Gjenferd i halv båt
+SPØKELSE|Hvitt laken som sier bø
+SKATT|Gull i ei kiste, eller til staten
+KISTE|Gammel kasse med lokk
+IBSEN|Han skrev Peer Gynt
+GRIEG|Komponisten fra Troldhaugen
+HAMSUN|Forfatteren vokste opp på Hamarøy
+MUNCH|Han malte Skrik
+PRØYSEN|Han skrev om teskjekjerringa
+EGNER|Han skrev om Kardemomme by
+NANSEN|Polarhelten med skuta Fram
+AMUNDSEN|Først på Sørpolen
+FRAM|Den kjente polarskuta
+SONJA|Navnet på dronninga
+HARALD|Kongen født i 1937
+OLAV|Kongen på trikken
+HAAKON|Gutten som ble kronprins
+SKREDDER|Han syr dresser
+MURER|Han legger stein på stein
+SNEKKER|Han bygger hus
+FRISØR|Den som klipper håret ditt
+KOKK|Den som lager maten på hotellet
+POLITI|De fanger tyven
+TYV|Han stjeler
+LOV|Den må alle følge
+PENGER|De er i lommeboka
+MYNT|Penger av metall
+BANK|Der har du pengene
+BUTIKK|Der handler du mat
+KURV|Den legger du varene i
+POSE|Den bærer du varene hjem i
+POST|Brev og pakker
+PAKKE|Den kommer med posten
+TELEFON|Den bruker du når du ringer
+KAMERA|Det tar bilder
+BILDE|Det henger i ramme
+RAMME|Den er rundt bildet
+TAVLE|Der skriver læreren
+KRITT|Hvitt til å skrive på tavla med
+PENSEL|Den bruker maleren
+MALING|Den er på spann
+SPANN|Bøtte
+HAMMER|Den slår inn spikeren
+SPIKER|Den slår du inn i veggen
+SAG|Den deler planken
+ØKS|Den kløyver ved
+VED|Den brenner i ovnen
+FLAMME|Den brenner på lyset
+LYS|Det tenner du når det er mørkt
+RØYK|Den kommer ut av pipa
+ASKE|Det som ligger igjen i ovnen
+KULL|Det brenner i grillen
+STRØM|Den kommer ut av kontakten
+SIKRING|Den går når det blir for mye strøm
+OLJE|Den pumpes opp i Nordsjøen
+BENSIN|Den fyller du på bilen
+RATT|Det styrer du bilen med
+HJUL|De er runde på bilen
+DEKK|Det kan ha pigger
