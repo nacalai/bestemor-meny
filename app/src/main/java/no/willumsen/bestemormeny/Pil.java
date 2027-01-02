@@ -45,13 +45,53 @@ final class Pil extends FrameLayout {
     void trykk() { videre(); }
     private void videre() {
         Tips.laert(getContext(), "pil");
-        if (!bort && fram.snudd) { til(0); return; } if (fler != null) fler.run();
+        if (!bort && fram.snudd) { if (lys) glid(0); else til(0); return; } if (fler != null) fler.run();
         rull.post(() -> { int x = gang != null && gang.isRunning() ? maal : naa(), w = plass(); ViewGroup l = innhold(); if (l == null) return;
             if (bort) { for (int i = 0; i < l.getChildCount(); i++) { View v = l.getChildAt(i); if (v.getRight() > x + w - d(70)) { int m = v.getLeft() - d(130); til(m > x + d(50) ? m : x + w * 7 / 10); return; } } til(lengde()); return; }
+            if (lys) { bla(l, x, w); return; }
             if (!(l instanceof LinearLayout) && l.getChildAt(l.getChildCount() - 1) instanceof ViewGroup) l = (ViewGroup) l.getChildAt(l.getChildCount() - 1); // radene ligger ett nivå lenger inne
             // nedover: neste rad som ikke syntes helt, helt oppe. Er det én lang tekst, nesten en hel skjerm.
             for (int i = 0; l.getChildCount() > 1 && i < l.getChildCount(); i++) { View v = l.getChildAt(i); if (v.getVisibility() == GONE || v.getBottom() <= x + w - d(70)) continue; int m = v.getTop() - topp; if (m > x + d(120)) { til(m); return; } break; }
             til(x + w - topp - d(110)); });
+    }
+    /** Hvor mye av skjermen som minst skal flyttes for å begynne på et helt avsnitt, og rommet over det som kommer øverst. */
+    private static final float NOK_FLYTT = .25f; private static final int ROM = 20, TONET = 92, HOYT_KORT = 130, KANT = 30; private static final float REST = .12f; // et kort er sett når nesten hele syntes
+    private int forste, forsteBunn, avsnitt, overskrift; private CharSequence hva;
+    /**
+     * Nedover på sider hun leser: det første hun ikke har sett helt, kommer øverst. Aldri midt i en linje, helst fra starten av avsnittet,
+     * og hører det en overskrift til, begynner siden med den. Slik hopper knappen aldri over noe.
+     */
+    private void bla(ViewGroup l, int x, int w) {
+        int sett = x + w - d(TONET); forste = Integer.MAX_VALUE; avsnitt = -1; hva = ""; finn(l, 0, sett); if (forste == Integer.MAX_VALUE) { glid(lengde()); return; }
+        int m = avsnitt >= 0 && avsnitt - x > w * NOK_FLYTT ? avsnitt : forste; overskrift = -1; tittel(l, 0, m); if (overskrift >= 0 && overskrift > x + d(ROM)) m = overskrift; m -= topp + d(ROM);
+        if (m < x + d(HOYT_KORT)) m = Math.max(m, forsteBunn - forste > w ? x + w * 7 / 10 : Math.max(m, x + d(40))); // et kort som er høyere enn skjermen
+        if (android.util.Log.isLoggable("MenyTid", android.util.Log.DEBUG)) android.util.Log.d("MenyTid", "blar " + x + " til " + m + ", øverst: " + hva);
+        int mest = lengde() - w; if (m <= mest || mest <= x) { glid(m); return; }
+        // Siste stykke: siden ville stoppet der innholdet tar slutt, ofte midt i et avsnitt. Litt luft nederst gjør at den kan begynne på et helt.
+        start = Integer.MAX_VALUE; begynnelse(l, 0, mest + d(ROM) + topp); int ny = start == Integer.MAX_VALUE ? mest : Math.min(m, start - d(ROM) - topp); if (ny > mest) { ViewGroup inn = innhold(); inn.setPadding(inn.getPaddingLeft(), inn.getPaddingTop(), inn.getPaddingRight(), inn.getPaddingBottom() + ny - mest); } rull.post(() -> glid(ny));
+    }
+    private int start;
+    /** Det første avsnittet, bildet eller kortet som begynner her eller lenger nede. */
+    private void begynnelse(ViewGroup g, int y, int fra) {
+        for (int i = 0; i < g.getChildCount(); i++) { View v = g.getChildAt(i); if (v.getVisibility() != VISIBLE || v.getHeight() == 0 || v instanceof Space) continue; int t = y + v.getTop() + (v instanceof TextView ? ((TextView) v).getTotalPaddingTop() : 0); if (v instanceof ViewGroup && !v.isClickable() && ((ViewGroup) v).getChildCount() > 0) begynnelse((ViewGroup) v, t, fra); else if (t >= fra && t < start) start = t; }
+    }
+    /** Leter opp linjer, bilder og kort. Et kort som kan trykkes på, er én ting. */
+    private void finn(ViewGroup g, int y, int sett) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i); int t = y + v.getTop(); if (v.getVisibility() != VISIBLE || v.getHeight() == 0 || v instanceof Space || y + v.getBottom() <= sett) continue;
+            if (v instanceof TextView && ((TextView) v).getLayout() != null && !v.isClickable()) { android.text.Layout a = ((TextView) v).getLayout(); int p = t + ((TextView) v).getTotalPaddingTop(); for (int k = 0; k < a.getLineCount(); k++) if (p + a.getLineBottom(k) > sett) { if (p + a.getLineTop(k) < forste) { forste = p + a.getLineTop(k); forsteBunn = p + a.getLineBottom(k); avsnitt = p; hva = a.getText().subSequence(a.getLineStart(k), a.getLineEnd(k)); } break; } }
+            else if (v instanceof ViewGroup && !v.isClickable() && ((ViewGroup) v).getChildCount() > 0) finn((ViewGroup) v, t, sett);
+            else if (t < forste && y + v.getBottom() - sett - d(TONET - KANT) > v.getHeight() * REST) { forste = t; forsteBunn = y + v.getBottom(); avsnitt = -1; hva = v.getContentDescription() == null ? v.getClass().getSimpleName() : v.getContentDescription(); }
+        }
+    }
+    /** Overskriften rett over det som skal øverst. */
+    private void tittel(ViewGroup g, int y, int m) {
+        for (int i = 0; i < g.getChildCount(); i++) { View v = g.getChildAt(i); int b = y + v.getBottom(); if (v.getVisibility() != VISIBLE) continue; if (v instanceof TextView) { if (v.isAccessibilityHeading() && b <= m + d(4) && m - b < d(70)) { overskrift = y + v.getTop() + ((TextView) v).getTotalPaddingTop(); hva = ((TextView) v).getText(); } } else if (v instanceof ViewGroup && !v.isClickable()) tittel((ViewGroup) v, y + v.getTop(), m); }
+    }
+    private static final int KORTEST_MS = 600, LENGST_MS = 950;
+    /** Rolig start og rolig stopp, og litt lenger tid på lange flytt. */
+    private void glid(int m) {
+        m = Math.max(0, Math.min(m, lengde() - plass())); maal = m; if (gang != null) gang.cancel(); gang = ObjectAnimator.ofInt(rull, "scrollY", naa(), m); gang.setDuration(Math.max(KORTEST_MS, Math.min(LENGST_MS, 450 + Math.abs(m - naa()) * 3L / 4))); gang.setInterpolator(new android.view.animation.PathInterpolator(.4f, 0, .15f, 1)); gang.start();
     }
     private void igjen() {
         int x = gang != null && gang.isRunning() ? maal : naa(), w = plass(); ViewGroup l = innhold(); if (l == null) return;
