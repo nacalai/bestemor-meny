@@ -9,7 +9,7 @@ import java.util.*;
 
 /** Låter og lyder i quizen, på et fast volum så hun slipper å skru. Volumet hun hadde, settes tilbake når hun går ut. Radioen tar pause imens. */
 final class QuizLyd {
-    private static final float VOLUM = .54f; private static final int LOFT_MB = 700, TONE_UT = 12, TONE_MS = 60; private final Context c; private final AudioManager m; private final Handler hoved = new Handler(Looper.getMainLooper()); private final AudioAttributes slag = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
+    private static final float VOLUM = .45f; private static final int LOFT_MB = 700, TONE_UT = 12, TONE_MS = 60; private final Context c; private final AudioManager m; private final Handler hoved = new Handler(Looper.getMainLooper()); private final AudioAttributes slag = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     private final AudioFocusRequest fokus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(slag).setOnAudioFocusChangeListener(f -> { if (f < 0) stopp(); }).build(); private MediaPlayer p; private LoudnessEnhancer loft; private int forVolum = -1, satt; private Runnable ferdig;
     private static final String[] EFFEKTER = {"tikk", "ute", "rett", "feil", "finale", "virvel", "ok", "rolig", "premie", "bonus", "opp1", "opp2", "opp3", "opp4", "opp5", "opp6", "opp7", "opp8"}; private final SoundPool pool; private final Map<String, Integer> effekter = new HashMap<>();
     /** Effektene er ekte instrumentopptak, satt sammen av verktoy/quiz/lyder.py. */
