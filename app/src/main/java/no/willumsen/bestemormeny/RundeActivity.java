@@ -208,29 +208,20 @@ public class RundeActivity extends Side {
     }
 
     // --- alt det andre, som en avis hun blar i
-    private static final int ARK = 0xFFFFF9F2, LINJE = 0xFFD9C6B8, KANT = 44, TOPP = 136, BUNN = 122, LUFT = 40, MEST = 5, SMAL_TITTEL = 58; private Blaing avis; private List<Nyheter.Sak> delt; private final List<Oppslag> sider = new ArrayList<>();
-    /** Hva slags plass en sak får på siden. */
-    private enum Plassering { STOR, SPALTE, RAD, SMAA, PLAKAT, ALENE }
-    private enum Form { HOVEDSAK, SPALTER, PLAKAT }
-    /** En side i avisa. Sakene ligger i den rekkefølgen oppsettet bruker dem. */
-    private static final class Oppslag { final Form form; final List<Nyheter.Sak> saker; final String tittel; Oppslag(Form f, List<Nyheter.Sak> s, String t) { form = f; saker = s; tittel = t; } }
+    private static final int ARK = 0xFFFFF9F2, LINJE = 0xFFD9C6B8, KANT = 44, TOPP = 136, BUNN = 122, LUFT = 40, PER_SIDE = 4; private Blaing avis; private List<Nyheter.Sak> delt; private final List<Oppslag> sider = new ArrayList<>();
+    /** En side i avisa. Den første saken er hovedsaken. */
+    private record Oppslag(List<Nyheter.Sak> saker, String tittel) { }
     private String bolk(Nyheter.Sak s) { return nettopp.contains(s.lenke) || Runde.politikk(s) ? del(s) : ""; }
-    /** Fire eller fem saker per side, med tre oppsett som veksler. Sidene går fra nyest til eldst, men på hver side får en lett sak med bilde den største plassen. */
+    /** Fire saker per side, alltid med samme oppsett, så hun vet hvor hun skal se. Sidene går fra nyest til eldst, og en lett sak med bilde blir hovedsaken på siden. */
     private void del() {
         if (delt == flere) return; delt = flere; sider.clear();
         for (int i = 0; i < flere.size(); ) {
-            String b = bolk(flere.get(i)); int igjen = 1; while (igjen <= MEST + 1 && i + igjen < flere.size() && bolk(flere.get(i + igjen)).equals(b)) igjen++;
-            Form form = Form.values()[sider.size() % 3]; int n = form == Form.SPALTER ? MEST : MEST - 1; if (igjen <= MEST) n = igjen; else if (igjen - n == 1) n = n == MEST ? MEST - 1 : MEST; if (n == MEST || n == 3) form = Form.SPALTER; else if (form == Form.SPALTER) form = Form.HOVEDSAK;
-            List<Nyheter.Sak> l = new ArrayList<>(flere.subList(i, i + n)); i += n; String fra = del(l.get(0)), til = del(l.get(n - 1)), tittel = fra.equals(til) ? fra : fra.replaceAll(" \\d.*", "") + " og " + til.replaceAll(" \\d.*", "").toLowerCase(new Locale("nb", "NO")); sider.add(new Oppslag(form, ordne(l, form), tittel));
+            String b = bolk(flere.get(i)); int igjen = 1; while (igjen <= PER_SIDE + 1 && i + igjen < flere.size() && bolk(flere.get(i + igjen)).equals(b)) igjen++; int n = igjen == PER_SIDE + 1 ? PER_SIDE - 1 : Math.min(igjen, PER_SIDE); // aldri én sak alene til slutt
+            List<Nyheter.Sak> l = new ArrayList<>(flere.subList(i, i + n)); i += n; String fra = del(l.get(0)), til = del(l.get(n - 1)), tittel = fra.equals(til) ? fra : fra.replaceAll(" \\d.*", "") + " og " + til.replaceAll(" \\d.*", "").toLowerCase(new Locale("nb", "NO")); Nyheter.Sak h = hovedsak(l); l.remove(h); l.add(0, h); sider.add(new Oppslag(l, tittel));
         }
     }
-    private static List<Nyheter.Sak> ordne(List<Nyheter.Sak> l, Form form) {
-        List<Nyheter.Sak> r = new ArrayList<>(); if (l.size() < 3) return l;
-        if (form == Form.SPALTER) { List<Nyheter.Sak> igjen = new ArrayList<>(l), med = new ArrayList<>(); List<Nyheter.Sak> korte = new ArrayList<>(); for (Nyheter.Sak s : l) if (s.tittel.length() <= SMAL_TITTEL) korte.add(s); for (int k = 0; k < 3; k++) { Nyheter.Sak s = ta(korte.isEmpty() ? igjen : korte); igjen.remove(s); med.add(s); } /* lange titler blir små i en smal spalte */ for (Nyheter.Sak s : l) if (med.contains(s)) r.add(s); r.addAll(igjen); return r; }
-        r.add(ta(l)); if (form == Form.PLAKAT) { Nyheter.Sak smaa = ta(l), plakat = l.get(0); for (Nyheter.Sak s : l) if (s.bilde.isEmpty()) { plakat = s; break; } l.remove(plakat); r.add(plakat); r.add(smaa); } r.addAll(l); return r;
-    }
     /** Den nyeste lette saken med bilde, ellers en med bilde, ellers den nyeste. */
-    private static Nyheter.Sak ta(List<Nyheter.Sak> l) { Nyheter.Sak v = null; for (Nyheter.Sak s : l) if (!s.bilde.isEmpty() && !Runde.tungt(s)) { v = s; break; } if (v == null) for (Nyheter.Sak s : l) if (!s.bilde.isEmpty()) { v = s; break; } if (v == null) v = l.get(0); l.remove(v); return v; }
+    private static Nyheter.Sak hovedsak(List<Nyheter.Sak> l) { for (Nyheter.Sak s : l) if (!s.bilde.isEmpty() && !Runde.tungt(s)) return s; for (Nyheter.Sak s : l) if (!s.bilde.isEmpty()) return s; return l.get(0); }
     private void visListe() {
         del(); FrameLayout rot = new FrameLayout(this); rot.setBackgroundColor(ARK); LinearLayout ned = new LinearLayout(this); ned.setGravity(Gravity.CENTER_VERTICAL); TextView forrige = MenyActivity.pille(this, "Forrige side", 34, R.drawable.tilbake), neste = MenyActivity.pille(this, "Neste side", 34, 0); forrige.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 24)); neste.setBackground(MenyActivity.flate(this, MenyActivity.KORALL, 24)); neste.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.fram, 0); neste.setPadding(d(34), 0, d(28), 0);
         Runnable knapper = () -> { forrige.setVisibility(avis.kan(-1) ? View.VISIBLE : View.INVISIBLE); neste.setVisibility(avis.kan(1) ? View.VISIBLE : View.INVISIBLE); };
@@ -242,33 +233,25 @@ public class RundeActivity extends Side {
         FrameLayout ark = new FrameLayout(this); ark.setBackgroundColor(ARK); ark.setClickable(false); Oppslag side = sider.get(n); List<Nyheter.Sak> l = side.saker; boolean st = staende(); String navn = Lokalt.les(this).optString("fornavn"); java.time.LocalDate i = java.time.LocalDate.now(Kalender.NORGE);
         LinearLayout hode = new LinearLayout(this); hode.setGravity(Gravity.BOTTOM); hode.setBaselineAligned(true); TextView o = tekst(n > 0 ? side.tittel : navn.isEmpty() ? "Dagens avis" : "Avisa til " + navn, 54); o.setIncludeFontPadding(false); hode.addView(o); if (n == 0 && !st) { TextView dato = tekst(Kalender.stor(Kalender.dag(i)) + " " + Kalender.dato(i), 27); dato.setTextColor(ROD); dato.setPadding(d(28), 0, 0, 0); hode.addView(dato); }
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-1, d(76)); hp.setMargins(d(KANT), d(34), d(KANT), 0); ark.addView(hode, hp); View strek = new View(this); strek.setBackgroundColor(MenyActivity.PLOMME); FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(-1, d(4)); sp.setMargins(d(KANT), d(113), d(KANT), 0); ark.addView(strek, sp);
-        FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(-1, -1); rp.setMargins(d(KANT), d(TOPP), d(KANT), d(BUNN)); ark.addView(innhold(side.form, l, st), rp); return ark;
+        FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(-1, -1); rp.setMargins(d(KANT), d(TOPP), d(KANT), d(BUNN)); ark.addView(innhold(l, st), rp); return ark;
     }
-    private View innhold(Form form, List<Nyheter.Sak> l, boolean st) {
-        LinearLayout r = new LinearLayout(this); r.setBaselineAligned(false); int n = l.size(); if (n == 1 && !st) return avissak(l.get(0), Plassering.ALENE);
-        if (st) { r.setOrientation(LinearLayout.VERTICAL); r.addView(avissak(l.get(0), Plassering.STOR), new LinearLayout.LayoutParams(-1, 0, 11)); for (int k = 1; k < n; k++) { linje(r, false, 14); r.addView(avissak(l.get(k), Plassering.RAD), new LinearLayout.LayoutParams(-1, 0, 3)); } return r; }
-        if (n == 2) { for (int k = 0; k < 2; k++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); if (k > 0) p.leftMargin = d(LUFT); r.addView(avissak(l.get(k), Plassering.STOR), p); } return r; }
-        if (form == Form.SPALTER) {
-            r.setOrientation(LinearLayout.VERTICAL); LinearLayout over = new LinearLayout(this); over.setBaselineAligned(false); for (int k = 0; k < 3; k++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); if (k > 0) p.leftMargin = d(34); over.addView(avissak(l.get(k), Plassering.SPALTE), p); } r.addView(over, new LinearLayout.LayoutParams(-1, 0, 382)); if (n == 3) return r;
-            linje(r, false, 13); LinearLayout under = new LinearLayout(this); under.setBaselineAligned(false); for (int k = 3; k < n; k++) { if (k > 3) linje(under, true, 20); under.addView(avissak(l.get(k), Plassering.RAD), new LinearLayout.LayoutParams(0, -1, Math.max(34, l.get(k).tittel.length()))); /* den lengste tittelen får mest bredde */ } r.addView(under, new LinearLayout.LayoutParams(-1, 0, 138)); return r;
-        }
-        LinearLayout side = kol(); boolean plakat = form == Form.PLAKAT; for (int k = 1; k < n; k++) { Plassering p = !plakat || k > 2 ? Plassering.RAD : k == 1 ? Plassering.PLAKAT : Plassering.SMAA; if (k > 1) linje(side, false, k == 2 && plakat ? 0 : 14); side.addView(avissak(l.get(k), p), new LinearLayout.LayoutParams(-1, 0, p == Plassering.PLAKAT ? 12 : 10)); }
-        View stor = avissak(l.get(0), Plassering.STOR); LinearLayout.LayoutParams a = new LinearLayout.LayoutParams(0, -1, 600), b = new LinearLayout.LayoutParams(0, -1, 550); (plakat ? a : b).leftMargin = d(LUFT); r.addView(plakat ? side : stor, plakat ? b : a); r.addView(plakat ? stor : side, plakat ? a : b); return r;
+    /** Hovedsaken med bilde til venstre, og de andre som korte saker under hverandre til høyre. */
+    private View innhold(List<Nyheter.Sak> l, boolean st) {
+        LinearLayout r = new LinearLayout(this), korte = kol(); r.setBaselineAligned(false); r.setOrientation(st ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); r.addView(avissak(l.get(0), true), st ? new LinearLayout.LayoutParams(-1, 0, 11) : new LinearLayout.LayoutParams(0, -1, 600));
+        for (int k = 1; k < PER_SIDE; k++) { if (k < l.size() && (k > 1 || st)) { View v = new View(this); v.setBackgroundColor(LINJE); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, d(2)); p.topMargin = p.bottomMargin = d(14); korte.addView(v, p); } korte.addView(k < l.size() ? avissak(l.get(k), false) : new Space(this), new LinearLayout.LayoutParams(-1, 0, 1)); }
+        LinearLayout.LayoutParams p = st ? new LinearLayout.LayoutParams(-1, 0, 9) : new LinearLayout.LayoutParams(0, -1, 550); if (!st) p.leftMargin = d(LUFT); r.addView(korte, p); return r;
     }
-    /** Tynn strek mellom sakene, som i en papiravis. */
-    private void linje(LinearLayout i, boolean ned, int luft) { View v = new View(this); v.setBackgroundColor(LINJE); LinearLayout.LayoutParams p = ned ? new LinearLayout.LayoutParams(d(2), -1) : new LinearLayout.LayoutParams(-1, luft == 0 ? 0 : d(2)); if (ned) { p.leftMargin = p.rightMargin = d(luft); } else { p.topMargin = p.bottomMargin = d(luft == 0 ? 10 : luft); } i.addView(v, p); }
-    /** Bildet har samme form som avisene bruker (16:9), så det ikke kuttes. Saker i tekstform henter ikke bildet. */
-    private View avissak(Nyheter.Sak s, Plassering plass) {
-        boolean lest = Nyheter.lest(this, s.lenke), ved = plass == Plassering.ALENE || plass == Plassering.SMAA, mork = plass == Plassering.PLAKAT; int mest = switch (plass) { case STOR -> 42; case SPALTE -> 34; case RAD, SMAA -> 33; case PLAKAT -> 40; case ALENE -> 54; }; LinearLayout k = new LinearLayout(this), h = ved ? kol() : k; k.setBaselineAligned(false); k.setOrientation(ved ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL); k.setContentDescription(s.tittel); if (mork) { k.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 8)); k.setPadding(d(26), d(20), d(26), d(16)); }
-        if (plass != Plassering.RAD && !mork) { LinearLayout.LayoutParams p = ved ? new LinearLayout.LayoutParams(0, -2, plass == Plassering.ALENE ? 64 : 46) : new LinearLayout.LayoutParams(-1, -2); p.gravity = plass == Plassering.ALENE ? Gravity.CENTER_VERTICAL : Gravity.TOP; k.addView(avisbilde(s, lest, plass == Plassering.SMAA ? 96 : 150), p); }
-        if (ved) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, plass == Plassering.ALENE ? 36 : 54); p.leftMargin = d(plass == Plassering.ALENE ? LUFT : 22); k.addView(h, p); }
-        TextView t = tekst(pent(s.tittel), mest); t.setLineSpacing(0, .86f); t.setIncludeFontPadding(false); t.setGravity(plass == Plassering.ALENE ? Gravity.BOTTOM : Gravity.TOP); t.setAutoSizeTextTypeUniformWithConfiguration(24, mest, 1, android.util.TypedValue.COMPLEX_UNIT_SP); /* lange titler blir litt mindre, aldri kuttet */ if (mork) t.setTextColor(lest ? 0xFFBFA9B2 : ARK); else if (lest) t.setTextColor(0xFF7D6972); LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, 0, 1); tp.topMargin = d(ved || mork || plass == Plassering.RAD ? 0 : 14); tp.bottomMargin = d(8); h.addView(t, tp);
-        LinearLayout hvem = new LinearLayout(this); hvem.setGravity(Gravity.CENTER_VERTICAL); int logo = plass == Plassering.STOR || plass == Plassering.ALENE ? 44 : 36; if (!s.logo.isEmpty()) { ImageView l = logo(s, 9); if (lest) l.setAlpha(.55f); l.setAdjustViewBounds(true); l.setMinimumWidth(d(logo)); l.setMaxWidth(d(logo * 5 / 2)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, d(logo)); lp.rightMargin = d(12); hvem.addView(l, lp); } String naar = lest ? "lest" : Nyheter.naar(s.tid); TextView x = dus(s.logo.isEmpty() ? s.kilde + ", " + naar : Kalender.stor(naar), 24); x.setIncludeFontPadding(false); if (mork) x.setTextColor(0xFFE7CFC6); hvem.addView(x); h.addView(hvem); if (plass == Plassering.ALENE) h.addView(new Space(this), new LinearLayout.LayoutParams(1, 0, .55f));
+    /** De korte sakene viser ikke bilde, og henter det heller ikke. */
+    private View avissak(Nyheter.Sak s, boolean hoved) {
+        boolean lest = Nyheter.lest(this, s.lenke); int mest = hoved ? 42 : 34, minst = 24, merke = hoved ? 44 : 36; LinearLayout k = kol(); k.setContentDescription(s.tittel); if (hoved) k.addView(avisbilde(s, lest), new LinearLayout.LayoutParams(-1, -2));
+        TextView t = tekst(pent(s.tittel), mest); t.setLineSpacing(0, .86f); t.setIncludeFontPadding(false); t.setGravity(Gravity.TOP); t.setAutoSizeTextTypeUniformWithConfiguration(minst, mest, 1, android.util.TypedValue.COMPLEX_UNIT_SP); /* lange titler blir litt mindre, aldri kuttet */ if (lest) t.setTextColor(0xFF7D6972); LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, 0, 1); tp.topMargin = d(hoved ? 14 : 0); tp.bottomMargin = d(8); k.addView(t, tp);
+        LinearLayout hvem = new LinearLayout(this); hvem.setGravity(Gravity.CENTER_VERTICAL); if (!s.logo.isEmpty()) { ImageView l = logo(s, 9); if (lest) l.setAlpha(.55f); l.setAdjustViewBounds(true); l.setMinimumWidth(d(merke)); l.setMaxWidth(d(merke * 5 / 2)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, d(merke)); lp.rightMargin = d(12); hvem.addView(l, lp); } String naar = lest ? "lest" : Nyheter.naar(s.tid); TextView x = dus(s.logo.isEmpty() ? s.kilde + ", " + naar : Kalender.stor(naar), 24); x.setIncludeFontPadding(false); hvem.addView(x); k.addView(hvem);
         k.setOnClickListener(v -> apne(s)); return k;
     }
-    private View avisbilde(Nyheter.Sak s, boolean lest, int merke) {
+    /** Bildet har samme form som avisene bruker (16:9), så det ikke kuttes. */
+    private View avisbilde(Nyheter.Sak s, boolean lest) {
         FrameLayout felt = new FrameLayout(this) { @Override protected void onMeasure(int b, int h) { super.onMeasure(b, MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(b) * 9 / 16, MeasureSpec.EXACTLY)); } }; felt.setBackground(MenyActivity.flate(this, 0xFFFFE3D6, 8)); felt.setClipToOutline(true); String kjent = Nyheter.kjentBilde(s);
-        Runnable uten = () -> { felt.removeAllViews(); if (!s.logo.isEmpty()) { ImageView l = logo(s, 30); if (lest) l.setAlpha(.55f); felt.addView(l, new FrameLayout.LayoutParams(d(merke), d(merke), Gravity.CENTER)); } else { TextView x = tekst(s.kilde, 34); x.setGravity(Gravity.CENTER); felt.addView(x, new FrameLayout.LayoutParams(-1, -1)); } };
+        Runnable uten = () -> { felt.removeAllViews(); if (!s.logo.isEmpty()) { ImageView l = logo(s, 30); if (lest) l.setAlpha(.55f); felt.addView(l, new FrameLayout.LayoutParams(d(150), d(150), Gravity.CENTER)); } else { TextView x = tekst(s.kilde, 34); x.setGravity(Gravity.CENTER); felt.addView(x, new FrameLayout.LayoutParams(-1, -1)); } };
         if (kjent != null && kjent.isEmpty()) { uten.run(); return felt; } Utsnitt i = new Utsnitt(this); if (lest) MenyActivity.ferdig(i); felt.addView(i, new FrameLayout.LayoutParams(-1, -1)); Bitmap alt = kjent == null ? null : Nyheter.iMinnet(kjent); if (alt != null) i.setImageBitmap(alt); else if (!bak.isShutdown()) bak.execute(() -> { String u = Nyheter.finnBilde(s); Bitmap b = u.isEmpty() ? null : Nyheter.kortBilde(u); hoved.post(() -> { if (b == null) uten.run(); else i.setImageBitmap(b); }); }); return felt;
     }
 }
