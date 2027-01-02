@@ -15,7 +15,7 @@ import org.json.*;
  */
 final class QuizBank {
     private QuizBank() { }
-    static final String AGENT = "BestemorMeny/1.0"; static final int RUNDE = 8; static final String FAMILIEN = "Familien", NORD = "Nord-Norge", NRK = "NRK", HVILKET_PROGRAM = "Hvilket program er dette?"; private static final double FAMILIE_SJANSE = .35, NORD_SJANSE = .6, NRK_SJANSE = .8, VELG_SJANSE = .8; static final int SMAA = 400, SMAA_HENT = 500; private static final Map<String, Double> OFTE = Map.of("Gamle klipp", .5, "Kjenningsmelodier", .5, "Gamle ting", .4, "Lurespørsmål", .6, "Hva skjedde?", .4); /* tema hun skal møte ofte, til alle er brukt */ private static final int VENT_MS = 9000, MAKS_LYD_SVAR = 200_000;
+    static final String AGENT = "BestemorMeny/1.0"; static final int RUNDE = 8; static final String FAMILIEN = "Familien", NORD = "Nord-Norge", NRK = "NRK", HVILKET_PROGRAM = "Hvilket program er dette?"; private static final double FAMILIE_SJANSE = .35, NORD_SJANSE = .6, NRK_SJANSE = .8, VELG_SJANSE = .8; static final int SMAA = 400, SMAA_HENT = 500; private static final int MAKS_MUSIKK = 2, MAKS_TEKST = 3, LEMPE = 4; private static final Map<String, Double> OFTE = Map.of("Gamle klipp", .5, "Kjenningsmelodier", .5, "Gamle ting", .4, "Lurespørsmål", .6, "Hva skjedde?", .4); /* tema hun skal møte ofte, til alle er brukt */ private static final int VENT_MS = 9000, MAKS_LYD_SVAR = 200_000;
     static final class Sporsmal {
         String type, tema, arg, tekst, fakta; final List<String> svar = new ArrayList<>(); // det første er riktig
         volatile int klar; volatile String adresse; // 0 = ikke hentet, 1 = klar, -1 = virker ikke
@@ -25,6 +25,7 @@ final class QuizBank {
         List<String[]> valg() { List<String[]> r = new ArrayList<>(); for (String d : arg.split(";")) { int i = d.lastIndexOf('>'); String f = d.substring(0, i); r.add(new String[]{tema.equals("Flagg") || f.startsWith("https://") ? f : Oppslag.filsti(f, SMAA_HENT), d.substring(i + 1)}); } return r; } boolean lyd() { return type.equals("lyd") || type.equals("lat") || type.equals("tema") || klipp(); } boolean klipp() { return type.equals("klipp"); } boolean kart() { return type.equals("by") || type.equals("del") || type.equals("trykk"); }
         /** Spørsmål som ligner på hverandre for den som spiller. To slike kommer aldri etter hverandre. */
         String slag() { return kart() ? "kart" : type; }
+        boolean musikk() { return type.equals("lat") || type.equals("tema") || type.equals("lyd") && !tema.equals("Fuglelyder"); }
     }
     private static final ExecutorService bak = Executors.newFixedThreadPool(2);
 
@@ -48,16 +49,18 @@ final class QuizBank {
         if (t.nextDouble() < FAMILIE_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(FAMILIEN), 2); if (t.nextDouble() < NORD_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(NORD), 2); if (t.nextDouble() < NRK_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(NRK), 2);
         if (t.nextDouble() < VELG_SJANSE) ta(k, r, tema, slag, nevnt, Sporsmal::velg, 2);
         for (String o : new TreeSet<>(OFTE.keySet())) if (r.size() < RUNDE - 2 && t.nextDouble() < OFTE.get(o)) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(o) && sist.get(s) == 0, 2);
+        // så én av hvert slag som ikke er med ennå, i tilfeldig rekkefølge. Brukte spørsmål venter til det ikke er noe annet igjen
+        List<String> slagene = new ArrayList<>(new TreeSet<>(k.stream().map(Sporsmal::slag).collect(java.util.stream.Collectors.toList()))); Collections.shuffle(slagene, t); for (String g : slagene) if (r.size() < RUNDE && !slag.containsKey(g)) ta(k, r, tema, slag, nevnt, s -> s.slag().equals(g) && sist.get(s) == 0, 2);
         for (int grense = 2; r.size() < RUNDE && grense < 9; grense++) while (r.size() < RUNDE && ta(k, r, tema, slag, nevnt, s -> !s.tema.equals(FAMILIEN), grense)) { }
         return stokk(r, t);
     }
     private static boolean ta(List<Sporsmal> k, List<Sporsmal> r, Map<String, Integer> tema, Map<String, Integer> slag, Set<String> nevnt, java.util.function.Predicate<Sporsmal> vil, int grense) {
-        for (Sporsmal s : k) { if (r.contains(s) || !vil.test(s) || tema.getOrDefault(s.tema, 0) >= (grense > 2 ? grense - 1 : 1) || slag.getOrDefault(s.slag(), 0) >= grense + (s.slag().equals("tekst") ? 1 : 0) || nevnt.contains(s.rett()) || !s.arg.isEmpty() && nevnt.contains(s.arg)) continue;
+        for (Sporsmal s : k) { if (r.contains(s) || !vil.test(s) || tema.getOrDefault(s.tema, 0) >= (grense > 2 ? grense - 1 : 1) || slag.getOrDefault(s.slag(), 0) >= (s.type.equals("tekst") ? MAKS_TEKST : 1) + grense - 2 || grense < LEMPE && s.musikk() && r.stream().filter(Sporsmal::musikk).count() >= MAKS_MUSIKK || nevnt.contains(s.rett()) || !s.arg.isEmpty() && nevnt.contains(s.arg)) continue;
             r.add(s); tema.merge(s.tema, 1, Integer::sum); slag.merge(s.slag(), 1, Integer::sum); nevnt.add(s.rett()); if (!s.arg.isEmpty()) nevnt.add(s.arg); return true; } return false;
     }
     /** Tilfeldig rekkefølge, men ikke to like etter hverandre, og først et spørsmål som ikke trenger nett. */
     private static List<Sporsmal> stokk(List<Sporsmal> r, Random t) {
-        List<Sporsmal> best = r; int feil = 99; for (int i = 0; i < 200 && feil > 0; i++) { List<Sporsmal> p = new ArrayList<>(r); Collections.shuffle(p, t); int f = !p.isEmpty() && p.get(0).nett() ? 2 : 0; for (int j = 1; j < p.size(); j++) if (p.get(j).slag().equals(p.get(j - 1).slag())) f++; if (f < feil) { feil = f; best = p; } } return best;
+        List<Sporsmal> best = r; int feil = 99; for (int i = 0; i < 200 && feil > 0; i++) { List<Sporsmal> p = new ArrayList<>(r); Collections.shuffle(p, t); int f = !p.isEmpty() && p.get(0).nett() ? 2 : 0; for (int j = 1; j < p.size(); j++) if (p.get(j).slag().equals(p.get(j - 1).slag()) || p.get(j).musikk() && p.get(j - 1).musikk()) f++; if (f < feil) { feil = f; best = p; } } return best;
     }
 
     /** Henter bildet eller finner lyden mens hun holder på med et annet spørsmål. */
