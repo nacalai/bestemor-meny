@@ -39,11 +39,17 @@ public class RundeActivity extends Side {
 
     /** Velger sakene. Kjøres utenfor hovedtråden. */
     private void lag(List<Nyheter.Sak> l) {
-        long fra = SystemClock.elapsedRealtime(); List<Nyheter.Sak> f = Runde.rekke(l), v = Runde.viktigst(this, l); Nyheter.tid("valg av saker", fra);
+        long fra = SystemClock.elapsedRealtime(); List<Nyheter.Sak> f = Runde.rekke(l), v = Runde.viktigst(this, l); Nyheter.tid("valg av saker", fra); Map<String, Float> m = maal(v);
         hoved.post(() -> {
-            if (isDestroyed() || !henter) return; tid("lista klar"); henter = false; flere = f; viktige = v;
+            if (isDestroyed() || !henter) return; tid("lista klar"); henter = false; flere = f; viktige = v; former.putAll(m);
             ny = true; if (her.slag == LISTE) tegn();
         });
+    }
+    private static final int MAAL_MS = 1500; private static final float SMALEST = 1.3f, BREDEST = 1.8f, VANLIG = 1.5f, ANSIKT_OPPE = .2f; private final Map<String, Float> former = new HashMap<>();
+    /** Formen på bildene til toppnyhetene, før siden tegnes, så flisene ikke endrer bredde mens hun ser på. Kommer et bilde for sent, får saken vanlig bredde. */
+    private Map<String, Float> maal(List<Nyheter.Sak> l) {
+        Map<String, Float> r = new ConcurrentHashMap<>(); List<Callable<Void>> jobb = new ArrayList<>(); for (Nyheter.Sak s : l) jobb.add(() -> { String u = Nyheter.finnBilde(s); Bitmap b = u.isEmpty() ? null : Nyheter.kortBilde(u); if (b != null) { Utsnitt.ansiktBort(b); r.put(s.lenke, b.getWidth() / (float) b.getHeight()); } return null; });
+        try { raske.invokeAll(jobb, MAAL_MS, TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } catch (RejectedExecutionException e) { /* siden er lukket */ } return new HashMap<>(r);
     }
     /** Åpner én sak rett fra hjemskjermen. Tilbake går hjem igjen. */
     static void aapne(Context c, Nyheter.Sak s) { rett = s; c.startActivity(new Intent(c, RundeActivity.class)); }
@@ -83,7 +89,7 @@ public class RundeActivity extends Side {
     private static final int PUST_MS = 900, INN_MS = 480, INN_MELLOM_MS = 90, BILDE_MS = 320; private boolean ny;
     /** Plassene til sakene, mens avisene hentes. */
     private void venter() {
-        LinearLayout rot = ramme("Nyheter", null), r = new LinearLayout(this); for (int i = 0; i < 3; i++) { View v = new View(this); v.setBackground(MenyActivity.flate(this, KORTFLATE, KORTRUND)); iRammen(r, v); android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(v, "alpha", 1, .45f); a.setDuration(PUST_MS); a.setStartDelay(i * 150L); a.setRepeatMode(android.animation.ValueAnimator.REVERSE); a.setRepeatCount(android.animation.ValueAnimator.INFINITE); a.start(); v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() { @Override public void onViewAttachedToWindow(View x) { } @Override public void onViewDetachedFromWindow(View x) { a.cancel(); } }); }
+        LinearLayout rot = ramme("Nyheter", null), r = new LinearLayout(this); for (int i = 0; i < 3; i++) { View v = new View(this); v.setBackground(MenyActivity.flate(this, KORTFLATE, KORTRUND)); iRammen(r, v, 1); android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(v, "alpha", 1, .45f); a.setDuration(PUST_MS); a.setStartDelay(i * 150L); a.setRepeatMode(android.animation.ValueAnimator.REVERSE); a.setRepeatCount(android.animation.ValueAnimator.INFINITE); a.start(); v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() { @Override public void onViewAttachedToWindow(View x) { } @Override public void onViewDetachedFromWindow(View x) { a.cancel(); } }); }
         LinearLayout ramme = toppramme(r), plass = kol(); plass.setPadding(0, d(6), 0, 0); plass.addView(ramme); rot.addView(plass, new LinearLayout.LayoutParams(-1, 0, 1)); vis(rot);
     }
     /** Ett kort om gangen, litt nedenfra. */
@@ -139,10 +145,10 @@ public class RundeActivity extends Side {
     }
 
     // --- alt det andre: én side hun blar nedover. Kortene har ulik høyde og legges som en steinmur (masonry), så siden ikke blir stiv
-    private static final int KOLONNER = 3, BUNKE = 9, RELATERTE = 4, LUFT = 9, KORTPUTE = 22; private static final float BREDT = 16 / 9f, LOGOBREDT = 2.5f, HOYEST = 1, LAVEST = 2.1f;
+    private static final int KOLONNER = 3, BUNKE = 9, RELATERTE = 4, LUFT = 9, KORTPUTE = 22; private static final float BREDT = 16 / 9f, LOGOBREDT = 2.5f, HOYEST = .75f, LAVEST = 2.1f;
     private void visListe() {
         LinearLayout rot = ramme("Nyheter", null); ScrollView s = rull = new ScrollView(this); s.setVerticalScrollBarEnabled(false); s.setOverScrollMode(View.OVER_SCROLL_NEVER); s.setClipToPadding(false); LinearLayout l = kol(); l.setPadding(0, d(6), 0, d(110)); s.addView(l); List<Nyheter.Sak> e = new ArrayList<>(flere); e.removeAll(viktige); int[] n = {0}; String[] sist = {""}; Mur[] mur = {null}; float[] ferdig = {0}; int til = her.rull, kol = staende() ? KOLONNER - 1 : KOLONNER;
-        boolean forste = ny; ny = false; if (!viktige.isEmpty()) { LinearLayout r = new LinearLayout(this); for (Nyheter.Sak x : viktige) { View v = viktigkort(x); iRammen(r, v); if (forste) inn(v, r.getChildCount() - 1); } LinearLayout ramme = toppramme(r); l.addView(ramme); ferdig[0] = d(VIKTIG_H); sist[0] = " "; }
+        boolean forste = ny; ny = false; if (!viktige.isEmpty()) { LinearLayout r = new LinearLayout(this); for (Nyheter.Sak x : viktige) { View v = viktigkort(x); iRammen(r, v, flisbredde(former.getOrDefault(x.lenke, VANLIG))); if (forste) inn(v, r.getChildCount() - 1); } LinearLayout ramme = toppramme(r); l.addView(ramme); ferdig[0] = d(VIKTIG_H); sist[0] = " "; }
         // en bunke om gangen: det er over hundre saker, og bildene hentes først når hun nærmer seg
         Runnable fyll = () -> { for (int k = 0; k < BUNKE && n[0] < e.size(); k++) { Nyheter.Sak x = e.get(n[0]++); String del = del(x); if (!del.equals(sist[0])) { if (mur[0] != null) ferdig[0] += mur[0].hoyde(); TextView o = tekst(del, 38); o.setAccessibilityHeading(true); o.setPadding(d(16), d(sist[0].isEmpty() ? 0 : sist[0].equals(" ") ? 26 : 30), 0, d(4)); l.addView(o); l.addView((mur[0] = new Mur(kol, bredde())).rad); sist[0] = del; } mur[0].legg(x); } };
         fyll.run(); while (n[0] < e.size() && ferdig[0] + (mur[0] == null ? 0 : mur[0].hoyde()) < til + d(1400)) fyll.run(); s.setOnScrollChangeListener((v, x, y, a, c) -> { if (n[0] < e.size() && l.getHeight() - s.getHeight() - y < d(1200)) fyll.run(); }); if (til > 0) s.post(() -> s.scrollTo(0, til));
@@ -173,7 +179,10 @@ public class RundeActivity extends Side {
         LinearLayout v = kol(); v.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 40)); v.setPadding(d(14), d(14), d(14), d(14)); TextView o = tekst("Toppnyheter", 36); o.setTextColor(Color.WHITE); o.setIncludeFontPadding(false); o.setAccessibilityHeading(true); o.setPadding(d(12), 0, 0, d(12)); v.addView(o);
         kort.setOrientation(staende() ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); v.addView(kort); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.setMargins(d(LUFT), 0, d(LUFT), 0); v.setLayoutParams(p); return v;
     }
-    private void iRammen(LinearLayout r, View v) { LinearLayout.LayoutParams p = staende() ? new LinearLayout.LayoutParams(-1, d(VIKTIG_H)) : new LinearLayout.LayoutParams(0, d(VIKTIG_H), 1); if (r.getChildCount() > 0) { if (staende()) p.topMargin = d(14); else p.leftMargin = d(14); } r.addView(v, p); }
+    /** Stående bilder får vanlig bredde: da er det rom til å flytte ansiktene opp, over tittelen. */
+    private static float flisbredde(float form) { return form < 1 ? VANLIG : Math.max(SMALEST, Math.min(BREDEST, form)); }
+    /** Brede bilder får en bredere flis enn smale, så alle viser omtrent like mye av bildet. */
+    private void iRammen(LinearLayout r, View v, float bredde) { LinearLayout.LayoutParams p = staende() ? new LinearLayout.LayoutParams(-1, d(VIKTIG_H)) : new LinearLayout.LayoutParams(0, d(VIKTIG_H), bredde); if (r.getChildCount() > 0) { if (staende()) p.topMargin = d(14); else p.leftMargin = d(14); } r.addView(v, p); }
     /** En toppnyhet: tittelen ligger på bildet, som «Siste nytt» på hjemskjermen. */
     private View viktigkort(Nyheter.Sak s) {
         boolean lest = Nyheter.lest(this, s.lenke); FrameLayout k = new FrameLayout(this); k.setBackground(MenyActivity.flate(this, KORTFLATE, KORTRUND)); k.setClipToOutline(true); String tittel = pent(s.tittel); k.setContentDescription(s.tittel);
@@ -187,7 +196,7 @@ public class RundeActivity extends Side {
         /** Fast er høyden når kortet har en bestemt høyde, ellers 0. */
         Kortbilde(Nyheter.Sak s, boolean lest, int fast) {
             super(RundeActivity.this); this.fast = fast; setBackgroundColor(fast > 0 ? KORTFLATE : 0xFFFFE3D6); String kjent = Nyheter.kjentBilde(s); Runnable uten = () -> { View merke = lest && getChildCount() > 1 ? getChildAt(getChildCount() - 1) : null; removeAllViews(); form = LOGOBREDT; if (!s.logo.isEmpty()) { ImageView l = logo(s, 24); if (lest) l.setAlpha(.55f); addView(l, new LayoutParams(d(104), d(104), Gravity.CENTER)); } else { TextView x = tekst(s.kilde, 36); x.setGravity(Gravity.CENTER); addView(x, new LayoutParams(-1, -1)); } if (merke != null) addView(merke); };
-            if (kjent != null && kjent.isEmpty()) { uten.run(); return; } Utsnitt i = new Utsnitt(RundeActivity.this); i.liggende = HODEROM; if (lest) MenyActivity.ferdig(i); addView(i, new LayoutParams(-1, -1)); java.util.function.Consumer<Bitmap> sett = b -> { form = Math.max(HOYEST, Math.min(LAVEST, b.getWidth() / (float) b.getHeight())); i.setImageBitmap(b); requestLayout(); }; Bitmap alt = kjent == null ? null : Nyheter.iMinnet(kjent);
+            if (kjent != null && kjent.isEmpty()) { uten.run(); return; } Utsnitt i = new Utsnitt(RundeActivity.this); i.liggende = HODEROM; i.folgAnsikt = true; if (fast > 0) i.ansiktsplass = ANSIKT_OPPE; if (lest) MenyActivity.ferdig(i); addView(i, new LayoutParams(-1, -1)); java.util.function.Consumer<Bitmap> sett = b -> { form = Math.max(HOYEST, Math.min(LAVEST, b.getWidth() / (float) b.getHeight())); i.setImageBitmap(b); requestLayout(); }; Bitmap alt = kjent == null ? null : Nyheter.iMinnet(kjent);
             if (alt != null) sett.accept(alt); else if (!bak.isShutdown()) bak.execute(() -> { String u = Nyheter.finnBilde(s); Bitmap b = u.isEmpty() ? null : Nyheter.kortBilde(u); hoved.post(() -> { if (b == null) { uten.run(); return; } sett.accept(b); dekke(i); }); });
         }
         /** Toner bildet inn ved å ta bort et dekke over det. Tones selve bildet, blir det ikke tegnet når det nettopp er satt. */
