@@ -167,7 +167,7 @@ public class RundeActivity extends Side {
         LinearLayout ned = new LinearLayout(this); ned.setGravity(Gravity.CENTER_VERTICAL); ned.setPadding(d(KORTPUTE), d(16), d(14), d(20)); if (!s.logo.isEmpty()) { ImageView l = logo(s, 9); if (lest) l.setAlpha(.55f); l.setAdjustViewBounds(true); l.setMinimumWidth(d(38)); l.setMaxWidth(d(98)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, d(38)); lp.rightMargin = d(12); ned.addView(l, lp); } String naar = Nyheter.naar(s.tid); ned.addView(dus(s.logo.isEmpty() ? s.kilde + ", " + naar : Kalender.stor(naar), 23), new LinearLayout.LayoutParams(0, -2, 1));
         k.addView(ned); k.setOnClickListener(v -> apne(s)); return k;
     }
-    private static final int VIKTIG_H = 300, KORTRUND = 28, KORTFLATE = 0xFF54323F, SKYGGE = 64;
+    private static final int VIKTIG_H = 350, KORTRUND = 28, KORTFLATE = 0xFF54323F, SKYGGE = 64;
     /** Den mørke rammen med overskriften inni. Den samler de tre, så det er tydelig at resten er noe annet. */
     private LinearLayout toppramme(LinearLayout kort) {
         LinearLayout v = kol(); v.setBackground(MenyActivity.flate(this, MenyActivity.PLOMME, 40)); v.setPadding(d(14), d(14), d(14), d(14)); TextView o = tekst("Toppnyheter", 36); o.setTextColor(Color.WHITE); o.setIncludeFontPadding(false); o.setAccessibilityHeading(true); o.setPadding(d(12), 0, 0, d(12)); v.addView(o);
