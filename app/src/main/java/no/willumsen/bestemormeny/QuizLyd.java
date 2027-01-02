@@ -23,11 +23,13 @@ final class QuizLyd {
 
     /** Et fast nivå mens quizen er framme. */
     void volum() { if (forVolum >= 0 || KnappService.samtale) return; try { forVolum = m.getStreamVolume(AudioManager.STREAM_MUSIC); satt = Math.round(m.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * VOLUM); m.setStreamVolume(AudioManager.STREAM_MUSIC, satt, 0); } catch (SecurityException e) { forVolum = -1; } }
-    void spill(String adr, int maksMs, boolean svak, Runnable startet, Runnable ferdig, Runnable feil) {
-        stopp(); if (KnappService.samtale || RingerService.ringer || m.requestAudioFocus(fokus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { feil.run(); return; } this.ferdig = ferdig; MediaPlayer x = p = new MediaPlayer(); x.setAudioAttributes(slag);
+    void spill(String adr, int maksMs, boolean svak, Runnable startet, Runnable ferdig, Runnable feil) { spill(adr, maksMs, svak, null, startet, ferdig, feil); }
+    /** Klippet er flaten et filmklipp vises på, ellers null. */
+    void spill(String adr, int maksMs, boolean svak, QuizKlipp klipp, Runnable startet, Runnable ferdig, Runnable feil) {
+        stopp(); if (KnappService.samtale || RingerService.ringer || m.requestAudioFocus(fokus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { feil.run(); return; } this.ferdig = ferdig; MediaPlayer x = p = new MediaPlayer(); x.setAudioAttributes(slag); if (klipp != null) { x.setSurface(klipp.flate()); x.setOnVideoSizeChangedListener((y, b, h) -> klipp.tilpass(b, h)); }
         x.setOnPreparedListener(y -> { if (p != y) return; if (svak) try { loft = new LoudnessEnhancer(y.getAudioSessionId()); loft.setTargetGain(LOFT_MB); loft.setEnabled(true); } catch (RuntimeException e) { loft = null; } y.start(); startet.run(); hoved.postDelayed(this::tonUt, maksMs); });
         x.setOnCompletionListener(y -> { if (p == y) stopp(); }); x.setOnErrorListener((y, a, b) -> { if (p == y) { this.ferdig = null; stopp(); feil.run(); } return true; });
-        try { x.setDataSource(c, android.net.Uri.parse(adr), java.util.Map.of("User-Agent", QuizBank.AGENT)); x.prepareAsync(); } catch (IOException | RuntimeException e) { this.ferdig = null; stopp(); feil.run(); }
+        try { if (adr.startsWith("/")) x.setDataSource(adr); else x.setDataSource(c, android.net.Uri.parse(adr), java.util.Map.of("User-Agent", QuizBank.AGENT)); x.prepareAsync(); } catch (IOException | RuntimeException e) { this.ferdig = null; stopp(); feil.run(); }
     }
     private void tonUt() { MediaPlayer x = p; for (int i = 1; i <= TONE_UT; i++) { float v = 1 - i / (float) TONE_UT; hoved.postDelayed(() -> { if (p != x || x == null) return; if (v <= 0) stopp(); else x.setVolume(v, v); }, (long) i * TONE_MS); } }
     void stopp() { hoved.removeCallbacksAndMessages(null); MediaPlayer x = p; p = null; if (loft != null) { loft.release(); loft = null; } if (x != null) { x.release(); m.abandonAudioFocusRequest(fokus); } Runnable f = ferdig; ferdig = null; if (f != null) f.run(); }

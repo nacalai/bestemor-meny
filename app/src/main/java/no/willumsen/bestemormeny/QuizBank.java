@@ -15,14 +15,16 @@ import org.json.*;
  */
 final class QuizBank {
     private QuizBank() { }
-    static final String AGENT = "BestemorMeny/1.0"; static final int RUNDE = 8; static final String FAMILIEN = "Familien", NORD = "Nord-Norge"; private static final double FAMILIE_SJANSE = .35, NORD_SJANSE = .6; private static final int VENT_MS = 9000, MAKS_LYD_SVAR = 200_000;
+    static final String AGENT = "BestemorMeny/1.0"; static final int RUNDE = 8; static final String FAMILIEN = "Familien", NORD = "Nord-Norge", NRK = "NRK", HVILKET_PROGRAM = "Hvilket program er dette?"; private static final double FAMILIE_SJANSE = .35, NORD_SJANSE = .6, NRK_SJANSE = .8, VELG_SJANSE = .8; static final int SMAA = 400, SMAA_HENT = 500; private static final Map<String, Double> OFTE = Map.of("Gamle klipp", .5, "Kjenningsmelodier", .5, "Gamle ting", .4, "Lurespørsmål", .6, "Hva skjedde?", .4); /* tema hun skal møte ofte, til alle er brukt */ private static final int VENT_MS = 9000, MAKS_LYD_SVAR = 200_000;
     static final class Sporsmal {
         String type, tema, arg, tekst, fakta; final List<String> svar = new ArrayList<>(); // det første er riktig
         volatile int klar; volatile String adresse; // 0 = ikke hentet, 1 = klar, -1 = virker ikke
         String id() { List<String> a = new ArrayList<>(svar); Collections.sort(a); return type + arg + tekst + a; } /* «Hvilket land er størst?» finnes med mange ulike svar */ String rett() { return svar.get(0); }
-        boolean nett() { return type.equals("bilde") || lyd(); } boolean lyd() { return type.equals("lyd") || type.equals("lat"); } boolean kart() { return type.equals("by") || type.equals("del") || type.equals("trykk"); }
+        boolean nett() { return type.equals("bilde") || type.equals("nrk") || velg() && !tema.equals("Flagg") || lyd(); } boolean velg() { return type.equals("velg"); }
+        /** Bildene i «Trykk på riktig …», som adresse (eller landkode) og navn. Det første er riktig. */
+        List<String[]> valg() { List<String[]> r = new ArrayList<>(); for (String d : arg.split(";")) { int i = d.lastIndexOf('>'); String f = d.substring(0, i); r.add(new String[]{tema.equals("Flagg") || f.startsWith("https://") ? f : Oppslag.filsti(f, SMAA_HENT), d.substring(i + 1)}); } return r; } boolean lyd() { return type.equals("lyd") || type.equals("lat") || type.equals("tema") || klipp(); } boolean klipp() { return type.equals("klipp"); } boolean kart() { return type.equals("by") || type.equals("del") || type.equals("trykk"); }
         /** Spørsmål som ligner på hverandre for den som spiller. To slike kommer aldri etter hverandre. */
-        String slag() { return kart() ? "kart" : type.equals("tekst") ? "tekst" : type; }
+        String slag() { return kart() ? "kart" : type; }
     }
     private static final ExecutorService bak = Executors.newFixedThreadPool(2);
 
@@ -36,14 +38,16 @@ final class QuizBank {
     static boolean nett(Context c) { ConnectivityManager m = c.getSystemService(ConnectivityManager.class); NetworkCapabilities n = m.getNetworkCapabilities(m.getActiveNetwork()); return n != null && n.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED); }
 
     static List<Sporsmal> runde(Context c, Random t) throws IOException {
-        boolean nett = nett(c), lyd = !Fjernsyn.viser(); Map<String, ?> b = brukt(c).getAll(); List<Sporsmal> a = new ArrayList<>(); Map<Sporsmal, Long> sist = new HashMap<>();
+        QuizKlipp.nyRunde(c); boolean nett = nett(c), lyd = !Fjernsyn.viser(); Map<String, ?> b = brukt(c).getAll(); List<Sporsmal> a = new ArrayList<>(); Map<Sporsmal, Long> sist = new HashMap<>();
         for (Sporsmal s : alle(c)) { Object v = b.get(Integer.toHexString(s.id().hashCode())); long n = v instanceof Long ? (Long) v : 0; if (s.type.equals("navn") && n > 0 || s.nett() && !nett || s.lyd() && !lyd) continue; a.add(s); sist.put(s, n); }
         return velg(a, sist, t);
     }
     /** Blander alt, tar ubrukte først, og passer på at runden blir variert. Ren logikk, så den kan prøves uten nettbrett. */
     static List<Sporsmal> velg(List<Sporsmal> alle, Map<Sporsmal, Long> sist, Random t) {
         List<Sporsmal> k = new ArrayList<>(alle), r = new ArrayList<>(); Collections.shuffle(k, t); k.sort(Comparator.comparingLong(sist::get)); Map<String, Integer> tema = new HashMap<>(), slag = new HashMap<>(); Set<String> nevnt = new HashSet<>();
-        if (t.nextDouble() < FAMILIE_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(FAMILIEN), 2); if (t.nextDouble() < NORD_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(NORD), 2);
+        if (t.nextDouble() < FAMILIE_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(FAMILIEN), 2); if (t.nextDouble() < NORD_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(NORD), 2); if (t.nextDouble() < NRK_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(NRK), 2);
+        if (t.nextDouble() < VELG_SJANSE) ta(k, r, tema, slag, nevnt, Sporsmal::velg, 2);
+        for (String o : new TreeSet<>(OFTE.keySet())) if (r.size() < RUNDE - 2 && t.nextDouble() < OFTE.get(o)) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(o) && sist.get(s) == 0, 2);
         for (int grense = 2; r.size() < RUNDE && grense < 9; grense++) while (r.size() < RUNDE && ta(k, r, tema, slag, nevnt, s -> !s.tema.equals(FAMILIEN), grense)) { }
         return stokk(r, t);
     }
@@ -60,6 +64,9 @@ final class QuizBank {
     static void klargjor(Sporsmal s) {
         if (!s.nett() || s.klar != 0 || s.adresse != null) return; s.adresse = ""; bak.execute(() -> { try {
             if (s.type.equals("bilde")) { String u = Oppslag.filsti(s.arg, 960); if (Nyheter.bilde(u, 700) == null) throw new IOException("bilde"); s.adresse = u; }
+            else if (s.velg()) { for (String[] v : s.valg()) if (Nyheter.bilde(v[0], SMAA) == null) throw new IOException("bilde"); }
+            else if (s.type.equals("nrk")) { if (Nyheter.bilde(s.arg, 700) == null) throw new IOException("bilde"); s.adresse = s.arg; }
+            else if (s.klipp() || s.type.equals("tema")) s.adresse = QuizKlipp.hent(s.arg, s.klipp() ? QuizKlipp.HOYDE_SE : QuizKlipp.HOYDE_HOR);
             else if (s.type.equals("lyd")) { finnes(s.arg); s.adresse = s.arg; }
             else s.adresse = lat(s.arg.split(",", -1)); s.klar = 1;
         } catch (IOException | JSONException | RuntimeException e) { s.klar = -1; android.util.Log.i("Meny", "Quiz: fikk ikke hentet " + s.type + " (" + e.getClass().getSimpleName() + ")"); } });

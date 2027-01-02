@@ -64,7 +64,7 @@ final class QuizBilder {
             float x = getWidth() / 2f, y = getHeight() / 2f, full = Math.min(x, y) * .95f, t = full * .065f, r = maks > 0 ? full - t * 2.1f : full * .9f, v = gar ? (float) a.getAnimatedValue() : 0; if (maks > 0) { k.setStrokeWidth(t); o.set(x - full + t / 2, y - full + t / 2, x + full - t / 2, y + full - t / 2); ring(c, k, o, n, maks, hast, 0xFFEADBD0); }
             p.setStyle(Paint.Style.FILL); if (plate) { p.setColor(MenyActivity.PLOMME); c.drawCircle(x, y, r, p); } c.save(); if (plate) { c.rotate(v, x, y); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * .012f); p.setColor(0x33FFFFFF); for (int i = 0; i < SPOR; i++) c.drawCircle(x, y, r * (.5f + i * .055f), p); p.setStrokeWidth(r * .05f); p.setColor(0x22FFFFFF); o.set(x - r * .75f, y - r * .75f, x + r * .75f, y + r * .75f); c.drawArc(o, 20, 35, false, p); c.drawArc(o, 200, 35, false, p); }
             else { float b = r * 1.82f / (SOYLER * 1.75f); p.setColor(0xFFFF9C8C); for (int i = 0; i < SOYLER; i++) { float fra = i - (SOYLER - 1) / 2f, topp = (float) Math.sqrt(Math.max(.05, 1 - Math.pow(fra / (SOYLER / 2f + .3f), 2))) * r * .86f, h = topp * (gar ? (float) (.3 + .7 * Math.abs(Math.sin(Math.toRadians(v * (1 + i % 3) + i * 47)))) : .22f), l = x + fra * b * 1.75f; c.drawRoundRect(l - b / 2, y - h, l + b / 2, y + h, b / 2, b / 2, p); } }
-            c.restore(); p.setStyle(Paint.Style.FILL); p.setColor(maks > 0 && n == 0 ? 0xFF9B8590 : maks > 0 && n <= hast ? 0xFFB3261E : MenyActivity.KORALL); if (plate || maks > 0) c.drawCircle(x, y, r * .42f, p); p.setColor(0xFFFFFFFF); if (maks == 0) { if (!plate) return; p.setTextSize(r * .42f); c.drawText("♪", x, y + r * .15f, p); return; } p.setTextSize(r * .44f * puls); c.drawText(String.valueOf(n), x, y + r * .1f, p); p.setTextSize(r * .12f); c.drawText("poeng", x, y + r * .27f, p);
+            c.restore(); p.setStyle(Paint.Style.FILL); p.setColor(maks > 0 && n == 0 ? 0xFF9B8590 : maks > 0 && n <= hast ? 0xFFB3261E : MenyActivity.KORALL); if (plate || maks > 0) c.drawCircle(x, y, r * .42f, p); p.setColor(0xFFFFFFFF); if (maks == 0) { if (!plate) return; p.setTextSize(r * .42f); c.drawText("♪", x, y + r * .15f, p); return; } p.setTextSize(r * .44f * puls); c.drawText(String.valueOf(n), x, y + r * .1f, p); p.setTextSize(r * .16f); c.drawText("poeng", x, y + r * .28f, p);
         }
     }
 
@@ -81,7 +81,7 @@ final class QuizBilder {
         @Override protected void onDraw(Canvas c) {
             float d = Math.min(getWidth(), getHeight()), x = getWidth() / 2f, y = getHeight() / 2f, t = d * .07f, r = d / 2 - t; p.setStrokeWidth(t); o.set(x - r, y - r, x + r, y + r);
             ring(c, p, o, n, maks, hast, 0xFFEFE2D8);
-            skrift.setColor(n == 0 ? 0xFF9B8590 : n <= hast ? 0xFFB3261E : MenyActivity.PLOMME); skrift.setTextSize(d * .42f); c.drawText(String.valueOf(n), x, y + d * .1f, skrift); skrift.setTextSize(d * .13f); skrift.setColor(Side.DUS); c.drawText("poeng", x, y + d * .26f, skrift);
+            skrift.setColor(n == 0 ? 0xFF9B8590 : n <= hast ? 0xFFB3261E : MenyActivity.PLOMME); skrift.setTextSize(d * .42f); c.drawText(String.valueOf(n), x, y + d * .1f, skrift); skrift.setTextSize(d * .17f); c.drawText("poeng", x, y + d * .28f, skrift);
         }
     }
 
