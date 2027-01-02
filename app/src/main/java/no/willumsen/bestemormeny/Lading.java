@@ -12,7 +12,7 @@ import android.widget.*;
  * Varselet stopper ingenting, går bort av seg selv og med ett trykk, og vises ikke under samtaler.
  */
 final class Lading {
-    static final int LAVT = 20;
+    static final int LAVT = 10, KRITISK = 5;
     /** Batteriet skal ikke bli varmere enn 45 grader. Sies fra i loggen én gang, og på nytt først når det har kjølt seg ned. */
     private static final double VARMT = 45, KJOLIG = 40; private boolean varmt;
     static volatile double grader; static volatile int prosent = 100; static volatile boolean lader = true;
@@ -35,14 +35,14 @@ final class Lading {
         if (!lavt()) sistVist = 101; if (varLavt != lavt()) c.sendBroadcast(new Intent(KnappService.NYTT_OPPSETT).setPackage(c.getPackageName())); // hjemskjermen tegnes på nytt
         sjekk();
     }
-    /** Kalles hvert sekund. Sier fra ved 20, 15 og 10 prosent, så for hver prosent, og ellers hvert tiende minutt. */
+    /** Kalles hvert sekund. Sier fra ved 10 prosent, så for hver prosent, og ellers hvert tiende minutt. */
     void sjekk() {
         // Viker for samtaler, for GrandmaCall (som har sitt eget varsel) og for hjemskjermen (der det står nederst).
         if (kort != null && (KnappService.samtale || KnappService.hosGrandmaCall && KnappService.egenSkjerm == null || KnappService.egenSkjerm instanceof HjemActivity)) skjul();
         if (!lavt() || KnappService.samtale) return;
         if (kort != null || KnappService.hosGrandmaCall && KnappService.egenSkjerm == null || KnappService.egenSkjerm instanceof HjemActivity || !c.getSystemService(PowerManager.class).isInteractive()) return;
-        boolean ny = prosent <= sistVist - 5 || prosent <= 10 && prosent < sistVist || sistVist > 100; if (!ny && SystemClock.elapsedRealtime() - naar < 10 * 60_000L) return;
-        sistVist = prosent; varslet = true; vis("Sett meg til lading, er du snill", "Batteriet er på " + prosent + " %." + (prosent <= 10 ? " Snart slår jeg meg av." : ""), 0xFFD9363E, prosent <= 10 ? 25_000 : 14_000);
+        boolean ny = prosent < sistVist; if (!ny && SystemClock.elapsedRealtime() - naar < 10 * 60_000L) return;
+        sistVist = prosent; varslet = true; vis("Sett meg til lading, er du snill", "Batteriet er på " + prosent + " %." + (prosent <= KRITISK ? " Snart slår jeg meg av." : ""), 0xFFD9363E, prosent <= KRITISK ? 25_000 : 14_000);
     }
     private void vis(String s, String under, int farge, long ms) {
         skjul(); if (!Settings.canDrawOverlays(c)) return; naar = SystemClock.elapsedRealtime();
