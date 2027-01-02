@@ -9,7 +9,8 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.*;
 
 /**
- * Viser at det er mer å se: siden tones ut, og en rund pil flytter den ett hakk. Pilen er der bare når det faktisk er mer.
+ * Viser at det er mer å se: siden tones ut, og en knapp flytter den ett hakk. Nedover er det «Bla ned», i samme stil som de andre knappene,
+ * til siden en rund pil. Knappen er der bare når det faktisk er mer.
  * Hun kan fortsatt dra med fingeren, også når hun begynner oppå pilen.
  */
 final class Pil extends FrameLayout {
@@ -60,15 +61,18 @@ final class Pil extends FrameLayout {
 
     /** Det tonede feltet med pilen. Til siden kan hele feltet trykkes på, nedover bare pilen, så det under fortsatt virker. */
     private final class Sone extends FrameLayout {
-        private final ImageView p; private final boolean frem; private boolean paa = true, drar, snudd; private float x0, y0;
+        private final View p; private final boolean frem; private boolean paa = true, drar, snudd; private float x0, y0;
         Sone(boolean frem) {
             super(Pil.this.getContext()); this.frem = frem; GradientDrawable g = new GradientDrawable(!bort ? GradientDrawable.Orientation.TOP_BOTTOM : frem ? GradientDrawable.Orientation.LEFT_RIGHT : GradientDrawable.Orientation.RIGHT_LEFT, new int[]{farge & 0xFFFFFF, farge & 0xFFFFFF | 0xE6000000}); setBackground(g);
-            p = new ImageView(getContext()); p.setImageResource(bort ? frem ? R.drawable.fram : R.drawable.tilbake : R.drawable.ned); p.setImageTintList(android.content.res.ColorStateList.valueOf(lys ? Color.WHITE : MenyActivity.PLOMME)); p.setScaleType(ImageView.ScaleType.FIT_CENTER); p.setPadding(d(24), d(24), d(24), d(24)); GradientDrawable s = new GradientDrawable(); s.setShape(GradientDrawable.OVAL); s.setColor(lys ? MenyActivity.PLOMME : Color.WHITE); p.setBackground(s); p.setElevation(d(6));
-            LayoutParams q = new LayoutParams(d(84), d(84), bort ? Gravity.CENTER_VERTICAL | (frem ? Gravity.END : Gravity.START) : Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM); if (bort) q.setMarginStart(d(18)); if (bort) q.setMarginEnd(d(18)); else q.bottomMargin = d(14); addView(p, q);
-            View t = bort ? this : p; t.setContentDescription(bort ? frem ? "Vis flere" : "Tilbake i raden" : "Vis mer nedover"); t.setClickable(true); t.setFocusable(true); t.setOnClickListener(v -> { if (!paa) return; if (frem) videre(); else igjen(); }); t.setOnTouchListener(this::rort); setAlpha(0); paa = false; setVisibility(INVISIBLE);
+            int blekk = lys ? Color.WHITE : MenyActivity.PLOMME, bunn = lys ? MenyActivity.PLOMME : Color.WHITE;
+            if (bort) { ImageView i = new ImageView(getContext()); i.setImageResource(frem ? R.drawable.fram : R.drawable.tilbake); i.setImageTintList(android.content.res.ColorStateList.valueOf(blekk)); i.setScaleType(ImageView.ScaleType.FIT_CENTER); i.setPadding(d(24), d(24), d(24), d(24)); GradientDrawable s = new GradientDrawable(); s.setShape(GradientDrawable.OVAL); s.setColor(bunn); i.setBackground(s); p = i; }
+            else { TextView b = MenyActivity.pille(getContext(), "", 32, 0); b.setTextColor(blekk); b.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(blekk)); b.setBackground(MenyActivity.flate(getContext(), bunn, 20)); b.setPadding(d(32), 0, d(26), 0); p = b; skilt(false); } p.setElevation(d(6));
+            LayoutParams q = bort ? new LayoutParams(d(84), d(84), Gravity.CENTER_VERTICAL | (frem ? Gravity.END : Gravity.START)) : new LayoutParams(-2, d(76), Gravity.END | Gravity.BOTTOM); q.setMarginEnd(d(bort ? 18 : 10)); if (bort) q.setMarginStart(d(18)); else q.bottomMargin = d(14); addView(p, q);
+            View t = bort ? this : p; t.setContentDescription(bort ? frem ? "Vis flere" : "Tilbake i raden" : "Bla ned"); t.setClickable(true); t.setFocusable(true); t.setOnClickListener(v -> { if (!paa) return; if (frem) videre(); else igjen(); }); t.setOnTouchListener(this::rort); setAlpha(0); paa = false; setVisibility(INVISIBLE);
         }
         void pil(int h) { LayoutParams q = (LayoutParams) p.getLayoutParams(); q.gravity = Gravity.TOP | (frem ? Gravity.END : Gravity.START); q.topMargin = (h - d(84)) / 2; p.setLayoutParams(q); }
-        void snu(boolean s) { if (s == snudd) return; snudd = s; p.setImageResource(s ? R.drawable.opp : R.drawable.ned); p.setContentDescription(s ? "Til toppen" : "Vis mer nedover"); getBackground().setAlpha(s ? 0 : 255); }
+        void snu(boolean s) { if (s == snudd) return; snudd = s; skilt(s); getBackground().setAlpha(s ? 0 : 255); }
+        private void skilt(boolean opp) { TextView b = (TextView) p; b.setText(opp ? "Til toppen" : "Bla ned"); b.setContentDescription(b.getText()); b.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, opp ? R.drawable.opp : R.drawable.ned, 0); }
         void vis(boolean v) { if (v == paa) return; paa = v; animate().cancel(); if (v) setVisibility(VISIBLE); animate().alpha(v ? 1 : 0).setDuration(180).withEndAction(() -> { if (!paa) setVisibility(INVISIBLE); }); }
         private boolean rort(View v, MotionEvent e) {
             int a = e.getActionMasked(); if (a == MotionEvent.ACTION_DOWN) { drar = false; x0 = e.getRawX(); y0 = e.getRawY(); p.animate().scaleX(.9f).scaleY(.9f).setDuration(80); if (gang != null && !bort) gang.cancel(); }
