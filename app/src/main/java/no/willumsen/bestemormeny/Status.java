@@ -16,7 +16,7 @@ import org.json.*;
  * Alle på Tailscale-nettet kan se og styre skjermen, uten passord (valgt av familien). Da står pekeren framme hele tiden, eller det kommer en beskjed når det tas ett enkelt bilde.
  */
 final class Status extends Thread {
-    static final int PORT = 8765;
+    static final int PORT = 8765; private static final long RO_MS = 5 * 60_000L, RO_TEST_MS = 60_000L; /* så lenge uten et trykk før nettbrettet regnes som ledig. Testbrettet skal ha nye versjoner fort */
     private final Context c; private final Runnable hent;
     private volatile boolean gar = true; private volatile ServerSocket tjener;
 
@@ -102,7 +102,7 @@ final class Status extends Thread {
         if (KnappService.samtale) return "samtale";
         if (!c.getSystemService(PowerManager.class).isInteractive()) return "ledig";
         long t = KnappService.sistTatt;
-        if (t > 0 && System.currentTimeMillis() - t < 5 * 60_000L) return "i bruk";
+        if (t > 0 && System.currentTimeMillis() - t < (Dev.pa(c) ? RO_TEST_MS : RO_MS)) return "i bruk";
         return c.getSystemService(android.media.AudioManager.class).isMusicActive() ? "kanskje" : "ledig";
     }
     /** Hva slags ting hun holder på med akkurat nå, så ingen forstyrrer. Aldri hvilket program eller hvilken sak, og det lagres ikke. */

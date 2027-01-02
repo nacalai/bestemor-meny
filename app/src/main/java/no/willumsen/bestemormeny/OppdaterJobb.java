@@ -22,7 +22,7 @@ import org.json.JSONObject;
  */
 public class OppdaterJobb extends JobService {
     static final int FAST = 10, NA = 11, VENT = 12;
-    private static final int STORST = 120_000_000; private static final long TIME = 60 * 60_000L, KVARTER = 15 * 60_000L, LEDIG_IGJEN = 2 * 60_000L; private static final int STATUS_MS = 4000, STATUS_MAKS = 200_000;
+    private static final int STORST = 120_000_000; private static final long TIME = 60 * 60_000L, KVARTER = 15 * 60_000L, LEDIG_IGJEN = 60_000L; private static final int STATUS_MS = 4000, STATUS_MAKS = 200_000;
     private static final java.util.regex.Pattern UTGAVE = java.util.regex.Pattern.compile("/releases/tag/v(\\d{1,6})\"");
     // Vanlig fil, fordi SharedPreferences ikke deles trygt mellom prosesser.
     private static java.nio.file.Path loggfil(Context c) { return new File(c.getFilesDir(), "oppdatering.txt").toPath(); }
