@@ -62,6 +62,7 @@ public class HjemActivity extends MenyActivity {
         LinearLayout rot = new LinearLayout(this); rot.setOrientation(LinearLayout.VERTICAL); rot.setPadding(d(26), d(14), d(26), d(20)); rot.setClipChildren(false);
         LinearLayout topp = new LinearLayout(this); topp.setGravity(Gravity.CENTER_VERTICAL); topp.setPadding(d(18), 0, d(18), 0);
         TextView n = tekst(Kalender.stor(Kalender.dag(dag)) + " " + Kalender.dato(dag), 40); n.setMaxLines(1); n.setGravity(Gravity.CENTER_VERTICAL); n.setAutoSizeTextTypeUniformWithConfiguration(26, 40, 1, android.util.TypedValue.COMPLEX_UNIT_SP); trykk(n, () -> til(KalenderActivity.class)); topp.addView(n, new LinearLayout.LayoutParams(0, d(72), 1));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, d(72)); bp.rightMargin = d(14); topp.addView(new Batteri(this), bp);
         if (vaer != null) { TextView v = tekst(vaer[0] + " " + vaer[1], 50); v.setGravity(Gravity.CENTER); v.setIncludeFontPadding(false); v.setBackground(flate(this, Color.WHITE, 30)); v.setPadding(d(22), 0, d(26), 0); v.setContentDescription("Været: " + vaer[1] + ", " + vaer[2]); trykk(v, () -> til(VaerActivity.class)); LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(-2, d(72)); vp.rightMargin = d(28); topp.addView(v, vp); }
         topp.addView(tekst(LocalTime.now(Kalender.NORGE).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), 52)); rot.addView(topp);
 
@@ -121,7 +122,7 @@ public class HjemActivity extends MenyActivity {
 
     // --- små linjer, bare når det gjelder noe nå. Aldri mer enn to.
     private List<View> linjer(Oppsett o, LocalDate dag) {
-        List<View> r = new ArrayList<>(); if (Lading.lavt()) r.add(linje("🔋", "Sett meg til lading", Lading.prosent + " %", true, null)); if (RadioService.spiller() && RadioService.naa != null) r.add(radio(RadioService.naa));
+        List<View> r = new ArrayList<>(); if (Lading.lavt()) r.add(linje("🪫", "Sett meg til lading", "", true, null)); if (RadioService.spiller() && RadioService.naa != null) r.add(radio(RadioService.naa));
         for (Nytt n : Nytt.finn(this, dag, tomming, o.soppelDager)) if (r.size() < 2) r.add(linje(n.ikon, n.tittel, n.under, n.haster, n.klikk)); return r;
     }
     private View linje(String ikon, String s, String hoyre, boolean haster, Runnable r) {
