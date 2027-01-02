@@ -1,4 +1,4 @@
-﻿# TCL-en får alltid nyeste testversjon. Bestemor får bare versjoner som er gjort stabile, og bare når nettbrettet er ledig.
+﻿# TCL-en får alltid nyeste testversjon, og bestemor bare versjoner som er gjort stabile. Ingen av dem byttes mens de er i bruk.
 # Kjøres av en planlagt oppgave. Kontakter ikke et nettbrett som alt har riktig versjon.
 $ErrorActionPreference = 'Continue'
 $repo = 'nacalai/bestemor-meny'; $app = 'no.willumsen.bestemormeny'
@@ -12,7 +12,7 @@ $stabil = gh api "repos/$repo/releases/latest" --jq '.tag_name|ltrimstr(\"v\")' 
 if ("$test" -notmatch '^\d+$' -or "$stabil" -notmatch '^\d+$') { Logg 'Fikk ikke spurt GitHub'; exit 1 }
 $har = @{}; if (Test-Path $husk) { (Get-Content $husk -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $har[$_.Name] = $_.Value } }
 
-foreach ($n in @(@{navn='TCL'; ip='100.69.164.111'; skal=[int]$test; vent=$false}, @{navn='Bestemor'; ip='100.118.29.55'; skal=[int]$stabil; vent=$true})) {
+foreach ($n in @(@{navn='TCL'; ip='100.69.164.111'; skal=[int]$test; vent=$true}, @{navn='Bestemor'; ip='100.118.29.55'; skal=[int]$stabil; vent=$true})) {
     if ([int]($har[$n.navn]) -ge $n.skal) { continue }
     $s = "$($n.ip):5555"; adb connect $s | Out-Null
     if ("$(adb -s $s get-state 2>&1)".Trim() -ne 'device') { # etter omstart: appen slår på trådløs feilsøking og sier hvilken port

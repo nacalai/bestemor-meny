@@ -17,11 +17,12 @@ import org.json.JSONObject;
  * Selvoppdatering i egen prosess. Leser versjon.json fra siste utgivelse på GitHub, laster ned,
  * kontrollerer SHA-256 og overlater til Android å kreve samme signeringsnøkkel.
  * Prøvenettbrettet henter alltid nyeste testversjon, også når det er slått av i oppsettet: når det slås på, og så hvert kvarter.
+ * Den lastes ned med en gang, men installeres først når ingen bruker nettbrettet, så appen ikke lukker seg midt i en quiz.
  * Alle andre nettbrett får bare den stabile versjonen («latest» på GitHub er aldri en testversjon).
  */
 public class OppdaterJobb extends JobService {
-    static final int FAST = 10, NA = 11;
-    private static final int STORST = 120_000_000; private static final long TIME = 60 * 60_000L, KVARTER = 15 * 60_000L;
+    static final int FAST = 10, NA = 11, VENT = 12;
+    private static final int STORST = 120_000_000; private static final long TIME = 60 * 60_000L, KVARTER = 15 * 60_000L, LEDIG_IGJEN = 2 * 60_000L; private static final int STATUS_MS = 4000, STATUS_MAKS = 200_000;
     private static final java.util.regex.Pattern UTGAVE = java.util.regex.Pattern.compile("/releases/tag/v(\\d{1,6})\"");
     // Vanlig fil, fordi SharedPreferences ikke deles trygt mellom prosesser.
     private static java.nio.file.Path loggfil(Context c) { return new File(c.getFilesDir(), "oppdatering.txt").toPath(); }
@@ -50,8 +51,8 @@ public class OppdaterJobb extends JobService {
     @Override public boolean onStartJob(JobParameters p) {
         new Thread(() -> {
             // Én om gangen: begge jobbene skriver til samme fil.
-            try { synchronized (OppdaterJobb.class) { sjekk(p.getJobId() == NA); } } catch (Exception e) { logg(this, "Feil: " + e.getMessage()); }
-            jobFinished(p, false);
+            boolean vent = false; try { synchronized (OppdaterJobb.class) { vent = sjekk(p.getJobId() == NA); } } catch (Exception e) { logg(this, "Feil: " + e.getMessage()); }
+            jobFinished(p, false); if (vent) getSystemService(JobScheduler.class).schedule(jobb(this, VENT).setMinimumLatency(LEDIG_IGJEN).build());
         }).start();
         return true;
     }
@@ -64,17 +65,30 @@ public class OppdaterJobb extends JobService {
         return time >= 2 && time < 6 && !getSystemService(AudioManager.class).isMusicActive();
     }
 
-    private void sjekk(boolean na) throws Exception {
+    /** Ligger skjermen mørk, er det ledig. Ellers spørres statussiden i appen, som vet når skjermen sist ble rørt. Uten svar venter vi. */
+    private boolean ledig() {
+        if (getSystemService(AudioManager.class).getMode() != AudioManager.MODE_NORMAL) return false;
+        if (!getSystemService(PowerManager.class).isInteractive()) return true;
+        try (Socket s = new Socket()) {
+            InetAddress her = Status.tailscale(); if (her == null) return false;
+            s.connect(new InetSocketAddress(her, Status.PORT), STATUS_MS); s.setSoTimeout(STATUS_MS); s.getOutputStream().write(("GET /status HTTP/1.1\r\nHost: " + her.getHostAddress() + ":" + Status.PORT + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            String svar = new String(Oppsett.les(s.getInputStream(), STATUS_MAKS), StandardCharsets.UTF_8); int i = svar.indexOf("\r\n\r\n"); return i > 0 && new JSONObject(svar.substring(i + 4)).optString("tilstand").equals("ledig");
+        } catch (IOException | org.json.JSONException e) { android.util.Log.i("Meny", "Oppdatering: fikk ikke spurt om det er ledig"); return false; }
+    }
+
+    /** Gir true når en ny versjon er lastet ned, men må vente til nettbrettet er ledig. */
+    private boolean sjekk(boolean na) throws Exception {
         String eier = Oppsett.eier(this), modus = Dev.pa(this) ? "straks" : Oppsett.les(this).oppdatering;
-        if (eier.isEmpty()) return;
-        if (modus.equals("av") && !na) { logg(this, "Slått av i oppsettet"); return; }
+        if (eier.isEmpty()) return false;
+        if (modus.equals("av") && !na) { logg(this, "Slått av i oppsettet"); return false; }
         String utgivelser = BuildConfig.KODEROT + eier + "/bestemor-meny/releases";
         String rot = utgivelser + (Dev.pa(this) ? "/download/v" + nyesteTest(new String(last(utgivelser + ".atom", 2_000_000), StandardCharsets.UTF_8)) : "/latest/download") + "/";
         JSONObject v = new JSONObject(new String(last(rot + "versjon.json", 20_000), StandardCharsets.UTF_8));
         int ny = v.getInt("versjonskode");
-        if (ny <= BuildConfig.VERSION_CODE) { rydd(""); logg(this, "Har nyeste versjon"); return; }
-        if (!na && !passerNa(modus)) { logg(this, "Versjon " + ny + " er klar, venter på et rolig tidspunkt"); return; }
+        if (ny <= BuildConfig.VERSION_CODE) { rydd(""); logg(this, "Har nyeste versjon"); return false; }
+        if (!na && !passerNa(modus)) { logg(this, "Versjon " + ny + " er klar, venter på et rolig tidspunkt"); return false; }
         File apk = hent(utgivelser + "/download/v" + ny + "/bestemor-meny.apk", "v" + ny + ".apk", v.getString("sha256"));
+        if (!na && Dev.pa(this) && !ledig()) { logg(this, "Versjon " + ny + " er lastet ned, og installeres når nettbrettet er ledig"); return true; }
 
         PackageInstaller pi = getPackageManager().getPackageInstaller();
         for (PackageInstaller.SessionInfo s : pi.getMySessions()) pi.abandonSession(s.getSessionId());
@@ -87,6 +101,7 @@ public class OppdaterJobb extends JobService {
             try (OutputStream u = s.openWrite("app", 0, apk.length())) { java.nio.file.Files.copy(apk.toPath(), u); s.fsync(u); }
             s.commit(PendingIntent.getBroadcast(this, id, new Intent(this, OppdaterSvar.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE).getIntentSender());
         }
+        return false;
     }
 
     /** Det høyeste nummeret i GitHubs liste over utgivelser, der testversjonene også står. */
