@@ -100,7 +100,7 @@ final class Nyheter {
     /** Gjør nyhetene klare mens hun er på hjemskjermen: lista og bildene til de første sakene. Ikke når lista alt er fersk. */
     static void varm(Context x, Runnable ferdig) {
         Context c = x.getApplicationContext(); if (System.currentTimeMillis() - lagret(c) < FERSK_MS) return; java.util.concurrent.Future<List<Sak>> f = felles(c);
-        new Thread(() -> { try { f.get(); ferdig.run(); for (Sak s : RundeActivity.forste(c, f.get(), VARME_BILDER)) if (!s.bilde.isEmpty()) bilde(s.bilde, 800); } catch (InterruptedException | java.util.concurrent.ExecutionException e) { android.util.Log.i("Meny", "Nyhetene ble ikke klare på forhånd"); } }, "nyhetsbilder").start();
+        new Thread(() -> { try { f.get(); ferdig.run(); List<Sak> forst = new ArrayList<>(Runde.viktigst(c, f.get())); for (Sak s : Runde.rekke(f.get())) if (forst.size() < VARME_BILDER && !forst.contains(s)) forst.add(s); for (Sak s : forst) { String u = finnBilde(s); if (!u.isEmpty()) kortBilde(u); } } catch (InterruptedException | java.util.concurrent.ExecutionException e) { android.util.Log.i("Meny", "Nyhetene ble ikke klare på forhånd"); } }, "nyhetsbilder").start();
     }
 
     /** Henter alle kildene. En avis som er nede, stopper ikke de andre. */

@@ -89,10 +89,14 @@ final class Runde {
     /** De første «antall» er runden. Resten er reserver, i tilfelle en sak ikke lar seg lese. */
     static final class Valg { List<Emne> emner; int antall; }
     /** Nye saker siden sist, i den rekkefølgen hun får dem. */
-    private static final int NOK = 5; private static final long TILBAKE_MS = 48 * TIME;
-    /** Er det få nye siden sist, fylles runden med de viktigste hun ikke har sett fra de siste to døgnene. Den skal aldri være nesten tom. */
-    static Valg velg(List<Nyheter.Sak> alle, long siden, Set<String> vist) { Valg v = velgSiden(alle, siden, vist); long fra = System.currentTimeMillis() - TILBAKE_MS; return v.antall >= NOK || siden <= fra ? v : velgSiden(alle, fra, vist); }
-    private static Valg velgSiden(List<Nyheter.Sak> alle, long siden, Set<String> vist) {
+    private static final int VIKTIGE = 3;
+    /** «Toppnyheter»: den største saken først, så den viktigste lette, så den hyggeligste. Det hun har lest, er ikke med. */
+    static List<Nyheter.Sak> viktigst(Context c, List<Nyheter.Sak> alle) {
+        List<Nyheter.Sak> r = new ArrayList<>(), store = storste(c, alle); if (!store.isEmpty()) r.add(store.get(0)); Set<String> vekk = new HashSet<>(); for (Nyheter.Sak s : alle) if (Nyheter.lest(c, s.lenke)) vekk.add(s.lenke); if (!r.isEmpty()) for (Nyheter.Sak s : omDetSamme(r.get(0), alle, Integer.MAX_VALUE)) vekk.add(s.lenke);
+        Valg v = velg(alle, System.currentTimeMillis() - FORSIDE_MS, vekk); List<Nyheter.Sak> lette = new ArrayList<>(); for (int i = 0; i < v.antall; i++) { Nyheter.Sak s = v.emner.get(i).valgt; if (!v.emner.get(i).tungt && !s.bilde.isEmpty() && !s.abonnement && !r.contains(s)) lette.add(s); }
+        if (!lette.isEmpty()) r.add(lette.remove(0)); if (!lette.isEmpty()) r.add(lette.remove(lette.size() - 1)); for (Nyheter.Sak s : store) if (r.size() < VIKTIGE && !r.contains(s)) r.add(s); return r;
+    }
+    private static Valg velg(List<Nyheter.Sak> alle, long siden, Set<String> vist) {
         List<Nyheter.Sak> nye = new ArrayList<>(); for (Nyheter.Sak s : alle) if (s.tid > siden && !VEKK.matcher(s.tittel).find()) nye.add(s);
         List<Emne> e = emner(nye); e.removeIf(x -> { for (Nyheter.Sak s : x.saker) if (vist.contains(s.lenke)) return true; return false; }); e.sort((a, b) -> Double.compare(b.poeng, a.poeng)); boolean[] har = {false}; e.removeIf(x -> { if (x.valgt.gruppe.equals("sport") && x.kilder < 2 && !x.stort) return true; /* av sporten får hun bare det store */ if (!x.politikk) return false; if (x.kilder >= STORT_NOK && !har[0]) { har[0] = true; return false; } return true; }); List<Emne> naer = new ArrayList<>(), nord = new ArrayList<>(), land = new ArrayList<>();
         for (Emne x : e) { boolean v = false; for (Nyheter.Sak s : x.saker) if (lokal(s)) v = true; (v ? naer : x.valgt.gruppe.equals("lokalt") ? nord : land).add(x); }
