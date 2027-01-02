@@ -43,8 +43,8 @@ final class QuizKlipp extends FrameLayout implements TextureView.SurfaceTextureL
     Surface flate() { return flate; }
     /** Kjøres når det er noe å vise klippet på. */
     void naarKlar(Runnable r) { if (flate != null) r.run(); else klar = r; }
-    /** Det siste bildet, til siden med svaret. */
-    Bitmap siste() { return flate == null ? null : bilde.getBitmap(); }
+    /** Det siste bildet slik det ble vist, til siden med svaret. Flaten gir det uten tilpasningen, så den legges på her. */
+    Bitmap siste() { Bitmap b = flate == null ? null : bilde.getBitmap(); if (b == null) return null; Bitmap r = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888); new Canvas(r).drawBitmap(b, bilde.getTransform(null), new Paint(Paint.FILTER_BITMAP_FLAG)); return r; }
     /** Gamle klipp har svarte kanter på sidene. Bildet fyller høyden, og kantene faller utenfor. Er feltet bredere enn et gammelt TV-bilde, kuttes det litt oppe og nede i stedet. */
     void tilpass(int b, int h) { if (b <= 0 || h <= 0 || getWidth() == 0) return; float felt = getWidth() / (float) getHeight(), form = b / (float) h, s = Math.max(1, felt / GAMMELT_TV); Matrix m = new Matrix(); m.setScale(form / felt * s, s, getWidth() / 2f, getHeight() / 2f); bilde.setTransform(m); }
     @Override public void onSurfaceTextureAvailable(SurfaceTexture s, int b, int h) { flate = new Surface(s); Runnable r = klar; klar = null; if (r != null) r.run(); }
