@@ -26,7 +26,7 @@ final class Kortversjon {
         return r;
     }
     static String ren(String html) { return html.replaceAll("<[^>]+>", "").replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&").replaceAll("\\s+", " ").trim(); }
-    private static String hele(JSONObject o) { return o.optString("tittel") + ". " + o.optString("ingress") + " " + ren(o.optString("html").replaceAll("</(p|li|h\\d|figcaption|footer)>", " ")); }
+    private static String hele(JSONObject o) { return o.optString("tittel") + ". " + o.optString("ingress") + " " + ren(o.optString("html").replaceAll("(?s)<cite>.*?</cite>", " ").replaceAll("</(p|li|h\\d|figcaption|footer)>", " ")); }
 
     private static final Pattern TALL = Pattern.compile("\\d+"), ORD = Pattern.compile("(?<![\\p{L}\\d])\\p{Lu}[\\p{L}]{2,}");
     /** Er kortversjonen kort nok, og finnes alle tall og navn i saken? */

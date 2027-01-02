@@ -6,6 +6,28 @@ function bildeAdresse(x, base) {
   var v = valg.filter(function (a) { return a[0] >= 900; })[0] || valg[valg.length - 1], u = v ? v[1] : (x.currentSrc || x.getAttribute('data-src') || x.getAttribute('src') || '');
   if (!u || /^data:/.test(u)) return ''; try { return new URL(u, base).href; } catch (e) { return ''; }
 }
+// Videoer fra VG blir til bilder med adressen i alt-teksten: ¤video|løkke eller vanlig|adresse|tittel. Da overlever de ryddingen, og appen lager en spiller av dem.
+function videoer(doc) {
+  doc.querySelectorAll('video-loader,video[data-stream-urls]').forEach(function (x) {
+    if (!x.isConnected) return; var v = x.matches('video') ? x : x.querySelector('video'), ramme = x.closest('video-loader') || x, oy = ramme.querySelector('astro-island[props]') || ramme.closest('astro-island[props]'), p = oy ? oy.getAttribute('props') : '', adr = {};
+    try { adr = JSON.parse(v.getAttribute('data-stream-urls')) || {}; } catch (e) { }
+    var finn = function (r) { var m = p.match(r); return m ? m[1].replace(/\\"/g, '"') : ''; }, u = adr.mp4 || finn(/"mp4":\[0,"(https:[^"]+)"/), b = v && v.getAttribute('data-poster') || finn(/"imageAsset":\[0,\{.*?"main":\[0,"(https:[^"]+)"/), t = finn(/"title":\[0,\{"value":\[0,"((?:[^"\\]|\\.)*)"/) || finn(/"assetType".*?"title":\[0,"((?:[^"\\]|\\.)*)"/);
+    // Vanlige videoer har bare et nummer. Appen slår opp adressen når hun trykker.
+    var nr = finn(/"id":\[0,"(\d{4,9})"\]/); if (!u && nr) { u = 'vgtv:' + nr; var alle = p.match(/"title":\[0,"((?:[^"\\]|\\.)*)"\]/g); t = alle ? alle[alle.length - 1].replace(/^"title":\[0,"|"\]$/g, '').replace(/\\"/g, '"') : ''; if (/^(nyheter|sport|rampelys|e24|video)$/i.test(t)) t = ''; }
+    if (!/^(https:|vgtv:)/.test(u) || !/^https:/.test(b)) { ramme.remove(); return; } var lokke = v && v.hasAttribute('loop') || /"looping":\[0,true\]/.test(p), f = doc.createElement('figure'), i = doc.createElement('img'); i.setAttribute('src', b); i.setAttribute('alt', '¤video|' + (lokke ? 'løkke' : 'vanlig') + '|' + u + '|' + t.replace(/\|/g, ' ')); f.appendChild(i); ramme.replaceWith(f);
+  });
+}
+// Bildetekst og fotograf hver for seg. Fotografen skal nevnes, men ikke lese som en del av teksten.
+function delBildetekst(s) { var m = s.match(/^(.*?)[\s(]*((?:foto(?:montasje|grafi)?|ill(?:ustrasjon)?|skjermdump|skjermbilde|arkivfoto|video)\s?:\s?.{2,90}?)\)?\.?$/i); return m ? [m[1].trim(), m[2].trim()] : [s, '']; }
+// Hvert bilde får stå for seg selv, med bildeteksten rett etter. Bildetekster uten bilde fjernes.
+function ryddMedier(d) {
+  var ren = function (s) { return (s || '').replace(/\s+/g, ' ').trim(); };
+  d.querySelectorAll('p img,li img,h2 img,h3 img,h4 img').forEach(function (i) { var b = i.closest('p,li,h2,h3,h4'), y = b; while (y.parentElement && y.parentElement.closest('p,li,h2,h3,h4')) y = y.parentElement.closest('p,li,h2,h3,h4'); y.parentNode.insertBefore(i, y); if (!ren(y.textContent) && !y.querySelector('img')) y.remove(); });
+  var forrige = null; Array.from(d.body.querySelectorAll('img,figcaption,p,li,h2,h3,h4,blockquote')).forEach(function (x) {
+    if (x.tagName !== 'FIGCAPTION') { if (x.tagName === 'IMG' || ren(x.textContent)) forrige = x; return; }
+    if (!forrige || forrige.tagName !== 'IMG') { x.remove(); return; } var t = delBildetekst(ren(x.textContent)); if (t[1]) { var c = d.createElement('cite'); c.textContent = t[1]; x.parentNode.insertBefore(c, x.nextSibling); } if (t[0]) x.textContent = t[0]; else x.remove(); forrige = null;
+  });
+}
 function lesArtikkel(dokument) {
   if (/isAccessibleForFree\\?"?\s*[:=]\s*\\?"?false/i.test(dokument.documentElement.innerHTML)) return { ok: false, laast: true };
   var base = dokument.baseURI, doc = dokument.cloneNode(true), kopi = Array.from(doc.querySelectorAll('img')), ren = function (s) { return (s || '').replace(/\s+/g, ' ').trim(); };
@@ -13,6 +35,7 @@ function lesArtikkel(dokument) {
   // Ordforklaringer som er skjult på nettsiden: behold ordet, fjern forklaringen. Ellers limes den rett inn i setningen.
   doc.querySelectorAll('[role=tooltip],[class*="tooltip-popover"],[class*="tooltip-content"]').forEach(function (x) { x.remove(); });
   doc.querySelectorAll('p button,li button,[data-tooltip-anchor],[class*="tooltip-anchor"]').forEach(function (x) { var t = ren(x.textContent); if (t && t.length < 60 && x.closest('p,li')) x.replaceWith(doc.createTextNode(t)); });
+  videoer(doc);
   // Logoer, ikoner og småbilder skal ikke blåses opp.
   Array.from(dokument.querySelectorAll('img')).forEach(function (x, i) {
     var k = kopi[i]; if (!k) return;
@@ -80,7 +103,7 @@ function lesArtikkel(dokument) {
   if (ord.length < 150) return { ok: false };
   try { bilde = new URL(bilde, base).href; } catch (e) { bilde = ''; }
   // Det første bildet løftes ut, så det kan stå ved siden av tittelen.
-  var forst = d.querySelector('img'), bildetekst = '';
+  var forst = d.querySelector('img:not([alt^="¤video"])'), bildetekst = '';
   if (forst) {
     bilde = forst.getAttribute('src'); var fig = forst.closest('figure');
     if (fig && fig.querySelectorAll('img').length === 1 && ren(fig.textContent).length < 400) { var ft = fig.querySelector('figcaption'); bildetekst = ren((ft || fig).textContent); fig.remove(); } else forst.remove();
@@ -105,9 +128,11 @@ function lesArtikkel(dokument) {
     var bq = d.createElement('blockquote'), p1 = d.createElement('p'); p1.textContent = '«' + hel + '»'; bq.appendChild(p1); if (hvem) { var na = d.createElement('footer'); na.textContent = hvem; bq.appendChild(na); } kort.appendChild(bq);
   });
   d.querySelectorAll('figcaption').forEach(function (x) { if (/foto:\s*foto:/i.test(x.textContent)) x.textContent = x.textContent.replace(/foto:\s*foto:/i, 'Foto:'); });
+  ryddMedier(d);
   var navn = ren(a.byline || '').replace(/^(av|tekst|foto|journalist):?\s+/i, ''); if (/^(TV 2 AS|NRK|VG|VOL)$/i.test(navn)) navn = '';
+  tittel = tittel.replace(/\s+[-–|]\s*$/, "");
   return { ok: true, tittel: tittel, ingress: ingress, forfatter: navn.slice(0, 120), html: d.body.innerHTML, ord: ord.split(/\s+/).length,
-    bilde: bilde, bildetekst: bildetekst };
+    bilde: bilde, bildetekst: delBildetekst(bildetekst)[0], fotograf: delBildetekst(bildetekst)[1] };
 }
 function lesHtml(html, adresse) {
   try { var d = new DOMParser().parseFromString(html, 'text/html'), b = d.createElement('base'); b.href = adresse; d.head.insertBefore(b, d.head.firstChild); return JSON.stringify(lesArtikkel(d)); } catch (e) { return JSON.stringify({ ok: false }); }
