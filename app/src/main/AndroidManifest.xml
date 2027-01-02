@@ -61,8 +61,6 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".SpillActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
-        <activity android:name=".SudokuActivity" android:exported="false" android:taskAffinity=".meny"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".KryssordActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".SkjerActivity" android:exported="false" android:taskAffinity=".meny"
@@ -77,10 +75,6 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".QuizActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
-        <activity android:name=".KabalActivity" android:exported="false" android:taskAffinity=".meny"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
-        <activity android:name=".MinneActivity" android:exported="false" android:taskAffinity=".meny"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".TaxiActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <activity android:name=".SoppelActivity" android:exported="false" android:taskAffinity=".meny"
@@ -90,12 +84,6 @@
         <activity android:name=".KlippActivity" android:exported="false" android:taskAffinity=".meny" android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
         <activity android:name=".VideoActivity" android:exported="false" android:taskAffinity=".meny"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
-        <activity android:name=".YatzyActivity" android:exported="false" android:taskAffinity=".meny"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
-        <activity android:name=".OrdActivity" android:exported="false" android:taskAffinity=".meny"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
-        <activity android:name=".PuslespillActivity" android:exported="false" android:taskAffinity=".meny"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard"/>
         <activity android:name=".HjemActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity=".meny" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>

@@ -24,7 +24,7 @@ public class HjemActivity extends MenyActivity {
     @Override protected void onCreate(Bundle b) { super.onCreate(b); overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
     @Override protected void onResume() {
-        super.onResume(); if (NyttActivity.skal(this)) hoved.postDelayed(() -> { if (KnappService.egenSkjerm == this && NyttActivity.skal(this)) til(NyttActivity.class); }, 700); hentTomming(); hentSkjer(); hentVidere(); hentDagen(); Nyheter.varm(this); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::hentVidere); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
+        super.onResume(); if (NyttActivity.skal(this)) hoved.postDelayed(() -> { if (KnappService.egenSkjerm == this && NyttActivity.skal(this)) til(NyttActivity.class); }, 700); hentTomming(); hentSkjer(); hentVidere(); hentDagen(); hentNyhet(); Nyheter.varm(this, () -> hoved.post(this::hentNyhet)); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::hentVidere); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
         if (vaer == null || SystemClock.elapsedRealtime() - vaerHentet > 15 * 60_000) bak.execute(() -> { String[] v = VaerActivity.naa(this); if (v != null) hoved.post(() -> { vaer = v; vaerHentet = SystemClock.elapsedRealtime(); tegn(); }); });
     }
     private static long skjerSjekket; private void hentSkjer() { if (skjerSjekket != 0 && SystemClock.elapsedRealtime() - skjerSjekket < 3600_000) return; skjerSjekket = SystemClock.elapsedRealtime(); bak.execute(() -> { SkjerActivity.hent(getApplicationContext()); hoved.post(() -> { if (!isDestroyed()) tegn(); }); }); }
@@ -53,7 +53,7 @@ public class HjemActivity extends MenyActivity {
 
     /** De fire knappene ved siden av «Ring familien». De står ikke under «Mer» også. */
     static List<Oppsett.Flis> paaHjem(Oppsett o) {
-        List<Oppsett.Flis> vis = new ArrayList<>(); for (String id : o.hjemFliser) for (Oppsett.Flis f : o.fliser) if (f.type.equals(id) && vis.size() < 4) vis.add(f);
+        List<Oppsett.Flis> vis = new ArrayList<>(); for (String id : o.hjemFliser) for (Oppsett.Flis f : o.fliser) if (f.type.equals(id.equals("kryssord") ? "spill" : id) /* kryssordet ligger under Spill. Oppsettet er felles med eldre versjoner, så det byttes her */ && vis.size() < 4) vis.add(f);
         for (Oppsett.Flis f : o.fliser) if (vis.size() < 4 && !vis.contains(f) && Arrays.asList("tv", "radio", "nyheter", "vaer", "video").contains(f.type)) vis.add(f); return vis;
     }
     @Override void tegn() {
@@ -67,7 +67,7 @@ public class HjemActivity extends MenyActivity {
         topp.addView(tekst(LocalTime.now(Kalender.NORGE).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), 52)); rot.addView(topp);
 
         LinearLayout midt = new LinearLayout(this); midt.setOrientation(st ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); midt.setClipChildren(false); midt.addView(stort(), st ? lp(-1, 0, 5) : lp(0, -1, 59));
-        LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setClipChildren(false); List<View> linjer = linjer(o, dag); Dagen.Dag dd = Dagen.dag(this, Dev.dag(this)); if (!dd.hendt.isEmpty()) h.addView(dagen(dd.hendt.get(0), linjer.size() > 1), lp(-1, 0, 1)); for (View l : linjer) h.addView(l, lp(-1, d(92), 0));
+        LinearLayout h = new LinearLayout(this); h.setOrientation(LinearLayout.VERTICAL); h.setClipChildren(false); List<View> linjer = linjer(o, dag); Dagen.Dag dd = Dagen.dag(this, Dev.dag(this)); boolean nytt = nyhet != null; if (nytt) h.addView(sisteNytt(), lp(-1, 0, 1)); if (!dd.hendt.isEmpty()) { if (!nytt) h.addView(dagen(dd.hendt.get(0), linjer.size() > 1), lp(-1, 0, 1)); else if (linjer.size() < 2) h.addView(dagenSmal(dd.hendt.get(0)), lp(-1, d(136), 0)); } for (View l : linjer) h.addView(l, lp(-1, d(92), 0));
         midt.addView(h, st ? new LinearLayout.LayoutParams(-1, 0, 5) : new LinearLayout.LayoutParams(0, -1, 41)); rot.addView(midt, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout ned = new LinearLayout(this); ned.setClipChildren(false); View ring = ring(st); if (st) rot.addView(ring, lp(-1, d(124), 0)); else ned.addView(ring, lp(0, -1, 2.35f));
@@ -117,7 +117,29 @@ public class HjemActivity extends MenyActivity {
     private void hentDagen() { LocalDate i = Dev.dag(this); if (i.equals(dagbildeFor) || henterDagen) return; Dagen.Dag g = Dagen.dag(this, i); if (g.hendt.isEmpty()) return; henterDagen = true; bak.execute(() -> { Bitmap b = Dagen.bilde(this, g.hendt.get(0)); hoved.post(() -> { henterDagen = false; if (b == null) return; dagbilde = b; dagbildeFor = i; tegn(); }); }); }
     private View dagen(Dagen.Hendelse x, boolean lite) {
         LinearLayout v = ark(LinearLayout.VERTICAL); v.setGravity(Gravity.CENTER_VERTICAL); if (Dev.dag(this).equals(dagbildeFor)) { Utsnitt i = new Utsnitt(this); i.setImageBitmap(dagbilde); v.addView(i, new LinearLayout.LayoutParams(-1, 0, 1)); }
-        LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.setPadding(d(26), d(12), d(22), d(14)); TextView a = tekst("På denne dagen i " + x.aar, 24), b = tekst(x.tekst, 28); a.setTextColor(0xFFA63A2E); a.setIncludeFontPadding(false); b.setMaxLines(lite ? 3 : 4); b.setLineSpacing(0, .95f); b.setPadding(0, d(5), 0, 0); if (x.tekst.length() > 62) b.setTextSize(x.tekst.length() > 95 ? 21 : 25); b.setEllipsize(TextUtils.TruncateAt.END); t.addView(a); t.addView(b); v.addView(t, new LinearLayout.LayoutParams(-1, -2)); trykk(v, () -> til(DagenActivity.class)); return v;
+        LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.setPadding(d(26), d(12), d(22), d(14)); TextView a = tekst(siden(x.aar), 24), b = tekst(x.tekst, 28); a.setTextColor(0xFFA63A2E); a.setIncludeFontPadding(false); b.setMaxLines(lite ? 3 : 4); b.setLineSpacing(0, .95f); b.setPadding(0, d(5), 0, 0); if (x.tekst.length() > 62) b.setTextSize(x.tekst.length() > 95 ? 21 : 25); b.setEllipsize(TextUtils.TruncateAt.END); t.addView(a); t.addView(b); v.addView(t, new LinearLayout.LayoutParams(-1, -2)); trykk(v, () -> til(DagenActivity.class)); return v;
+    }
+
+    private String siden(int aar) { int n = Dev.dag(this).getYear() - aar; return n < 1 ? "På denne dagen" : n == 1 ? "For ett år siden" : "For " + n + " år siden"; }
+    /** Samme hendelse som smalt kort, når nyheten har den store plassen. */
+    private View dagenSmal(Dagen.Hendelse x) {
+        LinearLayout v = ark(LinearLayout.HORIZONTAL); v.setGravity(Gravity.CENTER_VERTICAL); if (Dev.dag(this).equals(dagbildeFor)) { Utsnitt i = new Utsnitt(this); i.setImageBitmap(dagbilde); v.addView(i, new LinearLayout.LayoutParams(d(126), -1)); }
+        LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.setPadding(d(18), d(10), d(14), d(6)); TextView a = tekst(siden(x.aar), 23), b = tekst(x.tekst, 26); a.setTextColor(0xFFA63A2E); a.setIncludeFontPadding(false); b.setIncludeFontPadding(false); b.setGravity(Gravity.CENTER_VERTICAL); b.setLineSpacing(0, .88f); b.setAutoSizeTextTypeUniformWithConfiguration(18, 26, 1, android.util.TypedValue.COMPLEX_UNIT_SP); t.addView(a); t.addView(b, new LinearLayout.LayoutParams(-1, 0, 1)); v.addView(t, new LinearLayout.LayoutParams(0, -1, 1)); trykk(v, () -> til(DagenActivity.class)); return v;
+    }
+
+    // --- siste nytt: én lett sak, med tittelen på bildet
+    private static Nyheter.Sak nyhet; private static Bitmap nyhetsbilde, nyhetslogo; private boolean henterNyhet;
+    private void hentNyhet() {
+        if (henterNyhet || bak.isShutdown()) return; henterNyhet = true; bak.execute(() -> {
+            Nyheter.klargjor(this); Nyheter.Sak s = Nyheter.forHjem(this); boolean samme = s != null && nyhet != null && s.lenke.equals(nyhet.lenke); Bitmap b = s == null || samme ? null : Nyheter.kortBilde(s.bilde), l = s == null || samme || s.logo.isEmpty() ? null : Nyheter.kortBilde(s.logo);
+            hoved.post(() -> { henterNyhet = false; if (isDestroyed() || samme || s != null && b == null) return; /* uten nett beholdes den hun har */ nyhet = s; nyhetsbilde = b; nyhetslogo = l; tegn(); });
+        });
+    }
+    private View sisteNytt() {
+        Nyheter.Sak s = nyhet; FrameLayout v = new FrameLayout(this); v.setBackground(kort(this)); v.setElevation(d(5)); v.setClipToOutline(true); v.setOutlineSpotShadowColor(0x66B08060); v.setOutlineAmbientShadowColor(0x44B08060); v.setContentDescription("Siste nytt: " + s.tittel);
+        Utsnitt i = new Utsnitt(this); i.liggende = .2f; /* hodene skal med */ i.setImageBitmap(nyhetsbilde); v.addView(i, new FrameLayout.LayoutParams(-1, -1)); View skygge = new View(this); skygge.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0, 0x661C0C13, 0xF01C0C13})); v.addView(skygge, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout t = new LinearLayout(this), o = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL); t.setPadding(d(26), 0, d(24), d(18)); o.setGravity(Gravity.CENTER_VERTICAL); if (nyhetslogo != null) { ImageView l = new ImageView(this); l.setImageBitmap(nyhetslogo); l.setScaleType(ImageView.ScaleType.FIT_CENTER); l.setBackground(flate(this, Color.WHITE, 9)); l.setClipToOutline(true); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(d(38), d(38)); p.rightMargin = d(12); o.addView(l, p); }
+        TextView a = tekst("Siste nytt", 24), b = tekst(s.tittel, s.tittel.length() <= 48 ? 36 : s.tittel.length() <= 70 ? 31 : 27); a.setTextColor(Color.WHITE); b.setTextColor(Color.WHITE); a.setIncludeFontPadding(false); b.setIncludeFontPadding(false); b.setLineSpacing(0, .88f); b.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED); b.setPadding(0, d(10), 0, 0); o.addView(a); t.addView(o); t.addView(b); v.addView(t, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)); trykk(v, () -> RundeActivity.aapne(this, s)); return v;
     }
 
     // --- små linjer, bare når det gjelder noe nå. Aldri mer enn to.

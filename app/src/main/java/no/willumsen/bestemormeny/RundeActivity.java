@@ -31,7 +31,8 @@ public class RundeActivity extends Side {
     private final long start = SystemClock.elapsedRealtime(); private void tid(String hva) { if (android.util.Log.isLoggable("MenyTid", android.util.Log.DEBUG)) android.util.Log.d("MenyTid", hva + " etter " + (SystemClock.elapsedRealtime() - start) + " ms"); }
     private SharedPreferences lager() { return getSharedPreferences("runde", MODE_PRIVATE); }
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); levende++; Nyheter.klargjor(this); long na = System.currentTimeMillis(); forste = !lager().contains("siden"); siden = siden(this, na);
+        Nyheter.Sak en = rett; rett = null; if (en != null) { her = new Sted(ENKEL); her.sak = en; apnet = SystemClock.elapsedRealtime(); Bitmap alt = Nyheter.iMinnet(en.bilde); if (alt != null) bilder.put(en.lenke, alt); }
+        super.onCreate(b); levende++; Nyheter.klargjor(this); if (en != null) return; /* tegnes i onResume */ long na = System.currentTimeMillis(); forste = !lager().contains("siden"); siden = siden(this, na);
         boolean ferskt = na - Nyheter.lagret(this) < 10 * 60_000L; bak.execute(() -> {
             List<Nyheter.Sak> gamle = Nyheter.fraLager(this); if (ferskt && !gamle.isEmpty()) { lag(gamle); return; }
             if (!gamle.isEmpty()) hoved.postDelayed(() -> { if (henter) bak.execute(() -> lag(gamle)); }, 9000); // tregt nett: hun får det vi har
@@ -47,9 +48,9 @@ public class RundeActivity extends Side {
 
     /** Velger sakene. Kjøres utenfor hovedtråden. */
     private void lag(List<Nyheter.Sak> l) {
-        long fra = SystemClock.elapsedRealtime(); if (utenBilder && Dev.pa(this)) for (Nyheter.Sak s : l) { s.bilde = ""; utenBilde.add(s.lenke); } Runde.Valg valg = Runde.velg(l, siden, vist(this, l)); List<Runde.Emne> v = valg.emner; List<Nyheter.Sak> f = Runde.rekke(l); Nyheter.tid("valg av saker", fra);
+        long fra = SystemClock.elapsedRealtime(); if (utenBilder && Dev.pa(this)) for (Nyheter.Sak s : l) { s.bilde = ""; utenBilde.add(s.lenke); } Runde.Valg valg = Runde.velg(l, siden, vist(this, l)); List<Runde.Emne> v = valg.emner; List<Nyheter.Sak> f = Runde.rekke(l), topp = Runde.storste(this, l); Nyheter.tid("valg av saker", fra);
         hoved.post(() -> {
-            if (isDestroyed() || !henter) return; tid("lista klar"); henter = false; laget = System.currentTimeMillis(); lagt = SystemClock.elapsedRealtime(); flere = f;
+            if (isDestroyed() || !henter) return; tid("lista klar"); henter = false; laget = System.currentTimeMillis(); lagt = SystemClock.elapsedRealtime(); flere = f; storste = topp;
             for (int i = 0; i < v.size(); i++) if (i < valg.antall) { Plass p = new Plass(); p.emne = v.get(i); p.sak = p.emne.valgt; runde.add(p); } else reserver.add(v.get(i));
             if (rettTilLista && Dev.pa(this)) { rettTilLista = false; utenFilm(); resten(); return; } for (Plass p : new ArrayList<>(runde)) { smakebit(p); prov(p); } if (utenBilder && Dev.pa(this)) { utenFilm(); hoved.postDelayed(() -> { Sted s = new Sted(SAK); gaa(s); }, 3000); } if (her.slag == HILSEN) { tegn(); for (int ms : new int[]{2600, 6100}) hoved.postDelayed(() -> { if (!isDestroyed() && her.slag == HILSEN) tegn(); }, ms); }
         });
@@ -65,6 +66,9 @@ public class RundeActivity extends Side {
             if (ny != null) { p.sak = ny; p.bilde = null; smakebit(p); prov(p); } else { int i = igjen().indexOf(p); p.borte = true; if (her.slag == SAK && i >= 0 && i < her.nr) her.nr--; if (her.slag == HILSEN || her.slag == SAK) tegn(); }
         });
     }
+    /** Åpner én sak rett fra hjemskjermen. Tilbake går hjem igjen. */
+    static void aapne(Context c, Nyheter.Sak s) { rett = s; c.startActivity(new Intent(c, RundeActivity.class)); }
+    private static Nyheter.Sak rett;
     static boolean rettTilLista, utenBilder; // bare testnettbrettet, se Verktoy
     private static int levende; // en ny side kan være startet før den gamle er borte
     private final Set<String> provd = new HashSet<>();
@@ -208,16 +212,16 @@ public class RundeActivity extends Side {
     }
 
     // --- alt det andre, som en avis hun blar i
-    private static final int ARK = 0xFFFFF9F2, LINJE = 0xFFD9C6B8, KANT = 44, TOPP = 136, BUNN = 122, LUFT = 40, PER_SIDE = 4; private Blaing avis; private List<Nyheter.Sak> delt; private final List<Oppslag> sider = new ArrayList<>();
+    private static final int ARK = 0xFFFFF9F2, LINJE = 0xFFD9C6B8, KANT = 44, TOPP = 136, BUNN = 122, LUFT = 40, PER_SIDE = 4; private Blaing avis; private List<Nyheter.Sak> delt, storste = Collections.emptyList(); private final List<Oppslag> sider = new ArrayList<>();
     /** En side i avisa. Den første saken er hovedsaken. */
     private record Oppslag(List<Nyheter.Sak> saker, String tittel) { }
     private String bolk(Nyheter.Sak s) { return nettopp.contains(s.lenke) || Runde.politikk(s) ? del(s) : ""; }
     /** Fire saker per side, alltid med samme oppsett, så hun vet hvor hun skal se. Sidene går fra nyest til eldst, og en lett sak med bilde blir hovedsaken på siden. */
     private void del() {
-        if (delt == flere) return; delt = flere; sider.clear();
+        if (delt == flere) return; delt = flere; sider.clear(); List<Nyheter.Sak> flere = new ArrayList<>(this.flere); Nyheter.Sak forside = null; for (Nyheter.Sak s : storste) if (flere.contains(s) && !nettopp.contains(s.lenke)) { forside = s; break; } if (forside != null) { flere.remove(forside); flere.add(0, forside); } // den største saken åpner avisa, resten er nyest først
         for (int i = 0; i < flere.size(); ) {
-            String b = bolk(flere.get(i)); int igjen = 1; while (igjen <= PER_SIDE + 1 && i + igjen < flere.size() && bolk(flere.get(i + igjen)).equals(b)) igjen++; int n = igjen == PER_SIDE + 1 ? PER_SIDE - 1 : Math.min(igjen, PER_SIDE); // aldri én sak alene til slutt
-            List<Nyheter.Sak> l = new ArrayList<>(flere.subList(i, i + n)); i += n; String fra = del(l.get(0)), til = del(l.get(n - 1)), tittel = fra.equals(til) ? fra : fra.replaceAll(" \\d.*", "") + " og " + til.replaceAll(" \\d.*", "").toLowerCase(new Locale("nb", "NO")); Nyheter.Sak h = hovedsak(l); l.remove(h); l.add(0, h); sider.add(new Oppslag(l, tittel));
+            String b = i == 0 && forside != null ? "" : bolk(flere.get(i)); int igjen = 1; while (igjen <= PER_SIDE + 1 && i + igjen < flere.size() && bolk(flere.get(i + igjen)).equals(b)) igjen++; int n = igjen == PER_SIDE + 1 ? PER_SIDE - 1 : Math.min(igjen, PER_SIDE); // aldri én sak alene til slutt
+            List<Nyheter.Sak> l = new ArrayList<>(flere.subList(i, i + n)); i += n; String fra = del(l.get(0)), til = del(l.get(n - 1)), tittel = fra.equals(til) ? fra : fra.replaceAll(" \\d.*", "") + " og " + til.replaceAll(" \\d.*", "").toLowerCase(new Locale("nb", "NO")); Nyheter.Sak h = l.get(0) == forside ? forside : hovedsak(l); l.remove(h); l.add(0, h); sider.add(new Oppslag(l, tittel));
         }
     }
     /** Den nyeste lette saken med bilde, ellers en med bilde, ellers den nyeste. */

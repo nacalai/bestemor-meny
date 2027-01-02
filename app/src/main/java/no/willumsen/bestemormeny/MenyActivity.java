@@ -46,7 +46,7 @@ public class MenyActivity extends Skjerm {
         Oppsett o = Oppsett.les(this);
         minutter = o.tilbakeEtterMin;
         List<Oppsett.Flis> vis = new ArrayList<>();
-        for (Oppsett.Flis f : o.fliser) if (o.egetHjem && HjemActivity.paaHjem(o).contains(f)) continue; // står allerede på hjemskjermen
+        for (Oppsett.Flis f : o.fliser) if (o.egetHjem && (f.type.equals("kryssord") || HjemActivity.paaHjem(o).contains(f))) continue; // står allerede på hjemskjermen, kryssordet under Spill
             else if (!f.type.equals("sted") || Sted.noen(this)) // vises bare når noen deler
             if (f.type.equals("taxi") && (Lokalt.les(this).optString("telefon").isEmpty() || Lokalt.les(this).optString("adresse").isEmpty())) continue; // vises først når den er satt opp
             else if (f.type.equals("soppel") && Lokalt.les(this).optString("adresse").isEmpty()) continue;

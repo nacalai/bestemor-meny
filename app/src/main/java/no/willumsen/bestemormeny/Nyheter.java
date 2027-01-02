@@ -82,7 +82,7 @@ final class Nyheter {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i); Sak s = new Sak();
                 s.tittel = o.getString("t"); s.lenke = o.getString("l"); s.kilde = o.getString("k"); s.bilde = ekte(o.getString("b")); s.tid = o.getLong("d"); s.abonnement = o.optBoolean("a"); s.logo = o.optString("g"); s.gruppe = o.optString("r"); s.ingress = o.optString("i"); s.plass = o.optInt("p", 50);
-                if (!s.abonnement && c.getSharedPreferences("laste", Context.MODE_PRIVATE).getBoolean(s.lenke, false)) continue;
+                if (!s.abonnement && c.getSharedPreferences("laste", Context.MODE_PRIVATE).getBoolean(s.lenke, false) || Runde.sport(s)) continue;
                 r.add(s);
             }
         } catch (IOException | JSONException ignorert) { }
@@ -90,15 +90,17 @@ final class Nyheter {
     }
 
     static void tid(String hva, long fra) { if (android.util.Log.isLoggable("MenyTid", android.util.Log.DEBUG)) android.util.Log.d("MenyTid", "  " + hva + " tok " + (android.os.SystemClock.elapsedRealtime() - fra) + " ms, etter start"); }
+    /** Saken på hjemskjermen: den største akkurat nå som hun ikke har lest. Mangler den bilde, letes det på selve siden. */
+    static Sak forHjem(Context c) { for (Sak s : Runde.storste(c, fraLager(c))) if (!s.bilde.isEmpty() || !finnBilde(s).isEmpty()) return s; return null; }
     private static java.util.concurrent.FutureTask<List<Sak>> pagar;
     /** Én henting om gangen. Er en alt i gang fra hjemskjermen, får nyhetssiden svaret fra den. */
     static java.util.concurrent.Future<List<Sak>> felles(Context x) {
         Context c = x.getApplicationContext(); synchronized (Nyheter.class) { if (pagar == null || pagar.isDone()) { pagar = new java.util.concurrent.FutureTask<>(() -> hent(c, Oppsett.les(c).kilder, d -> { })); new Thread(pagar, "nyheter").start(); } return pagar; }
     }
     /** Gjør nyhetene klare mens hun er på hjemskjermen: lista og bildene til de første sakene. Ikke når lista alt er fersk. */
-    static void varm(Context x) {
+    static void varm(Context x, Runnable ferdig) {
         Context c = x.getApplicationContext(); if (System.currentTimeMillis() - lagret(c) < FERSK_MS) return; java.util.concurrent.Future<List<Sak>> f = felles(c);
-        new Thread(() -> { try { for (Sak s : RundeActivity.forste(c, f.get(), VARME_BILDER)) if (!s.bilde.isEmpty()) bilde(s.bilde, 800); } catch (InterruptedException | java.util.concurrent.ExecutionException e) { android.util.Log.i("Meny", "Nyhetene ble ikke klare på forhånd"); } }, "nyhetsbilder").start();
+        new Thread(() -> { try { f.get(); ferdig.run(); for (Sak s : RundeActivity.forste(c, f.get(), VARME_BILDER)) if (!s.bilde.isEmpty()) bilde(s.bilde, 800); } catch (InterruptedException | java.util.concurrent.ExecutionException e) { android.util.Log.i("Meny", "Nyhetene ble ikke klare på forhånd"); } }, "nyhetsbilder").start();
     }
 
     /** Henter alle kildene. En avis som er nede, stopper ikke de andre. */
@@ -119,7 +121,7 @@ final class Nyheter {
         // Eldre saker beholdes i tre døgn, så det alltid er mer å bla i.
         Set<String> navn = new HashSet<>(); for (Oppsett.Kilde k : kilder) navn.add(k.navn);
         for (Sak s : gamle) if (navn.contains(s.kilde) && System.currentTimeMillis() - s.tid < 3 * 86_400_000L) alle.putIfAbsent(s.lenke, s);
-        List<Sak> sortert = new ArrayList<>(alle.values());
+        List<Sak> sortert = new ArrayList<>(alle.values()); sortert.removeIf(Runde::sport);
         sortert.sort((x, y) -> Long.compare(y.tid, x.tid));
         if (sortert.size() > 300) sortert = new ArrayList<>(sortert.subList(0, 300));
         if (gamle.isEmpty()) { // første gang: vis det som er klart, mens resten sjekkes

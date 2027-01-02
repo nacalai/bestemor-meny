@@ -1,5 +1,6 @@
 package no.willumsen.bestemormeny;
 
+import android.content.Context;
 import java.util.*;
 import java.util.regex.*;
 
@@ -21,6 +22,13 @@ final class Runde {
     /** Store øyeblikk. De står ofte i bare én avis, og ville ellers druknet i det alle skriver om. */
     private static final Pattern STORT = Pattern.compile("(?i)(\\bverdensmester|\\b(vm|ol|em)-gull|\\b(vant|vinner|tok|tar) (vm|ol|em|gull|verdenscupen)\\b|olympisk mester|verdensrekord|historisk (seier|gull|triumf)|nobelpris|kongebryllup|kongelig baby)");
     static boolean stort(Nyheter.Sak s) { return STORT.matcher(alt(s)).find(); }
+    /** Sport. Hun er ikke interessert, så den tas bort overalt. Bare de store øyeblikkene og det som hender de mest kjente i livet, slipper gjennom. */
+    private static final Pattern SPORT = Pattern.compile("(?i)(\\b(fotball|håndball|langrenn|skiskyt|skisport|skihopp|hopprenn|hoppuka|hopper(en|ne)\\b|alpin(t|ist)|skirenn|tour de ski|verdenscup|premier league|champions league|europa league|eliteserie|toppserien|obos|la liga|bundesliga|landslag|glimt\\b|målscorer|midtstopper|keeper|hovedtrener|landslagstrener|treneren\\b|tidligere trener|midtbanespiller|overgangsvindu|formel 1|tennis|golf\\b|friidrett|ishockey|sykkelritt|sjakk|pallplass|\\p{L}*-(vm|em|ol)\\b|(vm|em|ol)-|(vm|em|ol)\\b)|bodø/glimt)");
+    private static final String KJENTE = "(haaland|carlsen|klæbo|warholm|ødegaard|ingebrigtsen|hegerberg|svindal|ruud|hovland|johaug|bjørgen|kilde|mclaughlin|landslaget|norge\\b)", HENDT = "(\\p{L}*rekord|historisk|verdensmester|olympisk|gull\\b|medalje|(vunnet|vant|vinner|klar(e|t)? for|kvalifisert) \\p{L}*-?(vm|em|ol)\\b|(vm|em|ol)-(gull|finale|klar|tittel)|ballon d|bli(r|tt)? (far|mor|foreldre|pappa|mamma)|gifte|gift\\b|bryllup|forlov|baby|legger opp|gir seg)";
+    private static final Pattern STOR_SPORT = Pattern.compile("(?i)(\\b" + KJENTE + ".*\\b" + HENDT + "|\\b" + HENDT + ".*\\b" + KJENTE + ")");
+    static boolean sport(Nyheter.Sak s) {
+        boolean er = s.kilde.contains("Sport") || s.lenke.contains("/sport/") || SPORT.matcher(lokal(s) ? s.tittel : alt(s)).find(); return er && !STORT.matcher(s.tittel).find() && !STOR_SPORT.matcher(s.tittel).find();
+    }
     private static final Pattern LYST = Pattern.compile("(?i)(\\b(19[0-8]\\d)\\b|historie|gamle dager|minne[rs]?\\b|jubile|bursdag|fyller \\d|gull|vant|vinner|seier|fest|konsert|musikk|sang|kor\\b|revy|humor|latter|glede|glad|smil|lykke|drøm|kjærlighet|bryllup|baby|barnehage|skole|hund|katt|valp|hest|sau|lam\\b|kalv|fjøs|bonde|gård|hytte|fiske|ørn|hval|rein|elg|nordlys|vår\\b|sol|snø|tradisjon|oppskrift|baker|kake|strikk|håndarbeid|frivillig|hjelper|dugnad|gave|overrask|opplevelse|eventyr|reise|besøk)");
     /** Ikke egentlige nyheter: konkurranser, direktesendinger, boligsalg, tips og reklame. */
     private static final Pattern VEKK = Pattern.compile("(?i)(^siste\\b|siste nytt|^direkte|quiz|dødsannonse|kjøpt for|solgt for|\\bodds\\b|tippe|rabatt|annonsør|podkast|podcast|^se (video|bilde)|horoskop|kryssord|minutt for minutt)");
@@ -34,6 +42,23 @@ final class Runde {
     private static String stamme(String o) { return o.length() > 6 ? o.substring(0, 6) : o; }
     static boolean lokal(Nyheter.Sak s) { return s.kilde.equals("VOL") || s.kilde.contains("Vesterålen"); }
     static boolean tungt(Nyheter.Sak s) { return TUNGT.matcher(alt(s)).find(); }
+
+    private static final long FORSIDE_MS = 24 * TIME; private static final double PER_HUS = 3, PER_SAK = .5, TOPP = 2.5, PER_PLASS = .25, LOKALT = 1.5, PER_TIME = .12, STORT_PLUSS = 5;
+    /** NRK og NRK Nordland er samme hus, og det samme er de tre fra TV 2. */
+    private static String hus(Nyheter.Sak s) { return s.kilde.startsWith("NRK") ? "NRK" : s.kilde.startsWith("TV 2") ? "TV 2" : s.kilde; }
+    /**
+     * De største sakene akkurat nå, størst først, én per tema. Teller hvor mange mediehus som skriver om det, hvor høyt de har det, og hvor nytt det er.
+     * Det som skjer i Vesterålen får et påslag, ellers ville riksavisene alltid vunnet. Alvorlige saker er med, for det er de ofte når de er størst.
+     */
+    static List<Nyheter.Sak> storste(Context c, List<Nyheter.Sak> alle) {
+        long na = System.currentTimeMillis(); List<Nyheter.Sak> l = new ArrayList<>(); for (Nyheter.Sak s : alle) if (na - s.tid < FORSIDE_MS && !s.abonnement && !VEKK.matcher(s.tittel).find()) l.add(s); Map<Nyheter.Sak, Double> poeng = new LinkedHashMap<>();
+        for (Emne e : emner(l)) {
+            Set<String> hus = new HashSet<>(); long nyest = 0; int plass = 99; boolean lokalt = false, sett = false, stort = false; Nyheter.Sak v = e.valgt; for (Nyheter.Sak s : e.saker) { hus.add(hus(s)); nyest = Math.max(nyest, s.tid); plass = Math.min(plass, s.plass); lokalt |= lokal(s); stort |= stort(s); sett |= Nyheter.lest(c, s.lenke); }
+            if (sett || v == null) continue; double p = PER_HUS * (hus.size() - 1) + PER_SAK * Math.min(4, e.saker.size() - 1) + Math.max(0, TOPP - PER_PLASS * plass) + (lokalt ? LOKALT : 0) + (stort ? STORT_PLUSS : 0) - PER_TIME * (na - nyest) / TIME; poeng.put(v, p);
+            if (android.util.Log.isLoggable("MenyTid", android.util.Log.DEBUG) && p > 2) android.util.Log.d("MenyTid", String.format(Locale.ROOT, "  størst %.1f, %d hus, %d saker, plass %d: %s", p, hus.size(), e.saker.size(), plass, v.tittel));
+        }
+        List<Nyheter.Sak> r = new ArrayList<>(poeng.keySet()); r.sort((a, b) -> Double.compare(poeng.get(b), poeng.get(a))); return r;
+    }
 
     /** Samler saker om det samme: samme egennavn som går igjen i flere saker, eller mange like, sjeldne ord. */
     static List<Emne> emner(List<Nyheter.Sak> saker) {
