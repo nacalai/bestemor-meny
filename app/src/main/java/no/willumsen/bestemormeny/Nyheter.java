@@ -17,7 +17,7 @@ import org.xmlpull.v1.*;
 /** Leser RSS fra avisene og slår dem sammen, nyeste først. Siste liste lagres, så siden aldri står tom. */
 final class Nyheter {
     static final class Sak { String tittel, lenke, kilde, bilde = "", gruppe = "", logo = "", ingress = ""; int plass; volatile boolean sjekketBilde; long tid; boolean abonnement; }
-    private static final int MAKS = 160;
+    private static final int MAKS = 160; private static final long KILDE_MS = 7000, FERSK_MS = 10 * 60_000L; private static final int VARME_BILDER = 6;
 
     static byte[] last(String adr, int maks) throws IOException {
         HttpURLConnection h = (HttpURLConnection) new URL(adr).openConnection();
@@ -46,9 +46,9 @@ final class Nyheter {
             if (n.equals("item")) { s = new Sak(); s.kilde = kilde; bredde = 0; continue; }
             if (s == null) continue;
             switch (n) {
-                case "title": s.tittel = Html.fromHtml(p.nextText(), Html.FROM_HTML_MODE_LEGACY).toString().trim(); break;
+                case "title": s.tittel = ren(p.nextText()); break;
                 case "link": s.lenke = p.nextText().trim().replaceFirst("^http:", "https:").replaceFirst("[?&]utm_medium=rss$", ""); break;
-                case "description": s.ingress = Html.fromHtml(p.nextText(), Html.FROM_HTML_MODE_LEGACY).toString().replaceAll("\\s+", " ").trim(); if (s.ingress.length() > 300) s.ingress = s.ingress.substring(0, 300); break;
+                case "description": s.ingress = LUFT.matcher(ren(p.nextText())).replaceAll(" ").trim(); if (s.ingress.length() > 300) s.ingress = s.ingress.substring(0, 300); break;
                 case "pubDate": s.tid = dato(p.nextText().trim()); break;
                 case "enclosure": case "media:content": case "media:thumbnail": {
                     String u = p.getAttributeValue(null, "url"), type = p.getAttributeValue(null, "type");
@@ -62,7 +62,11 @@ final class Nyheter {
         }
         return r;
     }
+    private static final java.util.regex.Pattern KODE = java.util.regex.Pattern.compile("<[^>]*>"), LUFT = java.util.regex.Pattern.compile("\\s+");
+    /** Html.fromHtml er treg, og brukes bare når teksten har tegnkoder. Ellers tok det opptil to sekunder å lese listene. */
+    private static String ren(String s) { if (s.indexOf('<') >= 0) s = KODE.matcher(s).replaceAll(" "); return (s.indexOf('&') >= 0 ? Html.fromHtml(s, Html.FROM_HTML_MODE_LEGACY).toString() : s).trim(); }
     private static long dato(String s) {
+        try { return java.time.ZonedDateTime.parse(s, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli(); } catch (java.time.DateTimeException ignorert) { } // det vanlige, og mye raskere enn de under
         for (String f : new String[]{"EEE, dd MMM yyyy HH:mm:ss zzz", "EEE, dd MMM yyyy HH:mm:ss Z", "yyyy-MM-dd'T'HH:mm:ssXXX"})
             try { return Objects.requireNonNull(new SimpleDateFormat(f, Locale.ENGLISH).parse(s)).getTime(); } catch (ParseException ignorert) { }
         return 0;
@@ -85,13 +89,31 @@ final class Nyheter {
         return r;
     }
 
+    static void tid(String hva, long fra) { if (android.util.Log.isLoggable("MenyTid", android.util.Log.DEBUG)) android.util.Log.d("MenyTid", "  " + hva + " tok " + (android.os.SystemClock.elapsedRealtime() - fra) + " ms, etter start"); }
+    private static java.util.concurrent.FutureTask<List<Sak>> pagar;
+    /** Én henting om gangen. Er en alt i gang fra hjemskjermen, får nyhetssiden svaret fra den. */
+    static java.util.concurrent.Future<List<Sak>> felles(Context x) {
+        Context c = x.getApplicationContext(); synchronized (Nyheter.class) { if (pagar == null || pagar.isDone()) { pagar = new java.util.concurrent.FutureTask<>(() -> hent(c, Oppsett.les(c).kilder, d -> { })); new Thread(pagar, "nyheter").start(); } return pagar; }
+    }
+    /** Gjør nyhetene klare mens hun er på hjemskjermen: lista og bildene til de første sakene. Ikke når lista alt er fersk. */
+    static void varm(Context x) {
+        Context c = x.getApplicationContext(); if (System.currentTimeMillis() - lagret(c) < FERSK_MS) return; java.util.concurrent.Future<List<Sak>> f = felles(c);
+        new Thread(() -> { try { for (Sak s : RundeActivity.forste(c, f.get(), VARME_BILDER)) if (!s.bilde.isEmpty()) bilde(s.bilde, 800); } catch (InterruptedException | java.util.concurrent.ExecutionException e) { android.util.Log.i("Meny", "Nyhetene ble ikke klare på forhånd"); } }, "nyhetsbilder").start();
+    }
+
     /** Henter alle kildene. En avis som er nede, stopper ikke de andre. */
     static List<Sak> hent(Context c, List<Oppsett.Kilde> kilder, java.util.function.Consumer<List<Sak>> underveis) {
         Map<String, Sak> alle = new LinkedHashMap<>();
-        for (Oppsett.Kilde k : kilder) {
-            try { for (Sak s : tolk(new ByteArrayInputStream(last(k.adresse, 3_000_000)), k.navn)) { s.gruppe = k.gruppe; s.logo = k.logo; s.abonnement = k.abonnement; alle.putIfAbsent(s.lenke, s); } }
-            catch (Exception e) { android.util.Log.w("Meny", "Nyhetskilden " + k.navn + " svarte ikke: " + e.getMessage()); }
+        // Alle avisene samtidig. En som er treg, får ikke holde igjen de andre: sakene hennes kommer med neste gang.
+        java.util.concurrent.ExecutorService e = java.util.concurrent.Executors.newFixedThreadPool(Math.max(1, kilder.size())); List<java.util.concurrent.Future<List<Sak>>> svar = new ArrayList<>(); long frist = android.os.SystemClock.elapsedRealtime() + KILDE_MS;
+        long fra = android.os.SystemClock.elapsedRealtime(); for (Oppsett.Kilde k : kilder) svar.add(e.submit(() -> { byte[] b = last(k.adresse, 3_000_000); tid(k.navn + " hentet, " + b.length / 1024 + " kB,", fra); List<Sak> l = tolk(new ByteArrayInputStream(b), k.navn); tid(k.navn + " lest", fra); return l; }));
+        for (int i = 0; i < kilder.size(); i++) {
+            Oppsett.Kilde k = kilder.get(i);
+            try { for (Sak s : svar.get(i).get(Math.max(1, frist - android.os.SystemClock.elapsedRealtime()), java.util.concurrent.TimeUnit.MILLISECONDS)) { s.gruppe = k.gruppe; s.logo = k.logo; s.abonnement = k.abonnement; alle.putIfAbsent(s.lenke, s); } }
+            catch (InterruptedException x) { Thread.currentThread().interrupt(); break; }
+            catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException x) { android.util.Log.w("Meny", "Nyhetskilden " + k.navn + " svarte ikke: " + x); }
         }
+        e.shutdownNow();
         List<Sak> gamle = fraLager(c);
         if (alle.isEmpty()) return gamle;
         // Eldre saker beholdes i tre døgn, så det alltid er mer å bla i.
@@ -104,7 +126,7 @@ final class Nyheter {
             List<Sak> klare = new ArrayList<>(); for (Sak s : sortert) if (!maaSjekkes(s)) klare.add(s);
             underveis.accept(flett(klare));
         }
-        List<Sak> r = flett(utenLaste(c, sortert));
+        long fra2 = android.os.SystemClock.elapsedRealtime(); List<Sak> r = flett(utenLaste(c, sortert)); tid("sjekk av låste saker", fra2);
         if (r.isEmpty()) return gamle;
         try {
             JSONArray a = new JSONArray();

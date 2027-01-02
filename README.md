@@ -112,7 +112,8 @@ Fly, helikopter og Hurtigruta som er så nær at hun kunne hørt eller sett dem,
 
 - **Fly:** [adsb.lol](https://adsb.lol), med [adsb.fi](https://adsb.fi) i reserve. Rute og eier fra [adsbdb](https://www.adsbdb.com). Alle fly og helikoptre er ikke med.
 - **Skip:** tidene fra Entur, og posisjonen fra [Kystverkets åpne AIS-strøm](https://www.kystverket.no/en/sea-transport-and-ports/ais/access-to-ais-data/) (NLOD). Skipet vises først når det faktisk er på vei inn. Den kobler seg til i korte støt.
-- **Kart:** © Kartverket. **Bilder:** Wikimedia Commons, med fotograf og lisens i `assets/naer/bilder.tsv`. De er gjort mindre.
+- **Kart:** © Kartverket. **Bilder:** Wikimedia Commons, med fotograf og lisens i `assets/naer/bilder.tsv`. De er gjort mindre. Lunden i quizen: Richard Bartz, CC BY-SA 3.0, beskåret.
+- **Quizen:** kart fra [Natural Earth](https://www.naturalearthdata.com) og Kartverket (CC BY 4.0), flagg fra flagcdn.com, og lydeffekter av opptak fra [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0). Bilder og naturlyder hentes fra Wikimedia Commons når de vises.
 
 ## Skjer på Sortland
 

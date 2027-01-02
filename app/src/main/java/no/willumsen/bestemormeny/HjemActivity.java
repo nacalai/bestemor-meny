@@ -24,7 +24,7 @@ public class HjemActivity extends MenyActivity {
     @Override protected void onCreate(Bundle b) { super.onCreate(b); overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); }
     @Override protected void onResume() {
-        super.onResume(); if (NyttActivity.skal(this)) hoved.postDelayed(() -> { if (KnappService.egenSkjerm == this && NyttActivity.skal(this)) til(NyttActivity.class); }, 700); hentTomming(); hentSkjer(); hentVidere(); hentDagen(); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::hentVidere); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
+        super.onResume(); if (NyttActivity.skal(this)) hoved.postDelayed(() -> { if (KnappService.egenSkjerm == this && NyttActivity.skal(this)) til(NyttActivity.class); }, 700); hentTomming(); hentSkjer(); hentVidere(); hentDagen(); Nyheter.varm(this); bak.execute(() -> { if (Nrk.finnNeste(this)) hoved.post(this::hentVidere); }); hoved.removeCallbacks(minutt); hoved.postDelayed(minutt, 60_000 - System.currentTimeMillis() % 60_000);
         if (vaer == null || SystemClock.elapsedRealtime() - vaerHentet > 15 * 60_000) bak.execute(() -> { String[] v = VaerActivity.naa(this); if (v != null) hoved.post(() -> { vaer = v; vaerHentet = SystemClock.elapsedRealtime(); tegn(); }); });
     }
     private static long skjerSjekket; private void hentSkjer() { if (skjerSjekket != 0 && SystemClock.elapsedRealtime() - skjerSjekket < 3600_000) return; skjerSjekket = SystemClock.elapsedRealtime(); bak.execute(() -> { SkjerActivity.hent(getApplicationContext()); hoved.post(() -> { if (!isDestroyed()) tegn(); }); }); }

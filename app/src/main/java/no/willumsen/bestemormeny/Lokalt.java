@@ -24,6 +24,8 @@ final class Lokalt {
         if (inn.has("kvalitet")) { String n = inn.getString("kvalitet"); if (n.matches("|360|540|720")) ut.put("kvalitet", n); }
         if (inn.has("ytNokkel")) { String n = inn.getString("ytNokkel").trim(); if (n.isEmpty() || n.matches("[A-Za-z0-9_-]{30,60}")) ut.put("ytNokkel", n); }
         if (inn.has("kiNokkel")) { String n = inn.getString("kiNokkel").trim(); if (n.isEmpty() || n.matches("sk-ant-[A-Za-z0-9_-]{20,200}")) ut.put("kiNokkel", n); }
+        if (inn.has("ankomst")) { JSONObject a = inn.getJSONObject("ankomst"); String n = kutt(a.optString("navn"), 20), ip = a.optString("ip").trim(); if (a.length() == 0) ut.remove("ankomst"); else if (!n.isEmpty() && ip.matches("(10|192\\.168|172\\.(1[6-9]|2\\d|3[01]))(\\.\\d{1,3}){2,3}") && ip.split("\\.").length == 4) ut.put("ankomst", new JSONObject().put("navn", n).put("ip", ip)); } // mobilen som gir dørvarsel, se Ankomst
+        if (inn.has("quiz")) { JSONArray a = inn.getJSONArray("quiz"), r = new JSONArray(); for (int i = 0; i < Math.min(200, a.length()); i++) { String l = kutt(a.getString(i), 400); if (l.split("\\|", -1).length == 7) r.put(l); } ut.put("quiz", r); } // familiespørsmål, se QuizBank
         if (inn.has("varsel")) { String n = inn.getString("varsel").trim(); if (n.isEmpty() || n.matches("https://[a-z0-9.-]{4,80}/api/webhook/[A-Za-z0-9_-]{20,100}")) ut.put("varsel", n); } // hemmelig adresse for livstegn, se Vakt
         for (String k : new String[]{"sjakk", "sjakkNavn"}) if (inn.has(k)) { ut.put(k, kutt(inn.getString(k), 40)); new File(c.getCacheDir(), "sjakk2.json").delete(); }
         if (!gammel.equals(ut.optString("adresse"))) { ut.remove("tommeId"); new File(c.getCacheDir(), "tomming.json").delete(); }

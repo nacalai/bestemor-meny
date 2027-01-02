@@ -71,13 +71,8 @@ final class Runde {
         List<Emne> rest = new ArrayList<>(naer); rest.addAll(nord); rest.addAll(land); rest.sort((a, b) -> Double.compare(b.poeng, a.poeng)); while (r.size() < plass && ta(r, rest, 2)) { }
         if (slutt != null) r.add(slutt); Valg v = new Valg(); v.antall = r.size(); r.addAll(rest.subList(0, Math.min(8, rest.size()))); v.emner = r; return v;
     }
-    /** «Flere nyheter»: alt er med, men politikken ligger til slutt. */
-    static List<Nyheter.Sak> rekke(List<Nyheter.Sak> alle) { List<Nyheter.Sak> a = new ArrayList<>(), b = new ArrayList<>(); for (Nyheter.Sak s : alle) (politikk(s) ? b : a).add(s); List<Nyheter.Sak> r = spredt(a); r.addAll(spredt(b)); return r; }
-    /** Alle sakene i samme rekkefølge, men saker som ligner, får minst seks andre imellom så langt det går. */
-    static List<Nyheter.Sak> spredt(List<Nyheter.Sak> alle) {
-        Map<Nyheter.Sak, Emne> hos = new HashMap<>(); for (Emne e : emner(alle)) for (Nyheter.Sak s : e.saker) hos.put(s, e); List<Nyheter.Sak> igjen = new LinkedList<>(alle), r = new ArrayList<>(); ArrayDeque<Emne> siste = new ArrayDeque<>();
-        while (!igjen.isEmpty()) { Nyheter.Sak v = null; for (Nyheter.Sak s : igjen) if (!siste.contains(hos.get(s))) { v = s; break; } if (v == null) v = igjen.get(0); igjen.remove(v); r.add(v); siste.add(hos.get(v)); if (siste.size() > 6) siste.poll(); } return r;
-    }
+    /** «Flere nyheter»: det nyeste først. Rikspolitikken ligger for seg selv til slutt, også den med det nyeste først. */
+    static List<Nyheter.Sak> rekke(List<Nyheter.Sak> alle) { List<Nyheter.Sak> r = new ArrayList<>(alle); r.sort(Comparator.comparing((Nyheter.Sak s) -> politikk(s)).thenComparing(s -> -s.tid)); return r; }
     private static int fra(List<Emne> r, String kilde) { int n = 0; for (Emne x : r) if (x.valgt.kilde.equals(kilde)) n++; return n; }
     /** Tar den første som ikke gir flere enn så mange tunge saker, og ikke for mange fra samme avis. */
     private static boolean ta(List<Emne> r, List<Emne> fra, int tunge) { int har = 0; for (Emne x : r) if (x.tungt) har++; for (Emne x : fra) if ((!x.tungt || har < tunge) && fra(r, x.valgt.kilde) < MAKS_PER_KILDE) { r.add(x); fra.remove(x); return true; } return false; }

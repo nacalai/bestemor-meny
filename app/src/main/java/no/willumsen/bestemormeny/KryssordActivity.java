@@ -88,7 +88,7 @@ public class KryssordActivity extends Side {
         return k;
     }
     /** Konfetti som drysser ned én gang, bak teksten. */
-    private static final class Konfetti extends View {
+    static final class Konfetti extends View {
         private static final int BITER = 46; private static final long VARER = 3200; private static final int[] FARGER = {0xFFFF6B57, 0xFFF5B841, 0xFF2F6B45, 0xFF8EC5E8};
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final float[][] bit = new float[BITER][4]; private long fra; Konfetti(Context c) { super(c); Random r = new Random(); for (float[] b : bit) for (int i = 0; i < b.length; i++) b[i] = r.nextFloat(); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); }
         @Override protected void onDraw(Canvas c) {
