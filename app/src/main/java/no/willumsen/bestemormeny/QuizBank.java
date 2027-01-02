@@ -5,6 +5,7 @@ import android.net.*;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
+import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
@@ -20,7 +21,11 @@ final class QuizBank {
     static final class Sporsmal {
         String type, tema, arg, tekst, fakta; final List<String> svar = new ArrayList<>(); // det første er riktig
         volatile int klar; volatile String adresse; // 0 = ikke hentet, 1 = klar, -1 = virker ikke
-        String id() { List<String> a = new ArrayList<>(svar); Collections.sort(a); return type + arg + tekst + a; } /* «Hvilket land er størst?» finnes med mange ulike svar */ String rett() { return svar.get(0); }
+        String id() { if (!siden().isEmpty()) return type + arg + tekst; /* svaret endrer seg fra år til år */ List<String> a = new ArrayList<>(svar); Collections.sort(a); return type + arg + tekst + a; } /* «Hvilket land er størst?» finnes med mange ulike svar */ String rett() { return svar.get(0); }
+        /** Datoen i «Hvor lenge er det siden …?», ellers tom. */
+        String siden() { return arg.startsWith("siden:") ? arg.substring(6) : ""; }
+        /** Må regne: god tid, og ingen bonus for å skynde seg. */
+        boolean rolig() { return tema.equals("Hoderegning"); }
         boolean lokal; // lyden eller bildene følger med appen
         /** Må hentes fra nettet. */
         boolean nett() { return !lokal && seHor(); }
@@ -35,7 +40,9 @@ final class QuizBank {
     }
     private static final ExecutorService bak = Executors.newFixedThreadPool(2);
 
-    private static Sporsmal les(String[] p) { Sporsmal s = new Sporsmal(); s.type = p[0]; s.tema = p[1]; s.arg = p[2]; s.tekst = p[3]; for (int i = 4; i < 7; i++) if (!p[i].isEmpty()) s.svar.add(p[i]); s.fakta = p[7]; return s; }
+    private static Sporsmal les(String[] p) { Sporsmal s = new Sporsmal(); s.type = p[0]; s.tema = p[1]; s.arg = p[2]; s.tekst = p[3]; for (int i = 4; i < 7; i++) if (!p[i].isEmpty()) s.svar.add(p[i]); s.fakta = p[7]; if (!s.siden().isEmpty()) regnUt(s, LocalDate.now(Kalender.NORGE)); return s; }
+    /** I fila står bare hvor mange år hvert svar bommer med. Det riktige er hele år fra datoen til i dag. */
+    static void regnUt(Sporsmal s, LocalDate idag) { int n = Period.between(LocalDate.parse(s.siden()), idag).getYears(); s.svar.replaceAll(x -> (n + Integer.parseInt(x)) + " år"); }
     static List<Sporsmal> alle(Context c) throws IOException {
         List<Sporsmal> r = new ArrayList<>(3000); try (BufferedReader b = new BufferedReader(new InputStreamReader(c.getAssets().open("quiz-alle.tsv"), StandardCharsets.UTF_8))) { for (String l; (l = b.readLine()) != null; ) { String[] p = l.split("\t", -1); if (p.length == 8) r.add(les(p)); } }
         for (Sporsmal s : r) { if (s.type.equals("bilde")) s.lokal = QuizMedia.harBilde(c, s.arg); else if (s.velg() && s.seHor()) { s.lokal = true; for (String[] v : s.valg()) s.lokal &= QuizMedia.harBilde(c, v[0]); } else if (s.type.equals("lyd")) { s.adresse = QuizMedia.lyd(c, s.arg); s.lokal = s.adresse != null; } if (s.lokal) s.klar = 1; }

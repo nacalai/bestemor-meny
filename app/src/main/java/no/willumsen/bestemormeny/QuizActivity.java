@@ -78,7 +78,7 @@ public class QuizActivity extends Side {
             case "klipp": if (!fasit) return klippet = new QuizKlipp(this); ImageView st = new ImageView(this); st.setScaleType(ImageView.ScaleType.CENTER_CROP); st.setBackground(MenyActivity.flate(this, 0xFF241019, 36)); st.setClipToOutline(true); st.setImageBitmap(sisteBilde); return st;
             case "lyd": case "lat": case "tema": lydbilde = new QuizBilder.Lyd(this, plate(s), fasit || !plate(s) ? 0 : maks(s), HAST_S); if (!fasit && plate(s)) klokke = lydbilde; return lydbilde;
             case "navn": return navnebilde(fasit);
-            default: ImageView i = new ImageView(this); Bitmap b = s.type.equals("flagg") ? flagg(s.arg) : s.lokal ? QuizMedia.bilde(this, s.arg) : Nyheter.stortIMinnet("700:" + s.adresse); if (b == null) throw new IOException("bildet er borte"); i.setImageBitmap(b); boolean flagg = s.type.equals("flagg"), ting = s.tema.equals("Gamle ting"); i.setScaleType(flagg || ting || b.getWidth() > b.getHeight() * 2 || b.getHeight() > b.getWidth() * 1.3f ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
+            default: ImageView i = new ImageView(this); Bitmap b = s.type.equals("flagg") ? flagg(s.arg) : s.lokal ? QuizMedia.bilde(this, s.arg) : Nyheter.stortIMinnet("700:" + s.adresse); if (b == null) throw new IOException("bildet er borte"); i.setImageBitmap(b); boolean flagg = s.type.equals("flagg"), ting = s.tema.equals("Gamle ting") || s.tema.equals("Motor og verktøy"); i.setScaleType(flagg || ting || b.getWidth() > b.getHeight() * 2 || b.getHeight() > b.getWidth() * 1.3f ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                 FrameLayout f = new FrameLayout(this); if (!flagg) { f.setBackground(MenyActivity.flate(this, 0xFFF1E4DA, 36)); f.setClipToOutline(true); } f.addView(i, new FrameLayout.LayoutParams(-1, -1)); if (!flagg && !ting && !fasit && !s.tema.equals("Kjente steder") && (!s.type.equals("nrk") || s.tekst.equals(QuizBank.HVILKET_PROGRAM))) { float naer = s.type.equals("nrk") ? NAER_NRK : NAER; i.setScaleX(naer); i.setScaleY(naer); i.animate().scaleX(1).scaleY(1).setDuration(ZOOM_MS).setInterpolator(new AccelerateDecelerateInterpolator()).start(); } return f;
         }
     }
@@ -148,7 +148,7 @@ public class QuizActivity extends Side {
     }
     /** Musikk får plata med poengklokka rundt. Andre lyder får en lydbølge alene. */
     private static boolean plate(Sporsmal s) { return s.musikk(); }
-    private static int maks(Sporsmal s) { return s.seHor() ? MAKS_SE : MAKS; }
+    private static int maks(Sporsmal s) { return s.seHor() || s.rolig() ? MAKS_SE : MAKS; }
     private void stoppKlokke() { hoved.removeCallbacksAndMessages(tikk); if (kant != null) kant.bort(); frist = 0; }
     private void spill(Sporsmal s) {
         if (s.klipp()) { spillKlipp(s); return; } QuizBilder.Lyd b = lydbilde; if (!framme || b == null || s.adresse == null) return; lyd.spill(s.adresse, s.type.equals("lat") ? LAT_MS : LYD_MS, !s.lokal && !s.type.equals("lat"), () -> { b.gar(true); if (steg == Steg.SPOR && frist == 0) startKlokke(s); }, () -> b.gar(false), () -> { if (steg == Steg.SPOR && framme && runde.indexOf(s) == nr && !KnappService.samtale && !RingerService.ringer) { s.klar = -1; sporsmal(); } });
@@ -160,7 +160,7 @@ public class QuizActivity extends Side {
         k.naarKlar(() -> { if (framme && klippet == k && steg == Steg.SPOR) lyd.spill(s.adresse, LYD_MS, true, k, () -> { if (steg == Steg.SPOR && frist == 0) startKlokke(s); }, () -> { }, () -> { if (steg == Steg.SPOR && framme && runde.indexOf(s) == nr && !KnappService.samtale && !RingerService.ringer) { s.klar = -1; sporsmal(); } }); });
     }
     private void svart(boolean ja, float del, String hva, String ordet, String mer) {
-        if (steg != Steg.SPOR) return; steg = Steg.FASIT; Sporsmal s = runde.get(nr); if (s.klipp() && klippet != null) sisteBilde = klippet.siste(); int verdt = klokke == null ? 0 : klokke.poeng(); long brukt = frist == 0 ? 0 : maks(s) * SEKUND - (frist - SystemClock.uptimeMillis()); stoppKlokke(); rett = ja; valgt = hva; this.mer = mer; ord = ordet != null ? ordet : ja ? "Korrekt!" : "Feil!"; raskt = ja && brukt <= RASKT_MS; fikk = ja ? (int) Math.ceil(verdt * del) : 0; if (ja && fikk == 0) this.mer = "Men tida var ute";
+        if (steg != Steg.SPOR) return; steg = Steg.FASIT; Sporsmal s = runde.get(nr); if (s.klipp() && klippet != null) sisteBilde = klippet.siste(); int verdt = klokke == null ? 0 : klokke.poeng(); long brukt = frist == 0 ? 0 : maks(s) * SEKUND - (frist - SystemClock.uptimeMillis()); stoppKlokke(); rett = ja; valgt = hva; this.mer = mer; ord = ordet != null ? ordet : ja ? "Korrekt!" : "Feil!"; raskt = ja && !s.rolig() && brukt <= RASKT_MS; fikk = ja ? (int) Math.ceil(verdt * del) : 0; if (ja && fikk == 0) this.mer = "Men tida var ute";
         if (ja) { riktige++; poeng += fikk + (raskt ? BONUS : 0); nye.addAll(premier.riktig(s.tema, raskt)); } fasiter.add(new QuizFinale.Svar(ja, fikk, raskt ? BONUS : 0)); QuizBank.brukt(this, s); hoved.postDelayed(visDom, SPENNING);
     }
     /** «Korrekt!» eller «Feil!» over hele skjermen et øyeblikk. Et trykk tar den bort med en gang. */
