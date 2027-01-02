@@ -15,23 +15,30 @@ import org.json.*;
  */
 final class QuizBank {
     private QuizBank() { }
-    static final String AGENT = "BestemorMeny/1.0"; static final int RUNDE = 8; static final String FAMILIEN = "Familien", NORD = "Nord-Norge", NRK = "NRK", HVILKET_PROGRAM = "Hvilket program er dette?"; private static final double FAMILIE_SJANSE = .35, NORD_SJANSE = .6, NRK_SJANSE = .8, VELG_SJANSE = .8; static final int SMAA = 400, SMAA_HENT = 500; private static final int MAKS_MUSIKK = 2, MAKS_TEKST = 3, LEMPE = 4; private static final Map<String, Double> OFTE = Map.of("Gamle klipp", .5, "Kjenningsmelodier", .5, "Gamle ting", .4, "Lurespørsmål", .6, "Hva skjedde?", .4); /* tema hun skal møte ofte, til alle er brukt */ private static final int VENT_MS = 9000, MAKS_LYD_SVAR = 200_000;
+    static final String AGENT = "BestemorMeny/1.0"; static final int RUNDE = 8; static final String FAMILIEN = "Familien", NORD = "Nord-Norge", TEKST = "tekst", HVILKET_PROGRAM = "Hvilket program er dette?"; private static final double FAMILIE_SJANSE = .35, NY_FORAN = 60, SPRED = .25, JEVN_SLAG = .3, JEVN_KATEGORI = .12 /* 0 = alle like ofte */, OPPBRUKT = .3 /* alt er brukt: la andre gå foran */; static final int SMAA = 400, SMAA_HENT = 500; private static final int MAKS_MUSIKK = 2, MAKS_TEKST = 2; private static final int VENT_MS = 9000, MAKS_LYD_SVAR = 200_000;
+    private static final Set<String> MUSIKK = Set.of("Nasjonalsanger", "Klassisk", "Musikk", "Instrumenter");
     static final class Sporsmal {
         String type, tema, arg, tekst, fakta; final List<String> svar = new ArrayList<>(); // det første er riktig
         volatile int klar; volatile String adresse; // 0 = ikke hentet, 1 = klar, -1 = virker ikke
         String id() { List<String> a = new ArrayList<>(svar); Collections.sort(a); return type + arg + tekst + a; } /* «Hvilket land er størst?» finnes med mange ulike svar */ String rett() { return svar.get(0); }
-        boolean nett() { return type.equals("bilde") || type.equals("nrk") || velg() && !tema.equals("Flagg") || lyd(); } boolean velg() { return type.equals("velg"); }
+        boolean lokal; // lyden eller bildene følger med appen
+        /** Må hentes fra nettet. */
+        boolean nett() { return !lokal && seHor(); }
+        /** Noe å se på eller høre på, så hun får lengre tid. */
+        boolean seHor() { return type.equals("bilde") || type.equals("nrk") || velg() && !tema.equals("Flagg") || lyd(); } boolean velg() { return type.equals("velg"); }
         /** Bildene i «Trykk på riktig …», som adresse (eller landkode) og navn. Det første er riktig. */
-        List<String[]> valg() { List<String[]> r = new ArrayList<>(); for (String d : arg.split(";")) { int i = d.lastIndexOf('>'); String f = d.substring(0, i); r.add(new String[]{tema.equals("Flagg") || f.startsWith("https://") ? f : Oppslag.filsti(f, SMAA_HENT), d.substring(i + 1)}); } return r; } boolean lyd() { return type.equals("lyd") || type.equals("lat") || type.equals("tema") || klipp(); } boolean klipp() { return type.equals("klipp"); } boolean kart() { return type.equals("by") || type.equals("del") || type.equals("trykk"); }
+        List<String[]> valg() { List<String[]> r = new ArrayList<>(); for (String d : arg.split(";")) { int i = d.lastIndexOf('>'); String f = d.substring(0, i); r.add(new String[]{lokal || tema.equals("Flagg") || f.startsWith("https://") ? f : Oppslag.filsti(f, SMAA_HENT), d.substring(i + 1)}); } return r; } boolean lyd() { return type.equals("lyd") || type.equals("lat") || type.equals("tema") || klipp(); } boolean klipp() { return type.equals("klipp"); } boolean kart() { return type.equals("by") || type.equals("del") || type.equals("trykk"); }
         /** Spørsmål som ligner på hverandre for den som spiller. To slike kommer aldri etter hverandre. */
-        String slag() { return kart() ? "kart" : type; }
-        boolean musikk() { return type.equals("lat") || type.equals("tema") || type.equals("lyd") && !tema.equals("Fuglelyder"); }
+        String slag() { return kart() ? "kart" : type.equals("lyd") && !musikk() ? "lydeffekt" : type; }
+        String kategori() { return type + "/" + tema; }
+        boolean musikk() { return type.equals("lat") || type.equals("tema") || type.equals("lyd") && MUSIKK.contains(tema); }
     }
     private static final ExecutorService bak = Executors.newFixedThreadPool(2);
 
     private static Sporsmal les(String[] p) { Sporsmal s = new Sporsmal(); s.type = p[0]; s.tema = p[1]; s.arg = p[2]; s.tekst = p[3]; for (int i = 4; i < 7; i++) if (!p[i].isEmpty()) s.svar.add(p[i]); s.fakta = p[7]; return s; }
     static List<Sporsmal> alle(Context c) throws IOException {
         List<Sporsmal> r = new ArrayList<>(3000); try (BufferedReader b = new BufferedReader(new InputStreamReader(c.getAssets().open("quiz-alle.tsv"), StandardCharsets.UTF_8))) { for (String l; (l = b.readLine()) != null; ) { String[] p = l.split("\t", -1); if (p.length == 8) r.add(les(p)); } }
+        for (Sporsmal s : r) { if (s.type.equals("bilde")) s.lokal = QuizMedia.harBilde(c, s.arg); else if (s.velg() && s.seHor()) { s.lokal = true; for (String[] v : s.valg()) s.lokal &= QuizMedia.harBilde(c, v[0]); } else if (s.type.equals("lyd")) { s.adresse = QuizMedia.lyd(c, s.arg); s.lokal = s.adresse != null; } if (s.lokal) s.klar = 1; }
         JSONArray a = Lokalt.les(c).optJSONArray("quiz"); for (int i = 0; a != null && i < a.length(); i++) { String[] p = a.optString(i).split("\\|", -1); if (p.length == 7) r.add(les(new String[]{p[6].equals("navn") ? "navn" : "tekst", p[0], "", p[1], p[2], p[3], p[4], p[5]})); } return r;
     }
     private static SharedPreferences brukt(Context c) { return c.getSharedPreferences("quizbrukt", Context.MODE_PRIVATE); }
@@ -43,20 +50,27 @@ final class QuizBank {
         for (Sporsmal s : alle(c)) { Object v = b.get(Integer.toHexString(s.id().hashCode())); long n = v instanceof Long ? (Long) v : 0; if (s.type.equals("navn") && n > 0 || s.nett() && !nett || s.lyd() && !lyd) continue; a.add(s); sist.put(s, n); }
         return velg(a, sist, t);
     }
-    /** Blander alt, tar ubrukte først, og passer på at runden blir variert. Ren logikk, så den kan prøves uten nettbrett. */
+    /**
+     * Ingenting uteblir: først velges slagene som har ventet lengst (lyd, kart, klipp …), og i hvert slag den kategorien som har ventet lengst.
+     * Store slag kommer litt oftere enn små, så de små ikke brukes opp. I kategorien tas det spørsmålet som er brukt for lengst siden.
+     * Ren logikk, så den kan prøves uten nettbrett.
+     */
     static List<Sporsmal> velg(List<Sporsmal> alle, Map<Sporsmal, Long> sist, Random t) {
-        List<Sporsmal> k = new ArrayList<>(alle), r = new ArrayList<>(); Collections.shuffle(k, t); k.sort(Comparator.comparingLong(sist::get)); Map<String, Integer> tema = new HashMap<>(), slag = new HashMap<>(); Set<String> nevnt = new HashSet<>();
-        if (t.nextDouble() < FAMILIE_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(FAMILIEN), 2); if (t.nextDouble() < NORD_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(NORD), 2); if (t.nextDouble() < NRK_SJANSE) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(NRK), 2);
-        if (t.nextDouble() < VELG_SJANSE) ta(k, r, tema, slag, nevnt, Sporsmal::velg, 2);
-        for (String o : new TreeSet<>(OFTE.keySet())) if (r.size() < RUNDE - 2 && t.nextDouble() < OFTE.get(o)) ta(k, r, tema, slag, nevnt, s -> s.tema.equals(o) && sist.get(s) == 0, 2);
-        // så én av hvert slag som ikke er med ennå, i tilfeldig rekkefølge. Brukte spørsmål venter til det ikke er noe annet igjen
-        List<String> slagene = new ArrayList<>(new TreeSet<>(k.stream().map(Sporsmal::slag).collect(java.util.stream.Collectors.toList()))); Collections.shuffle(slagene, t); for (String g : slagene) if (r.size() < RUNDE && !slag.containsKey(g)) ta(k, r, tema, slag, nevnt, s -> s.slag().equals(g) && sist.get(s) == 0, 2);
-        for (int grense = 2; r.size() < RUNDE && grense < 9; grense++) while (r.size() < RUNDE && ta(k, r, tema, slag, nevnt, s -> !s.tema.equals(FAMILIEN), grense)) { }
+        List<Sporsmal> k = new ArrayList<>(alle), r = new ArrayList<>(); Collections.shuffle(k, t); k.sort(Comparator.comparingLong(sist::get)); Map<String, List<Sporsmal>> kat = new TreeMap<>(), slag = new TreeMap<>(); for (Sporsmal s : k) if (!s.tema.equals(FAMILIEN)) { kat.computeIfAbsent(s.kategori(), x -> new ArrayList<>()).add(s); slag.computeIfAbsent(s.slag(), x -> new ArrayList<>()).add(s); }
+        if (t.nextDouble() < FAMILIE_SJANSE) for (Sporsmal s : k) if (s.tema.equals(FAMILIEN)) { r.add(s); break; }
+        long[] brukt = sist.values().stream().filter(x -> x > 0).mapToLong(Long::longValue).sorted().toArray(); List<String> kategorier = etterTur(kat, sist, brukt, JEVN_KATEGORI, t), slagene = etterTur(slag, sist, brukt, JEVN_SLAG, t); slagene.remove(TEKST); for (int i = 0; i < MAKS_TEKST; i++) slagene.add(0, TEKST);
+        for (int lemp = 0; r.size() < RUNDE && lemp < RUNDE; lemp++) for (String g : slagene) { if (r.size() >= RUNDE) break; Sporsmal ny = null; for (String n : kategorier) { if (ny != null) break; List<Sporsmal> l = kat.get(n); if (l.get(0).slag().equals(g)) for (Sporsmal s : l) if (passer(s, r, lemp)) { ny = s; break; } } if (ny != null) r.add(ny); }
         return stokk(r, t);
     }
-    private static boolean ta(List<Sporsmal> k, List<Sporsmal> r, Map<String, Integer> tema, Map<String, Integer> slag, Set<String> nevnt, java.util.function.Predicate<Sporsmal> vil, int grense) {
-        for (Sporsmal s : k) { if (r.contains(s) || !vil.test(s) || tema.getOrDefault(s.tema, 0) >= (grense > 2 ? grense - 1 : 1) || slag.getOrDefault(s.slag(), 0) >= (s.type.equals("tekst") ? MAKS_TEKST : 1) + grense - 2 || grense < LEMPE && s.musikk() && r.stream().filter(Sporsmal::musikk).count() >= MAKS_MUSIKK || nevnt.contains(s.rett()) || !s.arg.isEmpty() && nevnt.contains(s.arg)) continue;
-            r.add(s); tema.merge(s.tema, 1, Integer::sum); slag.merge(s.slag(), 1, Integer::sum); nevnt.add(s.rett()); if (!s.arg.isEmpty()) nevnt.add(s.arg); return true; } return false;
+    /** Navnene på gruppene, den som har ventet lengst, først. Hver gruppe har det sist brukte spørsmålet til slutt. */
+    private static List<String> etterTur(Map<String, List<Sporsmal>> grupper, Map<Sporsmal, Long> sist, long[] brukt, double jevn, Random t) {
+        Map<String, Double> tur = new HashMap<>(); for (Map.Entry<String, List<Sporsmal>> e : grupper.entrySet()) { List<Sporsmal> l = e.getValue(); long siste = sist.get(l.get(l.size() - 1)); int i = Arrays.binarySearch(brukt, siste + 1); double ventet = siste == 0 ? brukt.length + NY_FORAN : brukt.length - (i < 0 ? -i - 1 : i) + 1; tur.put(e.getKey(), ventet * Math.pow(l.size(), jevn) * (sist.get(l.get(0)) > 0 ? OPPBRUKT : 1) * (1 - SPRED + 2 * SPRED * t.nextDouble())); }
+        List<String> r = new ArrayList<>(tur.keySet()); r.sort(Comparator.comparingDouble((String x) -> -tur.get(x))); return r;
+    }
+    /** Ett av hvert slag, høyst to tekstspørsmål og to med musikk, og aldri to om det samme. Lemp gir etter når det er lite å velge i, som uten nett. */
+    private static boolean passer(Sporsmal s, List<Sporsmal> r, int lemp) {
+        int slag = 0, musikk = 0, tema = 0; for (Sporsmal x : r) { if (x == s || x.rett().equals(s.rett()) || !s.arg.isEmpty() && s.arg.equals(x.arg)) return false; if (x.slag().equals(s.slag())) slag++; if (x.musikk()) musikk++; if (x.tema.equals(s.tema)) tema++; }
+        return slag < (s.type.equals("tekst") ? MAKS_TEKST : 1) + lemp && tema < 1 + lemp && !(s.musikk() && musikk >= MAKS_MUSIKK + lemp / 2);
     }
     /** Tilfeldig rekkefølge, men ikke to like etter hverandre, og først et spørsmål som ikke trenger nett. */
     private static List<Sporsmal> stokk(List<Sporsmal> r, Random t) {

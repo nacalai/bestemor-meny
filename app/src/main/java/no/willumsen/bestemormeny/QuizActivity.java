@@ -34,7 +34,7 @@ public class QuizActivity extends Side {
 
     @Override protected void onDestroy() { lyd.slipp(); super.onDestroy(); }
 
-    private void ny() { runde.clear(); nye.clear(); fasiter.clear(); nr = poeng = riktige = 0; rekord = false; steg = Steg.START; try { runde.addAll(QuizBank.runde(this, new Random())); } catch (IOException e) { android.util.Log.e("Meny", "Quiz", e); finish(); return; } hentFram(); }
+    private void ny() { runde.clear(); nye.clear(); fasiter.clear(); nr = poeng = riktige = 0; rekord = false; slutord = null; steg = Steg.START; try { runde.addAll(QuizBank.runde(this, new Random())); } catch (IOException e) { android.util.Log.e("Meny", "Quiz", e); finish(); return; } hentFram(); }
     /** Henter bilder og lyder til de neste to. */
     private void hentFram() { for (int i = nr; i < Math.min(nr + 3, runde.size()); i++) QuizBank.klargjor(runde.get(i)); }
     private void sporsmal() {
@@ -78,7 +78,7 @@ public class QuizActivity extends Side {
             case "klipp": if (!fasit) return klippet = new QuizKlipp(this); ImageView st = new ImageView(this); st.setScaleType(ImageView.ScaleType.CENTER_CROP); st.setBackground(MenyActivity.flate(this, 0xFF241019, 36)); st.setClipToOutline(true); st.setImageBitmap(sisteBilde); return st;
             case "lyd": case "lat": case "tema": lydbilde = new QuizBilder.Lyd(this, plate(s), fasit || !plate(s) ? 0 : maks(s), HAST_S); if (!fasit && plate(s)) klokke = lydbilde; return lydbilde;
             case "navn": return navnebilde(fasit);
-            default: ImageView i = new ImageView(this); Bitmap b = s.type.equals("flagg") ? flagg(s.arg) : Nyheter.stortIMinnet("700:" + s.adresse); if (b == null) throw new IOException("bildet er borte"); i.setImageBitmap(b); boolean flagg = s.type.equals("flagg"), ting = s.tema.equals("Gamle ting"); i.setScaleType(flagg || ting || b.getWidth() > b.getHeight() * 2 || b.getHeight() > b.getWidth() * 1.3f ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
+            default: ImageView i = new ImageView(this); Bitmap b = s.type.equals("flagg") ? flagg(s.arg) : s.lokal ? QuizMedia.bilde(this, s.arg) : Nyheter.stortIMinnet("700:" + s.adresse); if (b == null) throw new IOException("bildet er borte"); i.setImageBitmap(b); boolean flagg = s.type.equals("flagg"), ting = s.tema.equals("Gamle ting"); i.setScaleType(flagg || ting || b.getWidth() > b.getHeight() * 2 || b.getHeight() > b.getWidth() * 1.3f ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
                 FrameLayout f = new FrameLayout(this); if (!flagg) { f.setBackground(MenyActivity.flate(this, 0xFFF1E4DA, 36)); f.setClipToOutline(true); } f.addView(i, new FrameLayout.LayoutParams(-1, -1)); if (!flagg && !ting && !fasit && !s.tema.equals("Kjente steder") && (!s.type.equals("nrk") || s.tekst.equals(QuizBank.HVILKET_PROGRAM))) { float naer = s.type.equals("nrk") ? NAER_NRK : NAER; i.setScaleX(naer); i.setScaleY(naer); i.animate().scaleX(1).scaleY(1).setDuration(ZOOM_MS).setInterpolator(new AccelerateDecelerateInterpolator()).start(); } return f;
         }
     }
@@ -114,7 +114,7 @@ public class QuizActivity extends Side {
     }
     private View symbol(String tegn) { TextView t = tekst(tegn, 170); t.setGravity(Gravity.CENTER); t.setBackground(MenyActivity.flate(this, 0xFFFFE3DB, 36)); FrameLayout f = new FrameLayout(this); f.addView(t, new FrameLayout.LayoutParams(-1, -1)); inn(t); return f; }
     private View lite(Sporsmal s, String adr) throws IOException {
-        boolean flagg = s.tema.equals("Flagg"); Bitmap b = flagg ? flagg(adr) : Nyheter.stortIMinnet(QuizBank.SMAA + ":" + adr); if (b == null) throw new IOException("bildet er borte"); ImageView i; if (flagg) { i = new ImageView(this); i.setPadding(d(18), d(18), d(18), d(18)); } else { Utsnitt u = new Utsnitt(this); u.liggende = HODEROM; i = u; }
+        boolean flagg = s.tema.equals("Flagg"); Bitmap b = flagg ? flagg(adr) : s.lokal ? QuizMedia.bilde(this, adr) : Nyheter.stortIMinnet(QuizBank.SMAA + ":" + adr); if (b == null) throw new IOException("bildet er borte"); ImageView i; if (flagg) { i = new ImageView(this); i.setPadding(d(18), d(18), d(18), d(18)); } else { Utsnitt u = new Utsnitt(this); u.liggende = HODEROM; i = u; }
         i.setImageBitmap(b); i.setBackground(MenyActivity.flate(this, flagg ? 0xFFFFFFFF : 0xFFF1E4DA, 36)); i.setClipToOutline(true); return i;
     }
     /** Lurespørsmålet: bokstaven snurrer til hun har svart. */
@@ -146,12 +146,12 @@ public class QuizActivity extends Side {
         if (!framme || klokke == null) return; int maks = maks(s); frist = SystemClock.uptimeMillis() + maks * SEKUND; QuizBilder.Teller k = klokke; QuizBilder.Kant r = kant;
         for (int i = maks - 1; i >= 0; i--) { int n = i; hoved.postAtTime(() -> { if (n == 0) { lyd.effekt("ute"); r.bort(); } else if (n <= HAST_S) { lyd.effekt("tikk"); r.slag(); } k.sett(n); if (android.util.Log.isLoggable("QuizTikk", android.util.Log.DEBUG)) android.util.Log.d("QuizTikk", String.valueOf(n)); }, tikk, frist - n * SEKUND); }
     }
-    /** Musikk får plata med poengklokka rundt. Fuglelyder får en lydbølge alene. */
-    private static boolean plate(Sporsmal s) { return s.lyd() && !s.klipp() && !s.tema.equals("Fuglelyder"); }
-    private static int maks(Sporsmal s) { return s.nett() ? MAKS_SE : MAKS; }
+    /** Musikk får plata med poengklokka rundt. Andre lyder får en lydbølge alene. */
+    private static boolean plate(Sporsmal s) { return s.musikk(); }
+    private static int maks(Sporsmal s) { return s.seHor() ? MAKS_SE : MAKS; }
     private void stoppKlokke() { hoved.removeCallbacksAndMessages(tikk); if (kant != null) kant.bort(); frist = 0; }
     private void spill(Sporsmal s) {
-        if (s.klipp()) { spillKlipp(s); return; } QuizBilder.Lyd b = lydbilde; if (!framme || b == null || s.adresse == null) return; lyd.spill(s.adresse, s.type.equals("lat") ? LAT_MS : LYD_MS, !s.type.equals("lat"), () -> { b.gar(true); if (steg == Steg.SPOR && frist == 0) startKlokke(s); }, () -> b.gar(false), () -> { if (steg == Steg.SPOR && framme && runde.indexOf(s) == nr && !KnappService.samtale && !RingerService.ringer) { s.klar = -1; sporsmal(); } });
+        if (s.klipp()) { spillKlipp(s); return; } QuizBilder.Lyd b = lydbilde; if (!framme || b == null || s.adresse == null) return; lyd.spill(s.adresse, s.type.equals("lat") ? LAT_MS : LYD_MS, !s.lokal && !s.type.equals("lat"), () -> { b.gar(true); if (steg == Steg.SPOR && frist == 0) startKlokke(s); }, () -> b.gar(false), () -> { if (steg == Steg.SPOR && framme && runde.indexOf(s) == nr && !KnappService.samtale && !RingerService.ringer) { s.klar = -1; sporsmal(); } });
     }
     private QuizKlipp klippet; private Bitmap sisteBilde;
     /** Filmklippet går inne i quizen. Poengene begynner å telle når det starter. */
@@ -207,8 +207,9 @@ public class QuizActivity extends Side {
     private LinearLayout.LayoutParams knapp(int b, int h, int topp) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(d(b), d(h)); p.topMargin = d(topp); p.gravity = Gravity.CENTER; return p; }
     private void finale() { FrameLayout f = new FrameLayout(this); f.addView(new QuizFinale(this, lyd, fasiter, forRekord, rekord, () -> { steg = Steg.SLUTT; tegn(); }), new FrameLayout.LayoutParams(-1, -1)); vis(f); }
     /** Oppsummeringen: runden som en stor ring midt på, med premien på den ene siden og tittelen på den andre. Kommer hun tilbake hit senere, står alt klart. */
+    private String slutord; // det samme hele tida hun er på denne siden
     private void slutt() {
-        boolean vis = nyslutt, bra = QuizFinale.bra(riktige, fasiter.size()), st = staende(); nyslutt = false; LinearLayout rot = ramme(rekord || bra ? "Strålende!" : riktige >= OK_FRA ? "Bra spilt!" : "Takk for spillet!", null), m = new LinearLayout(this); m.setOrientation(st ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); m.setGravity(Gravity.CENTER); m.setClipChildren(false); rot.setClipChildren(false); rot.setClipToPadding(false);
+        boolean vis = nyslutt, bra = QuizFinale.bra(riktige, fasiter.size()), st = staende(); nyslutt = false; LinearLayout rot = ramme(slutord == null ? slutord = QuizOrd.velg(this, riktige, fasiter.size(), rekord) : slutord, null), m = new LinearLayout(this); m.setOrientation(st ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL); m.setGravity(Gravity.CENTER); m.setClipChildren(false); rot.setClipChildren(false); rot.setClipToPadding(false);
         int raske = 0; for (QuizFinale.Svar x : fasiter) if (x.raskt) raske++; FrameLayout midten = new FrameLayout(this); midten.setClipChildren(false); QuizBilder.Runde ring = new QuizBilder.Runde(this, riktige / (float) Math.max(1, fasiter.size())); midten.addView(ring, new FrameLayout.LayoutParams(-1, -1)); LinearLayout i = kol(); i.setGravity(Gravity.CENTER); TextView a = midt(tekst(String.valueOf(poeng), 132)), pt = midt(dus("poeng", 34)), r = midt(tekst(riktige + " av " + fasiter.size() + " riktige", 30)), f = midt(tekst(raske == 0 ? "" : "⚡ " + raske + (raske == 1 ? " raskt svar" : " raske svar"), 25)); for (TextView x : new TextView[]{a, pt}) x.setIncludeFontPadding(false); r.setPadding(0, d(14), 0, 0); i.addView(a); i.addView(pt); i.addView(r); if (raske > 0) i.addView(f); i.setPadding(0, 0, 0, d(26)); midten.addView(i, new FrameLayout.LayoutParams(-1, -1));
         TextView o = midt(tekst(rekord ? "🏆 Ny poengrekord!" : forRekord > 0 ? "🏆 Rekorden er " + premier.rekord() : "🏆 Din første rekord", rekord ? 32 : 26)); o.setPadding(d(30), d(12), d(30), d(12)); o.setBackground(MenyActivity.flate(this, rekord ? GUL : 0xFFFFE3DB, 30)); midten.addView(o, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         List<QuizPremier.Premie> unike = new ArrayList<>(new LinkedHashSet<>(nye)); boolean vant = !unike.isEmpty(); QuizPremier.Premie p = vant ? unike.get(unike.size() - 1) : premier.nest(); LinearLayout k = kol(), l = kol(); if (p != null) { int trinn = QuizPremier.trinn(premier.antall(p)); flanke(k, medRing(p, 176), vant ? "Ny premie!" : "Neste premie", p.navn, vant ? "Du fikk " + QuizPremier.TRINN_NAVN[trinn - 1].toLowerCase(Locale.ROOT) + (unike.size() > 1 ? ", og " + (unike.size() - 1) + " til" : "") : premier.igjen(p) + (premier.igjen(p) == 1 ? " riktig" : " riktige") + " igjen til " + QuizPremier.TRINN_NAVN[trinn].toLowerCase(Locale.ROOT), vant); }
