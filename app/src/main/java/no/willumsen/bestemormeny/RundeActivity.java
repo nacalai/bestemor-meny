@@ -52,9 +52,19 @@ public class RundeActivity extends Side {
         hoved.post(() -> {
             if (isDestroyed() || !henter) return; tid("lista klar"); henter = false; laget = System.currentTimeMillis(); lagt = SystemClock.elapsedRealtime(); flere = f;
             for (int i = 0; i < v.size(); i++) if (i < valg.antall) { Plass p = new Plass(); p.emne = v.get(i); p.sak = p.emne.valgt; runde.add(p); } else reserver.add(v.get(i));
-            if (rettTilLista && Dev.pa(this)) { rettTilLista = false; utenFilm(); resten(); return; } for (Plass p : new ArrayList<>(runde)) { smakebit(p); prov(p); } if (utenBilder && Dev.pa(this)) { utenFilm(); hoved.postDelayed(() -> { Sted s = new Sted(SAK); gaa(s); }, 3000); } if (her.slag == HILSEN) { tegn(); for (int ms : new int[]{2600, 6100}) hoved.postDelayed(() -> { if (!isDestroyed() && her.slag == HILSEN) tegn(); }, ms); }
+            if (rettTilLista && Dev.pa(this)) { rettTilLista = false; utenFilm(); resten(); return; } for (Plass p : new ArrayList<>(runde)) { smakebit(p); prov(p); } if (utenBilder && Dev.pa(this)) { utenFilm(); hoved.postDelayed(() -> { Sted s = new Sted(SAK); gaa(s); }, 3000); } if (her.slag == HILSEN) { pynt(); tegn(); hoved.postDelayed(vakt, VAKT_MS); }
         });
     }
+    private static final int VAKT_MS = 700, GI_OPP_MS = 9000;
+    /** Ser etter til den første saken er framme. Kommer den aldri, går hun videre til lista, så hilsenen ikke blir stående. */
+    private final Runnable vakt = new Runnable() { @Override public void run() {
+        if (isDestroyed() || her.slag != HILSEN || igjen().isEmpty()) return; tegn(); if (forst == null && SystemClock.elapsedRealtime() - Math.max(filmFra, lagt) > GI_OPP_MS) { android.util.Log.w("Meny", "Ingen av sakene i runden ble klare"); utenFilm(); resten(); return; } if (film != null) hoved.postDelayed(this, VAKT_MS);
+    } };
+    private final List<Plass> pynt = new ArrayList<>();
+    /** Er runden kort, låner stripene i åpningen bilder fra andre saker, så ingen står tomme. */
+    private void pynt() { if (runde.size() >= KORT_I_AAPNING + 1) return; Set<String> i = new HashSet<>(); for (Plass p : runde) i.add(p.sak.lenke); for (Nyheter.Sak s : flere) if (pynt.size() < KORT_I_AAPNING && !s.bilde.isEmpty() && !i.contains(s.lenke) && !Runde.tungt(s) && !Runde.politikk(s)) { Plass p = new Plass(); p.sak = s; pynt.add(p); smakebit(p); } }
+    /** Tunge saker åpner ikke runden, med mindre det ikke finnes noe annet. */
+    private boolean kanApne(Plass p) { if (!p.emne.tungt) return true; for (Plass x : igjen()) if (!x.emne.tungt) return false; return true; }
     /** Bildet fra avisas egen liste vises med en gang, mens saken hentes og leses. Det skarpe kommer etterpå. */
     private void smakebit(Plass p) { Nyheter.Sak s = p.sak; if (s.bilde.isEmpty() || raske.isShutdown()) return; raske.execute(() -> { Bitmap b = Nyheter.bilde(s.bilde, 800); hoved.post(() -> { if (b == null || isDestroyed() || p.sak != s || p.bilde != null) return; tid("smakebit"); p.bilde = b; if (her.slag == HILSEN || her.slag == SAK && plass() == p) tegn(); }); }); }
     private void prov(Plass p) {
@@ -89,7 +99,7 @@ public class RundeActivity extends Side {
         if (rull == null) return; her.rull = rull.getScrollY(); Nyheter.Sak s = her.slag == ENKEL ? her.sak : null; if (s == null || rull.getChildCount() == 0) return;
         if (SystemClock.elapsedRealtime() - apnet > 8000 && rull.getChildAt(0).getHeight() - rull.getHeight() - rull.getScrollY() < d(160)) Nyheter.merkLest(this, s.lenke);
     }
-    private void neste() { int n = her.slag == SAK ? her.nr + 1 : 0; if (n < igjen().size()) { Sted s = new Sted(SAK); s.nr = n; gaa(s); } else { lager().edit().putLong("siden", laget).remove("vist").apply(); siden = laget; resten(); } }
+    private void neste() { int n = her.slag == SAK ? her.nr + 1 : 0; if (n < igjen().size()) { Sted s = new Sted(SAK); s.nr = n; gaa(s); } else { lager().edit().putLong("siden", laget).putStringSet("vist", fortsattAktuelle()).apply(); siden = laget; resten(); } }
     /** Etter den siste saken kommer alle de andre. Tilbake går da ut av nyhetene, ikke gjennom hele runden en gang til. */
     private void resten() { forlat(); List<Nyheter.Sak> sist = new ArrayList<>(); Set<String> sett = new HashSet<>(); for (Plass p : igjen()) sett.add(p.sak.lenke); List<Nyheter.Sak> l = new ArrayList<>(); for (Nyheter.Sak s : flere) (sett.contains(s.lenke) ? sist : l).add(s); l.addAll(sist); flere = l; nettopp.clear(); nettopp.addAll(sett); vei.clear(); her = new Sted(LISTE); apnet = SystemClock.elapsedRealtime(); tegn(); View v = rull; v.setAlpha(0); v.animate().alpha(1).setDuration(450).setInterpolator(new android.view.animation.DecelerateInterpolator()); }
     private final Set<String> nettopp = new HashSet<>();
@@ -97,6 +107,8 @@ public class RundeActivity extends Side {
     private String del(Nyheter.Sak s) {
         if (nettopp.contains(s.lenke)) return "Du har nettopp sett"; if (Runde.politikk(s)) return "Politikk"; java.time.LocalDate i = java.time.LocalDate.now(Kalender.NORGE), d = java.time.Instant.ofEpochMilli(s.tid).atZone(Kalender.NORGE).toLocalDate(); return !d.isBefore(i) ? "I dag" : d.equals(i.minusDays(1)) ? "I går" : Kalender.stor(Kalender.dag(d)) + " " + Kalender.dato(d);
     }
+    /** Det hun har sett, huskes så lenge saken er i lista. Ellers kunne den kommet i runden en gang til. */
+    private Set<String> fortsattAktuelle() { Set<String> sett = lager().getStringSet("vist", Collections.emptySet()), r = new HashSet<>(); if (flere != null) for (Nyheter.Sak s : flere) if (sett.contains(s.lenke)) r.add(s.lenke); return r; }
     private void vist(Nyheter.Sak s) { Set<String> v = new HashSet<>(lager().getStringSet("vist", Collections.emptySet())); if (v.add(s.lenke)) lager().edit().putStringSet("vist", v).putLong("siden", siden).apply(); }
     private void apne(Nyheter.Sak s) { if (s.abonnement) { startActivity(new Intent(this, NettActivity.class).putExtra("adresse", s.lenke).putExtra("tekst", s.kilde).putExtra("les", true).putExtra("abonnement", true).putExtra("bilde", s.bilde).putExtra("tid", s.tid)); return; } Sted n = new Sted(ENKEL); n.sak = s; gaa(n); }
 
@@ -122,8 +134,8 @@ public class RundeActivity extends Side {
             java.time.LocalDate i = java.time.LocalDate.now(Kalender.NORGE); TextView h = tekst(hei, staende() ? 84 : 104), u = tekst(forste ? "Dette er det viktigste i dag" : "Dette har skjedd siden sist", 44), dato = tekst(Kalender.stor(Kalender.dag(i)) + " " + Kalender.dato(i), 36); h.setIncludeFontPadding(false); u.setTextColor(ROD);
             film = new Aapning(this, h, u, dato, staende(), nylig ? 2f : 3f, this::videre); film.setElevation(d(20)); film.setOutlineProvider(null); film.setOnClickListener(v -> { if (film != null) film.hopp(); }); ((ViewGroup) getWindow().getDecorView()).addView(film, new FrameLayout.LayoutParams(-1, -1));
         }
-        if (film == null || henter) return; if (midt == null || midt.borte) { midt = null; for (Plass p : igjen()) if (p.bilde != null && !p.emne.tungt && !vises(p, false)) { midt = p; break; } } velgForst(); if (forst != null) midt = forst;
-        if (midt != null && midt.bilde != null && !vises(midt, false)) film.midten(midt.bilde); for (Plass p : igjen()) if (p != midt && p.bilde != null && rundt.size() < KORT_I_AAPNING - 1 && !vises(p, true)) { rundt.add(p); film.bilde(rundt.size(), p.bilde); } if (forst != null) film.klar();
+        if (film == null || henter) return; if (midt == null || midt.borte) { midt = null; for (Plass p : igjen()) if (p.bilde != null && kanApne(p) && !vises(p, false)) { midt = p; break; } } velgForst(); if (forst != null) midt = forst;
+        if (midt != null && midt.bilde != null && !vises(midt, false)) film.midten(midt.bilde); for (Plass p : igjen()) if (p != midt && p.bilde != null && rundt.size() < KORT_I_AAPNING - 1 && !vises(p, true)) { rundt.add(p); film.bilde(rundt.size(), p.bilde); } if (midt != null) for (Plass p : pynt) if (p.bilde != null && rundt.size() < KORT_I_AAPNING - 1 && !vises(p, true)) { rundt.add(p); film.bilde(rundt.size(), p.bilde); } if (forst != null) film.klar();
     }
     private Plass midt; private static final int PRIKKER = 64, RUTER = 8, LIKT = 14;
     /** Er bildet alt med i åpningen? Avisene bruker ofte samme bilde i flere saker, med ulik adresse og størrelse. */
@@ -136,8 +148,8 @@ public class RundeActivity extends Side {
     }
     /** Den første saken bør ha bilde. Har den ikke fått det etter en stund, tar vi en som har. */
     private void velgForst() {
-        if (forst != null && !forst.borte) return; forst = null; List<Plass> l = igjen(); long gaatt = SystemClock.elapsedRealtime() - Math.max(filmFra, lagt); for (int i = 0; i < l.size() && forst == null; i++) { Plass p = l.get(i); if (p.tekst != null && p.bilde != null && !p.emne.tungt && !vises(p, false) && (p == midt || gaatt > 2500)) forst = p; }
-        for (boolean lett : new boolean[]{true, false}) if (forst == null && gaatt > (lett ? 5000 : 7000)) for (Plass p : l) if (p.tekst != null && !(lett && p.emne.tungt)) { forst = p; break; } if (forst != null) { runde.remove(forst); runde.add(0, forst); }
+        if (forst != null && !forst.borte) return; forst = null; List<Plass> l = igjen(); long gaatt = SystemClock.elapsedRealtime() - Math.max(filmFra, lagt); for (int i = 0; i < l.size() && forst == null; i++) { Plass p = l.get(i); if (p.tekst != null && p.bilde != null && kanApne(p) && !vises(p, false) && (p == midt || gaatt > 2500)) forst = p; }
+        for (boolean lett : new boolean[]{true, false}) if (forst == null && gaatt > (lett ? 5000 : 7000)) for (Plass p : l) if (p.tekst != null && !(lett && !kanApne(p))) { forst = p; break; } if (forst != null) { runde.remove(forst); runde.add(0, forst); }
     }
     private void videre() { if (!isDestroyed() && her.slag == HILSEN && forst != null) { tid("første sak vises"); film = null; neste(); } }
     private void utenFilm() { Aapning x = film; film = null; if (x != null) x.fjern(); }
@@ -241,16 +253,16 @@ public class RundeActivity extends Side {
     }
     /** Hvitt, hevet kort med bilde og tittel. Hele kortet kan trykkes på, og det er så høyt som tittelen trenger. */
     private View sakskort(Nyheter.Sak s) {
-        boolean lest = Nyheter.lest(this, s.lenke); LinearLayout k = kort(); k.setClipToOutline(true); k.setContentDescription(s.tittel); k.addView(new Kortbilde(s, lest), new LinearLayout.LayoutParams(-1, -2)); String tittel = pent(s.tittel);
+        boolean lest = Nyheter.lest(this, s.lenke); LinearLayout k = kort(); k.setClipToOutline(true); k.setContentDescription(s.tittel); Kortbilde felt = new Kortbilde(s, lest); if (lest) { TextView m = MenyActivity.ferdigMerke(this, "Lest"); m.setElevation(d(6)); felt.addView(m, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); } k.addView(felt, new LinearLayout.LayoutParams(-1, -2)); String tittel = pent(s.tittel);
         TextView t = tekst(tittel, tittel.length() <= 60 ? 33 : 30); t.setLineSpacing(0, .88f); t.setIncludeFontPadding(false); t.setPadding(d(KORTPUTE), d(18), d(KORTPUTE - 4), 0); if (lest) t.setTextColor(0xFF7D6972); k.addView(t);
-        LinearLayout ned = new LinearLayout(this); ned.setGravity(Gravity.CENTER_VERTICAL); ned.setPadding(d(KORTPUTE), d(16), d(14), d(20)); if (!s.logo.isEmpty()) { ImageView l = logo(s, 9); if (lest) l.setAlpha(.55f); l.setAdjustViewBounds(true); l.setMinimumWidth(d(38)); l.setMaxWidth(d(98)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, d(38)); lp.rightMargin = d(12); ned.addView(l, lp); } String naar = lest ? "lest" : Nyheter.naar(s.tid); ned.addView(dus(s.logo.isEmpty() ? s.kilde + ", " + naar : Kalender.stor(naar), 23), new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout ned = new LinearLayout(this); ned.setGravity(Gravity.CENTER_VERTICAL); ned.setPadding(d(KORTPUTE), d(16), d(14), d(20)); if (!s.logo.isEmpty()) { ImageView l = logo(s, 9); if (lest) l.setAlpha(.55f); l.setAdjustViewBounds(true); l.setMinimumWidth(d(38)); l.setMaxWidth(d(98)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, d(38)); lp.rightMargin = d(12); ned.addView(l, lp); } String naar = Nyheter.naar(s.tid); ned.addView(dus(s.logo.isEmpty() ? s.kilde + ", " + naar : Kalender.stor(naar), 23), new LinearLayout.LayoutParams(0, -2, 1));
         k.addView(ned); k.setOnClickListener(v -> apne(s)); return k;
     }
     /** Bildet får sin egen form, så det ikke kuttes. Saker uten bilde får en lavere flate med avisas logo. */
     private final class Kortbilde extends FrameLayout {
         private float form = BREDT;
         Kortbilde(Nyheter.Sak s, boolean lest) {
-            super(RundeActivity.this); setBackgroundColor(0xFFFFE3D6); String kjent = Nyheter.kjentBilde(s); Runnable uten = () -> { removeAllViews(); form = LOGOBREDT; if (!s.logo.isEmpty()) { ImageView l = logo(s, 24); if (lest) l.setAlpha(.55f); addView(l, new LayoutParams(d(104), d(104), Gravity.CENTER)); } else { TextView x = tekst(s.kilde, 36); x.setGravity(Gravity.CENTER); addView(x, new LayoutParams(-1, -1)); } };
+            super(RundeActivity.this); setBackgroundColor(0xFFFFE3D6); String kjent = Nyheter.kjentBilde(s); Runnable uten = () -> { View merke = lest && getChildCount() > 1 ? getChildAt(getChildCount() - 1) : null; removeAllViews(); form = LOGOBREDT; if (!s.logo.isEmpty()) { ImageView l = logo(s, 24); if (lest) l.setAlpha(.55f); addView(l, new LayoutParams(d(104), d(104), Gravity.CENTER)); } else { TextView x = tekst(s.kilde, 36); x.setGravity(Gravity.CENTER); addView(x, new LayoutParams(-1, -1)); } if (merke != null) addView(merke); };
             if (kjent != null && kjent.isEmpty()) { uten.run(); return; } Utsnitt i = new Utsnitt(RundeActivity.this); i.liggende = HODEROM; if (lest) MenyActivity.ferdig(i); addView(i, new LayoutParams(-1, -1)); java.util.function.Consumer<Bitmap> sett = b -> { form = Math.max(HOYEST, Math.min(LAVEST, b.getWidth() / (float) b.getHeight())); i.setImageBitmap(b); requestLayout(); }; Bitmap alt = kjent == null ? null : Nyheter.iMinnet(kjent);
             if (alt != null) sett.accept(alt); else if (!bak.isShutdown()) bak.execute(() -> { String u = Nyheter.finnBilde(s); Bitmap b = u.isEmpty() ? null : Nyheter.kortBilde(u); hoved.post(() -> { if (b == null) uten.run(); else sett.accept(b); }); });
         }
