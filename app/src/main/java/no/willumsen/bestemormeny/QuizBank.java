@@ -17,7 +17,7 @@ import org.json.*;
 final class QuizBank {
     private QuizBank() { }
     static final String AGENT = "BestemorMeny/1.0"; static final int RUNDE = 8; static final String FAMILIEN = "Familien", NORD = "Nord-Norge", TEKST = "tekst", HVILKET_PROGRAM = "Hvilket program er dette?"; private static final double FAMILIE_SJANSE = .35, NY_FORAN = 60, SPRED = .25, JEVN_SLAG = .3, JEVN_KATEGORI = .12 /* 0 = alle like ofte */, OPPBRUKT = .3 /* alt er brukt: la andre gå foran */; static final int SMAA = 400, SMAA_HENT = 500; private static final int MAKS_MUSIKK = 2, MAKS_TEKST = 2; private static final int VENT_MS = 9000, MAKS_LYD_SVAR = 200_000;
-    private static final Set<String> MUSIKK = Set.of("Nasjonalsanger", "Klassisk", "Musikk", "Instrumenter");
+    private static final Set<String> MUSIKK = Set.of("Nasjonalsanger", "Klassisk", "Musikk", "Instrumenter"), SITATER = Set.of("Hvem sa det?", "Hvor er dette fra?", "Hvem er jeg?") /* egen plass i runden, ellers drukner de blant tekstspørsmålene */;
     static final class Sporsmal {
         String type, tema, arg, tekst, fakta; final List<String> svar = new ArrayList<>(); // det første er riktig
         volatile int klar; volatile String adresse; // 0 = ikke hentet, 1 = klar, -1 = virker ikke
@@ -34,7 +34,7 @@ final class QuizBank {
         /** Bildene i «Trykk på riktig …», som adresse (eller landkode) og navn. Det første er riktig. */
         List<String[]> valg() { List<String[]> r = new ArrayList<>(); for (String d : arg.split(";")) { int i = d.lastIndexOf('>'); String f = d.substring(0, i); r.add(new String[]{lokal || tema.equals("Flagg") || f.startsWith("https://") ? f : Oppslag.filsti(f, SMAA_HENT), d.substring(i + 1)}); } return r; } boolean lyd() { return type.equals("lyd") || type.equals("lat") || type.equals("tema") || klipp(); } boolean klipp() { return type.equals("klipp"); } boolean kart() { return type.equals("by") || type.equals("del") || type.equals("trykk") || kropp(); } /** Et skjelett å trykke på. Virker som et kart, med bein i stedet for landsdeler. */ boolean kropp() { return type.equals("kropp"); }
         /** Spørsmål som ligner på hverandre for den som spiller. To slike kommer aldri etter hverandre. */
-        String slag() { return kart() ? "kart" : type.equals("lyd") && !musikk() ? "lydeffekt" : type; }
+        String slag() { return kart() ? "kart" : SITATER.contains(tema) ? "sitat" : type.equals("lyd") && !musikk() ? "lydeffekt" : type; }
         String kategori() { return type + "/" + tema; }
         boolean musikk() { return type.equals("lat") || type.equals("tema") || type.equals("lyd") && MUSIKK.contains(tema); }
     }
@@ -77,7 +77,7 @@ final class QuizBank {
     /** Ett av hvert slag, høyst to tekstspørsmål og to med musikk, og aldri to om det samme. Lemp gir etter når det er lite å velge i, som uten nett. */
     private static boolean passer(Sporsmal s, List<Sporsmal> r, int lemp) {
         int slag = 0, musikk = 0, tema = 0; for (Sporsmal x : r) { if (x == s || x.rett().equals(s.rett()) || !s.arg.isEmpty() && s.arg.equals(x.arg)) return false; if (x.slag().equals(s.slag())) slag++; if (x.musikk()) musikk++; if (x.tema.equals(s.tema)) tema++; }
-        return slag < (s.type.equals("tekst") ? MAKS_TEKST : 1) + lemp && tema < 1 + lemp && !(s.musikk() && musikk >= MAKS_MUSIKK + lemp / 2);
+        return slag < (s.slag().equals(TEKST) ? MAKS_TEKST : 1) + lemp && tema < 1 + lemp && !(s.musikk() && musikk >= MAKS_MUSIKK + lemp / 2);
     }
     /** Tilfeldig rekkefølge, men ikke to like etter hverandre, og først et spørsmål som ikke trenger nett. */
     private static List<Sporsmal> stokk(List<Sporsmal> r, Random t) {
