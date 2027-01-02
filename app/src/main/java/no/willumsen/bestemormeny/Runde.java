@@ -60,6 +60,11 @@ final class Runde {
         List<Nyheter.Sak> r = new ArrayList<>(poeng.keySet()); r.sort((a, b) -> Double.compare(poeng.get(b), poeng.get(a))); return r;
     }
 
+    /** Andre saker om det samme som denne, nyest først. Tom liste når det ikke finnes noen. */
+    static List<Nyheter.Sak> omDetSamme(Nyheter.Sak s, List<Nyheter.Sak> alle, int mest) {
+        for (Emne e : emner(alle)) { boolean her = false; for (Nyheter.Sak x : e.saker) her |= x.lenke.equals(s.lenke); if (!her) continue; List<Nyheter.Sak> r = new ArrayList<>(); for (Nyheter.Sak x : e.saker) if (!x.lenke.equals(s.lenke) && !x.tittel.equals(s.tittel)) r.add(x); r.sort((a, b) -> Long.compare(b.tid, a.tid)); return r.size() > mest ? new ArrayList<>(r.subList(0, mest)) : r; } return new ArrayList<>();
+    }
+
     /** Samler saker om det samme: samme egennavn som går igjen i flere saker, eller mange like, sjeldne ord. */
     static List<Emne> emner(List<Nyheter.Sak> saker) {
         int n = saker.size(); List<Set<String>> o = new ArrayList<>(); Map<String, Integer> antall = new HashMap<>(), stort = new HashMap<>(), lite = new HashMap<>(); int[] far = new int[n];
