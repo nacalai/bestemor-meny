@@ -3659,6 +3659,29 @@ tekst	Kroppen		Hva hjelper gallen til med?	Å bryte ned fett	Å rense blodet	Å 
 tekst	Kroppen		Hva heter det lille som henger bakerst i ganen?	Drøvelen	Mandelen	Strupen	Den hjelper til når du svelger.
 tekst	Kroppen		Hvor mye av kroppen er vann?	Over halvparten	En tidel	Nesten alt	Muskler har mye vann, fett har lite.
 tekst	Kroppen		Hvilken vei ser øyet verden før hjernen retter det opp?	Opp ned	Bak fram i tid	I svart-hvitt	Linsa snur bildet, og hjernen snur det tilbake.
+kropp	Kroppen	over:Kragebeinet	Trykk på kragebeinet	Kragebeinet			Det går fra brystbeinet og ut til skulderen.
+kropp	Kroppen	over:Skulderbladet	Trykk på skulderbladet	Skulderbladet			Det ligger bak ribbeina og glir når du løfter armen.
+kropp	Kroppen	over:Brystbeinet	Trykk på brystbeinet	Brystbeinet			Ribbeina er festet til det foran.
+kropp	Kroppen	over:Underkjeven	Trykk på underkjeven	Underkjeven			Den er det sterkeste beinet i ansiktet.
+kropp	Kroppen	over:Hoftebeina	Trykk på hoftebeina	Hoftebeina			Overkanten kjenner du rett under livet.
+kropp	Kroppen	over:Korsbeinet	Trykk på korsbeinet	Korsbeinet			Hos barn er det fem virvler. De vokser sammen til ett bein.
+kropp	Kroppen	over:Overarmen	Trykk på det lengste beinet i armen	Overarmen			Det heter overarmsbeinet, og går fra skulderen til albuen.
+kropp	Kroppen	over:Nakkevirvlene	Trykk der vi har like mange virvler som en giraff	Nakkevirvlene			Begge har sju nakkevirvler.
+kropp	Kroppen	over:Kragebeinet	Trykk på et bein som ofte ryker når barn faller	Kragebeinet			Kragebeinet gror som regel fint av seg selv.
+kropp	Kroppen	over:Brystbeinet	Trykk på beinet som beskytter hjertet foran	Brystbeinet			Brystbeinet er flatt og ligger midt på brystet.
+kropp	Kroppen	over:Ribbeina	Trykk på beina som beskytter lungene	Ribbeina			Vi har tolv par ribbein.
+kropp	Kroppen	over:Underkjeven	Trykk på det eneste beinet i ansiktet som kan bevege seg	Underkjeven			Uten underkjeven hadde det blitt lite prat.
+kropp	Kroppen	over:Skulderbladet	Trykk på beinet som sitter bak på ryggen, øverst	Skulderbladet			Skulderbladet henger nesten bare fast i muskler.
+kropp	Kroppen	under:Lårbeinet	Trykk på lårbeinet	Lårbeinet			Det tåler mer enn betong når det presses sammen på langs.
+kropp	Kroppen	under:Kneskåla	Trykk på kneskåla	Kneskåla			Den ligger løst inne i en sterk sene.
+kropp	Kroppen	under:Skinnebeinet	Trykk på skinnebeinet	Skinnebeinet			Du kjenner det rett under huden foran på leggen.
+kropp	Kroppen	under:Leggbeinet	Trykk på leggbeinet	Leggbeinet			Det er det tynne beinet på utsiden av leggen.
+kropp	Kroppen	under:Halebeinet	Trykk på halebeinet	Halebeinet			Det sitter helt nederst i ryggen.
+kropp	Kroppen	under:Lårbeinet	Trykk på det lengste beinet i kroppen	Lårbeinet			Lårbeinet er omtrent en fjerdedel av høyden din.
+kropp	Kroppen	under:Skinnebeinet	Trykk på beinet du slår i salongbordet	Skinnebeinet			Det gjør vondt fordi det nesten ikke er noe mellom huden og beinet.
+kropp	Kroppen	under:Halebeinet	Trykk på det som er igjen av halen vår	Halebeinet			Halebeinet er tre til fem små virvler.
+kropp	Kroppen	under:Kneskåla	Trykk på et bein som er mykt når vi blir født	Kneskåla			Kneskåla er brusk hos babyer, og blir hard når barnet er noen år.
+kropp	Kroppen	under:Leggbeinet	Trykk på det tynneste av de to beina i leggen	Leggbeinet			Leggbeinet bærer bare en liten del av vekta di.
 tekst	Hvor lenge siden?	siden:1994-02-12	Hvor lenge er det siden OL på Lillehammer åpnet?	0	+8	+16	Lekene åpnet 12. februar 1994.
 tekst	Hvor lenge siden?	siden:1969-07-20	Hvor lenge er det siden det første mennesket gikk på månen?	0	+8	+16	Neil Armstrong gikk på månen i juli 1969.
 tekst	Hvor lenge siden?	siden:1989-11-09	Hvor lenge er det siden Berlinmuren falt?	0	-6	+7	Det skjedde 9. november 1989.
